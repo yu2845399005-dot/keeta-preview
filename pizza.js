@@ -4,22 +4,10 @@ pizzaFlow.className='meal pizza-flow';
 pizzaFlow.setAttribute('aria-label','Pizza menu');
 document.body.append(pizzaFlow);
 let pizzaSelection=new Set(),pizzaQuantity=1,pizzaEditing=null,pizzaNeedsReset=true;
-const pizzaGridHeading='Choose your pizzas';
-const pizzaDealDescription='Pick any three of our signature pizzas.';
+const pizzaGridHeading='Choose 1st pizza';
 const pizzaDealPrice=1500;
 function pizzaCartBadge(){
   return state.cart.reduce((n,item)=>n+item.quantity,0);
-}
-function pizzaShopMarkup(){
-  const quantity=pizzaCartBadge();
-  return '<div class="meal-nav"><div class="status"></div><button class="close-meal" data-back aria-label="Back"><img src="assets/back.svg" alt=""></button></div>'+
-  '<div class="meal-scroll pizza-shop-scroll"><div class="pizza-shop-hero" style="background-image:url(&quot;'+pizzaArt.hero+'&quot;)">'+
-  '<div class="pizza-shop-identity"><img src="'+pizzaArt.logo+'" alt=""><div><h1>'+pizzaShopName+'</h1><p>Pizza, Italian · Min. KD 0.500</p><p>Freshly baked, served hot</p></div></div></div>'+
-  '<section class="pizza-shop-details"><div class="pizza-highlights"><span>⭐ 4.8 (500+)</span><span>25-35min</span><span class="pizza-free">Free delivery</span></div><div class="pizza-shop-voucher">25% off selected pizzas</div>'+
-  '<nav class="pizza-shop-tabs"><button aria-current="true" data-pizza-scroll="deals">Deals</button><button data-pizza-scroll="menu">Signature pizzas</button></nav>'+
-  '<h2 id="pizza-deals">Deals</h2><button class="pizza-deal" data-page="pizza-grid"><img src="'+pizzaArt.hero+'" alt=""><span><strong>Triple Pizza Deal</strong><small>'+pizzaDealDescription+'</small><b>KD 1.500 <s>KD 2.000</s></b><small class="pizza-custom">Customisable</small></span><span class="pizza-add" aria-hidden="true">+</span></button>'+
-  '<h2 id="pizza-menu">Signature pizzas</h2><div class="pizza-shop-products">'+pizzaNames.map((name,i)=>'<button data-pizza-preset="'+i+'"><img src="'+pizzaArt.items[i]+'" alt=""><strong>'+name+'</strong><span>From KD 1.500</span></button>').join('')+'</div></section></div>'+
-  '<div class="meal-bar pizza-shop-bar"><div class="meal-price"><div><div class="total"><small>KD</small><span>'+money(total())+'</span></div><s>'+quantity+' item'+(quantity===1?'':'s')+'</s></div><button class="next" data-page="cart" '+(quantity?'':'disabled')+'>Cart · '+quantity+'</button></div></div>';
 }
 function pizzaGridMarkup(){
   return '<div class="meal-nav"><div class="status"></div><button class="close-meal" data-back aria-label="Close"><img src="assets/close.svg" alt=""></button></div>'+
@@ -48,12 +36,9 @@ function updatePizzaGrid(){
 }
 function showPizza(route,editing=null){
   const wasOpen=pizzaFlow.open;
-  pizzaFlow.classList.toggle('pizza-grid',route==='pizza-grid');
-  pizzaFlow.classList.toggle('pizza-store-view',route==='pizza-store');
-  if(route==='pizza-grid'){
-    if(pizzaNeedsReset||editing){pizzaSelection=new Set(editing?.choices||[]);pizzaQuantity=editing?.quantity||1;pizzaEditing=editing;pizzaNeedsReset=false;}
-    pizzaFlow.innerHTML=pizzaGridMarkup();updatePizzaGrid();
-  }else{pizzaNeedsReset=true;pizzaEditing=null;pizzaFlow.innerHTML=pizzaShopMarkup();}
+  pizzaFlow.classList.add('pizza-grid');
+  if(pizzaNeedsReset||editing){pizzaSelection=new Set(editing?.choices||[]);pizzaQuantity=editing?.quantity||1;pizzaEditing=editing;pizzaNeedsReset=false;}
+  pizzaFlow.innerHTML=pizzaGridMarkup();updatePizzaGrid();
   setupStatus();
   if(!wasOpen){pizzaFlow.showModal();pizzaFlow.getBoundingClientRect();pizzaFlow.classList.add('visible');}
   else enterScreen(pizzaFlow.querySelector('.meal-scroll'));
@@ -61,7 +46,7 @@ function showPizza(route,editing=null){
   fadeNavigation(nav,0);scroller.addEventListener('scroll',()=>fadeNavigation(nav,scroller.scrollTop),{passive:true});
 }
 function hidePizza(){
-  if(pizzaFlow.open){pizzaFlow.classList.remove('visible');pizzaFlow.close();}
+  if(pizzaFlow.open){pizzaFlow.classList.remove('visible');pizzaFlow.close();pizzaNeedsReset=true;pizzaEditing=null;}
 }
 pizzaFlow.addEventListener('cancel',e=>{e.preventDefault();closePage();});
 pizzaFlow.addEventListener('click',e=>{
