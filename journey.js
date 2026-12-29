@@ -42,6 +42,14 @@ const content = $('.content');
 const panel = $('.journey');
 const extras = $('.extras');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+// A pointer-driven dialog should not paint a persistent keyboard focus ring.
+document.documentElement.dataset.inputMode = 'pointer';
+document.addEventListener('pointerdown', () => { document.documentElement.dataset.inputMode = 'pointer'; }, {capture: true, passive: true});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Tab' || ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)) document.documentElement.dataset.inputMode = 'keyboard';
+}, true);
+
+
 const feedbackMotion = new WeakMap();
 const screenMotion = new WeakMap();
 const easeUi = 'cubic-bezier(.22,.8,.25,1)';
@@ -495,7 +503,7 @@ function reviewPage() {
     total: payAmount(), saved: discount(), instructions: state.instructions, note: state.note};
   return status() + `<div class="flow-scroll review">
     <div class="saved">
-      <img src="assets/payment-cards.png" alt="">
+      <img src="assets/payment-cards.png.webp" alt="">
       <h2>${discount() ? '<em>' + kd(discount()) + '</em><br>Saved' : kd(payAmount())}</h2>
       <p>${discount() ? 'Best voucher applied' : 'Order total'}</p>
     </div>
