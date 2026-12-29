@@ -339,6 +339,7 @@ function configureStore(shop) {
   const labels=isPizza?['Promo items','Picks for you','Signature pizzas']:burgerStoreSnapshot.categoryLabels;
   categories.forEach((b,i)=>{b.textContent=labels[i];b.classList.toggle('active',i===0)});
   if(isPizza){
+    preloadPizzaSpecs();
     const menu={promo:['pizzaDouble','pizzaDeal','pizzaSingle',...pizzaIds.slice(0,3)],picks:pizzaIds.slice(2),canteen:['pizzaDouble','pizzaSingle',...pizzaIds]};
     $('#catalog').innerHTML=categories.map(button=>{
       const key=button.dataset.section,items=menu[key];

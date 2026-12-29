@@ -3,6 +3,19 @@ const pizzaFlow=document.createElement('dialog');
 pizzaFlow.className='meal pizza-flow';
 pizzaFlow.setAttribute('aria-label','Pizza menu');
 document.body.append(pizzaFlow);
+// Warm the first visible grid while the customer browses the pizza menu.
+// Keep the larger drinks and sides images at low priority.
+const pizzaPreloads = new Map();
+function preloadPizzaSpecs(){
+  for(const file of ['flavors.webp','close.svg','radio.svg','selected.svg','offer.svg','small.webp','medium.webp','large.webp','popular.svg','plus.svg','drinks.webp','sides.webp']){
+    if(pizzaPreloads.has(file))continue;
+    const image=new Image();
+    image.fetchPriority=file==='flavors.webp'?'high':file.endsWith('.svg')?'auto':'low';
+    image.onerror=()=>pizzaPreloads.delete(file);
+    image.src='assets/pizza/'+file;
+    pizzaPreloads.set(file,image);
+  }
+}
 function hidePizza(){
   closeDoubleCrust(true);
   if(!pizzaFlow.open)return;
