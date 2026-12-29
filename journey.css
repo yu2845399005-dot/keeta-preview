@@ -783,6 +783,8 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
 .checkout-page .summary .summary-reveal-clip > p > :last-child {
   justify-self: end; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
 }
+.checkout-page .summary .summary-reveal { grid-template-columns: minmax(0, 1fr); justify-content: stretch; justify-items: stretch; }
+.checkout-page .summary .summary-reveal-clip { width: 100%; min-width: 0; }
 .checkout-page .summary .summary-reveal-clip .free { display: inline-flex; align-items: baseline; gap: calc(8 * var(--u)); }
 .checkout-page .summary .summary-reveal-clip .free s { margin-right: 0; }
 @media (hover: none) and (pointer: coarse), (display-mode: standalone) {
