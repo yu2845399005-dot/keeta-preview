@@ -501,9 +501,9 @@
   background:linear-gradient(#faf9eb calc(1040 * var(--u)),#fff calc(1450 * var(--u)));
 }
 .delivered-hero {
-  height:calc(560 * var(--u));
+  height:calc(622 * var(--u));
   position:relative;
-  padding:calc(112 * var(--u)) var(--round) 0;
+  padding:calc(102 * var(--u)) var(--round) 0;
 }
 .delivered-hero .map-actions { top:calc(12 * var(--u)); }
 .delivered-hero h2 {
@@ -516,12 +516,22 @@
 .delivered-art {
   position:absolute;
   right:0;
-  top:calc(102 * var(--u));
-  width:calc(448 * var(--u));
-  height:auto;
-  object-fit:contain;
-  object-position:right top;
+  top:calc(61 * var(--u));
+  width:calc(548 * var(--u));
+  aspect-ratio:573 / 718;
+  overflow:hidden;
   pointer-events:none;
+}
+.delivered-art img { position:absolute; width:100%; height:auto; }
+.delivered-art .delivered-glove {
+  left:12.57%;
+  top:43.73%;
+  width:18.15%;
+}
+.delivered-art .delivered-logo {
+  left:7.93%;
+  top:59.96%;
+  width:29.55%;
 }
 .delivered-promise {
   position:relative;
@@ -529,13 +539,14 @@
   align-items:flex-start;
   gap:calc(8 * var(--u));
   text-align:left;
-  width:calc(258 * var(--u));
+  width:calc(294 * var(--u));
   margin-top:var(--small);
   font-size:var(--small);
   line-height:calc(32 * var(--u));
 }
 .delivered-promise > img, .delivered-promise .forward img { width:var(--small); }
 .delivered-promise > img { flex:none; }
+.delivered-promise .promise-end { white-space:nowrap; }
 .delivered-promise .forward { vertical-align:middle; }
 .delivered-card {
   position:relative;

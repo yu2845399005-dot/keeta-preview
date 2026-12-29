@@ -225,15 +225,19 @@ function deliveredSummary(order, progress, logo) {
 }
 function deliveredPage(order, progress, logo, index) {
   const deadline = progress.arrival.split(' – ')[1];
-  const onTime = order.placedAt ? 'Arrived ' + (progress.completedAt === deadline ? 'by ' : 'before ') + deadline + ' as promised' : 'Delivered as promised';
+  const onTime = order.placedAt ? 'Arrived ' + (progress.completedAt === deadline ? 'by ' : 'before ') + deadline : 'Delivered';
   const choices = [1, 3, 5, 'Others'];
   return status() + `<div class="flow-scroll tracking-feed delivered-feed" data-stage="${progress.stage}">
     <div class="delivered-hero">
       <div class="map-actions"><button aria-label="Back" data-back>${icon('chevron')}</button>
         <button aria-label="Order assistance" data-action="trackingHelp">${trackingIcon('help')}</button></div>
-      <img class="delivered-art" src="assets/track-delivered.png" alt="">
+      <div class="delivered-art" aria-hidden="true">
+        <img src="assets/delivered-rider.png" alt="" width="573" height="984">
+        <img class="delivered-glove" src="assets/delivered-glove.png" alt="">
+        <img class="delivered-logo" src="assets/delivered-logo.svg" alt="">
+      </div>
       <h2>${progress.early ? 'Order arrived<br>early!' : 'Order<br>completed'}</h2>
-      <button class="delivered-promise" data-action="trackingPromise">${icon('checkout-promise')}<span>${onTime} ${forward}</span></button>
+      <button class="delivered-promise" data-action="trackingPromise">${icon('checkout-promise')}<span>${onTime}<br><span class="promise-end">as promised ${forward}</span></span></button>
     </div>
     <div class="delivered-card">
       ${deliveredSummary(order, progress, logo)}
@@ -263,6 +267,12 @@ function trackingPage() {
   const progress = orderProgress(order);
   const {stage, done, pickup, label, timer, arrival, completedAt} = progress;
   const logo = merchantLogo(order.shop);
+  if (!pickup && !done) {
+    for (const name of ['rider.png', 'glove.png', 'logo.svg']) {
+      const image = new Image();
+      image.src = 'assets/delivered-' + name;
+    }
+  }
   if (!pickup) return done ? deliveredPage(order, progress, logo, index) : deliveryTracking(order, progress, logo);
   return heading('Order details') + `<div class="flow-scroll tracking-feed" data-stage="${stage}" data-complete="${done}">
     <section class="tracking-status">
