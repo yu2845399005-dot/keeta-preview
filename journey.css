@@ -1013,7 +1013,13 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
   background:linear-gradient(transparent,#372012 80%),url("assets/grill/cover.jpg") center bottom / cover;
 }
 .store.grill-merchant .photos img { aspect-ratio:1; object-fit:cover; }
-.grill-merchant .offers { margin:0 0 var(--gutter); }
+.grill-merchant .menu { padding-top:var(--round); }
+.grill-merchant .details {
+  height:auto;
+  margin-top:calc(40 * var(--u));
+}
+.grill-merchant .details strong { line-height:calc(39 * var(--u)); }
+.grill-merchant .offers { margin:var(--round) 0 0; }
 .club-offer, .club-entry {
   display:flex;
   align-items:center;
@@ -1026,8 +1032,14 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
   font-size:calc(26 * var(--u));
   text-align:left;
 }
-.club-offer { white-space:nowrap; flex:none; gap:calc(18 * var(--u)); }
-.club-offer span { padding-left:calc(8 * var(--u)); color:#7426b5; }
+.club-offer {
+  height:calc(116 * var(--u));
+  padding-inline:var(--small) var(--gutter);
+  gap:calc(12 * var(--u));
+  flex:none;
+  white-space:nowrap;
+}
+.club-offer span { padding-left:calc(28 * var(--u)); color:#7426b5; }
 .club-offer strong, .club-entry strong { margin:0; font-size:inherit; font-weight:600; }
 .club-offer span, .club-entry span { margin-left:auto; font-weight:600; white-space:nowrap; }
 .club-offer img, .club-entry img { width:calc(46 * var(--u)); flex:none; }
@@ -1060,12 +1072,30 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
   white-space:nowrap;
 }
 .club-price img { width:calc(37 * var(--u)); }
-.grill-merchant .categories button { font-size:var(--body); }
+.grill-merchant .categories {
+  margin-top:calc(30 * var(--u));
+  gap:calc(24 * var(--u));
+  padding-right:var(--gutter);
+  font-size:calc(26 * var(--u));
+}
+.grill-merchant .categories button:first-child { margin-right:calc(-12 * var(--u)); }
 .grill-merchant .categories button.active { color:black; }
 .grill-merchant .store-nav .status { color:white; mix-blend-mode:difference; }
-.grill-merchant .store-nav .status img { filter:invert(1); }
-.grill-merchant .categories { margin-top:calc(24 * var(--u)); }
-.grill-merchant .club-heading { margin-top:calc(24 * var(--u)); }
+.grill-merchant .store-nav .status img, .grill-merchant .store-nav .battery { filter:invert(1); }
+.grill-merchant #catalog > section > h2, .grill-merchant .club-heading {
+  margin-block:calc(30 * var(--u)) var(--small);
+}
+.grill-merchant .club-heading h2 { margin:0; }
+.grill-merchant .products { padding-bottom:calc(30 * var(--u)); }
+.grill-merchant .content { padding-bottom:var(--gutter); }
+.grill-merchant footer::before { height:var(--gutter); }
+.grill-merchant .checkout {
+  position:relative;
+  bottom:auto;
+  width:fit-content;
+  margin:calc(16 * var(--u)) 0;
+}
+.grill-merchant .checkout[aria-label="Cart (0)"] { display:none; }
 .grill-merchant .products .price { white-space:nowrap; }
 .grill-club-dialog { padding:24px; max-height:85dvh; color:black; }
 .grill-club-dialog form > img { display:block; width:42px; }

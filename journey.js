@@ -611,7 +611,16 @@ function addProduct(item, previous) {
 function add(id) {
   const route = specificationRoute(id);
   if (route) return openPage(route, false, null, id);
+  const firstGrillItem = page === 'grill-store' && !count();
   addProduct({id, unit: clubUnit(id), quantity: 1});
+  if (firstGrillItem) {
+    const card = [...content.querySelectorAll(`[data-product="${id}"]`)]
+      .find(button => button.getBoundingClientRect().top >= storeNav.offsetHeight);
+    if (card) {
+      const overflow = card.getBoundingClientRect().bottom - content.getBoundingClientRect().bottom;
+      if (overflow > 0) content.scrollBy({top: overflow + 16, behavior: reducedMotion.matches ? 'instant' : 'smooth'});
+    }
+  }
   if (page === 'cart' || page === 'basket') updateCart();
 }
 function changeLine(index, delta) {
