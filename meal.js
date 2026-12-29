@@ -90,15 +90,15 @@ function updateMeal() {
   sections.forEach((group, index) => {
     const ready = item.choices[index] !== -1;
     group.classList.toggle('ready', ready);
-    group.querySelector('h3 span').textContent = ready ? 'Ready' : 'Required';
-    group.querySelector('p').textContent = ready ? 'Done' : 'Select 1';
+    setMotionContent(group.querySelector('h3 span'), ready ? 'Ready' : 'Required');
+    setMotionContent(group.querySelector('p'), ready ? 'Done' : 'Select 1');
   });
-  next.textContent = item.preset === 1 || item.choices.every(choice => choice >= 0) ? 'Add to cart' : 'Next';
+  setMotionContent(next, item.preset === 1 || item.choices.every(choice => choice >= 0) ? 'Add to cart' : 'Next');
   minus.disabled = quantity === 1;
   plus.disabled = quantity >= 99;
   meal.querySelector('output').value = quantity;
-  meal.querySelector('.total span').textContent = money(item.unit * quantity);
-  meal.querySelector('.meal-price s').textContent = 'KD ' + money((item.unit + 500) * quantity);
+  setMotionContent(meal.querySelector('.total span'), money(item.unit * quantity));
+  setMotionContent(meal.querySelector('.meal-price s'), 'KD ' + money((item.unit + 500) * quantity));
 }
 
 function fillMeal(item) {
