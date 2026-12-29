@@ -762,3 +762,9 @@ button:focus-visible { outline: 2px solid #9b7300; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .checkout-page .summary .summary-reveal { translate:none; }
 }
+
+/* Store cart floating checkout: no full-width white backing */
+.cart:has(.flow-bar) .flow-scroll { padding-bottom: calc(194 * var(--u)); }
+.cart .flow-bar { position: relative; z-index: 2; margin-top: calc(-154 * var(--u)); background: transparent; pointer-events: none; }
+.cart .flow-total { pointer-events: auto; }
+@media (orientation: landscape) and (max-height: 540px) { .cart .flow-bar { margin-top: calc(-122 * var(--u)); } }
