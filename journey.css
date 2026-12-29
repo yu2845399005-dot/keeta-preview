@@ -1087,14 +1087,7 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
 }
 .grill-merchant .club-heading h2 { margin:0; }
 .grill-merchant .products { padding-bottom:calc(30 * var(--u)); }
-.grill-merchant .content { padding-bottom:var(--gutter); }
-.grill-merchant footer::before { height:var(--gutter); }
-.grill-merchant .checkout {
-  position:relative;
-  bottom:auto;
-  width:fit-content;
-  margin:calc(16 * var(--u)) 0;
-}
+.grill-merchant footer::before { content:none; }
 .grill-merchant .products .price { white-space:nowrap; }
 .grill-club-dialog { padding:24px; max-height:85dvh; color:black; }
 .grill-club-dialog form > img { display:block; width:42px; }

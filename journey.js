@@ -617,7 +617,7 @@ function add(id) {
     const card = [...content.querySelectorAll(`[data-product="${id}"]`)]
       .find(button => button.getBoundingClientRect().top >= storeNav.offsetHeight);
     if (card) {
-      const overflow = card.getBoundingClientRect().bottom - content.getBoundingClientRect().bottom;
+      const overflow = card.getBoundingClientRect().bottom - cartButton.getBoundingClientRect().top;
       if (overflow > 0) content.scrollBy({top: overflow + 16, behavior: reducedMotion.matches ? 'instant' : 'smooth'});
     }
   }
