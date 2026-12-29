@@ -11,7 +11,7 @@
   animation: tab-in .26s cubic-bezier(.22,.85,.23,1);
 }
 @keyframes tab-in {
-  from { opacity: 0; transform: translateY(calc(14 * var(--u))); }
+  from { opacity: .84; transform: translateY(calc(7 * var(--u))); }
 }
 .tab-title { height: calc(88 * var(--u)); padding: calc(19 * var(--u)) var(--gutter); }
 .tab-panel small { font-size: var(--small); color: #999; font-weight: 300; }
