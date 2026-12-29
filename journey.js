@@ -749,10 +749,7 @@ async function celebrateVoucher() {
     {opacity: 0, transform: 'translateY(-8%)'}
   ], {duration: 720, easing: easeUi});
 }
-const paymentCards = new Image();
-const paymentCardsSrc = 'assets/payment-cards.png';
 function checkoutPage() {
-  if (!paymentCards.src) paymentCards.src = paymentCardsSrc;
   const delivery = state.mode === 'Delivery';
   const voucher = saving();
   return heading('Check out', '<div class="options">' + modes() + '</div>') + `<div class="flow-scroll">
@@ -780,7 +777,7 @@ function reviewPage() {
     total: payAmount(), saved: discount(), instructions: state.instructions, note: state.note};
   return status() + `<div class="flow-scroll review">
     <div class="saved">
-      <img src="${paymentCardsSrc}" alt="">
+      ${$('#payment-artwork').innerHTML}
       <h2>${discount() ? '<em>' + kd(discount()) + '</em><br>Saved' : kd(payAmount())}</h2>
       <p>${discount() ? 'Best voucher applied' : 'Order total'}</p>
     </div>
