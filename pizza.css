@@ -204,3 +204,20 @@
 .pizza-single .single-counter[data-open=false] img { opacity:.32; }
 .pizza-single .single-counter[data-open=true] button:disabled img { opacity:.32; }
 @media(prefers-reduced-motion:reduce){.pizza-single .single-option,.pizza-single .single-counter{transition:none;}}
+
+/* Single Pizza refinement against the supplied 750-wide screenshot. */
+.pizza-single .single-hero { height:calc(540 * var(--u) + var(--top)); background:#fff; }
+.pizza-single .single-hero .meal-image { position:absolute; inset:auto auto calc(14 * var(--u)) 50%; transform:translateX(-50%); width:calc(700 * var(--u)); height:calc(448 * var(--u)); object-fit:fill; filter:drop-shadow(0 calc(8 * var(--u)) calc(7 * var(--u)) #0003); }
+.pizza-single .single-intro { padding:calc(28 * var(--u)) var(--gutter) calc(32 * var(--u)); }
+.pizza-single .single-intro h2 { font-weight:700; }
+.pizza-single .single-option { border-color:#cfcfcf; }
+.pizza-single .single-option::after { content:""; position:absolute; inset:0; border-radius:inherit; border:calc(3 * var(--u)) solid transparent; pointer-events:none; transition:border-color .2s ease; }
+.pizza-single .single-option[aria-checked=true],.pizza-single .single-option:has([data-open=true]){box-shadow:none;border-color:transparent;}
+.pizza-single .single-option[aria-checked=true]::after,.pizza-single .single-option:has([data-open=true])::after{border-color:#111;}
+.pizza-single .pizza-radio { border-width:calc(3 * var(--u)); }
+.pizza-single .single-size-disc { border-radius:0; box-shadow:none; overflow:visible; filter:drop-shadow(0 calc(2 * var(--u)) calc(2 * var(--u)) #0002); }
+.pizza-single .single-size-disc img { transform:none; object-fit:contain; }
+.pizza-single .single-size-disc b { color:#191919; text-shadow:0 0 calc(2 * var(--u)) #fff; }
+.pizza-single .single-counter:not([data-open=true]) img { opacity:.9; }
+@media (hover:none) and (pointer:coarse),(display-mode:standalone) { .pizza-single .single-hero { height:calc(486 * var(--u) + var(--top)); } }
+@media(prefers-reduced-motion:reduce){.pizza-single .single-option::after{transition:none;}}
