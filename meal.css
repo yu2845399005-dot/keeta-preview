@@ -18,7 +18,7 @@ button {
   border-radius: calc(24 * var(--u));
 }
 .double, .chicken, .bacon {
-  background: url("assets/burgers.jpg") left center / 300% 100%;
+  background: url("assets/burgers.jpg.webp") left center / 300% 100%;
 }
 .chicken { background-position: center; }
 .bacon { background-position: right; }
