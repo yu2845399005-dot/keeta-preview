@@ -55,6 +55,80 @@ document.addEventListener('keydown', event => {
 const feedbackMotion = new WeakMap();
 const screenMotion = new WeakMap();
 const easeUi = 'cubic-bezier(.22,.8,.25,1)';
+// Keep cart rows mounted by product + configuration identity, and animate their actual layout height.
+const cartRowMotion=new WeakMap();
+const cartLineKey=item=>encodeURIComponent(JSON.stringify([item.id,item.preset??null,item.choices??null]));
+function expandCartRow(row) {
+  if(reducedMotion.matches||!row.animate)return;
+  const cs=getComputedStyle(row),height=row.getBoundingClientRect().height;
+  if(!height)return;
+  row.style.overflow='clip';
+  const a=row.animate([
+    {height:'0px',paddingTop:'0px',paddingBottom:'0px',borderBottomWidth:'0px',opacity:0},
+    {height:height+'px',paddingTop:cs.paddingTop,paddingBottom:cs.paddingBottom,borderBottomWidth:cs.borderBottomWidth,opacity:1}
+  ],{duration:320,easing:'cubic-bezier(.22,.8,.25,1)'});
+  cartRowMotion.set(row,a);
+  a.finished.catch(()=>{}).finally(()=>{if(cartRowMotion.get(row)===a){cartRowMotion.delete(row);row.style.removeProperty('overflow');}});
+}
+function collapseCartRow(row,onDone) {
+  if(row.dataset.removing==='true')return;
+  row.dataset.removing='true';
+  row.setAttribute('aria-hidden','true');
+  row.inert=true;
+  if(reducedMotion.matches||!row.animate){row.remove();onDone();return;}
+  const cs=getComputedStyle(row),height=row.getBoundingClientRect().height,pt=cs.paddingTop,pb=cs.paddingBottom,border=cs.borderBottomWidth,opacity=cs.opacity;
+  cartRowMotion.get(row)?.cancel();
+  row.style.overflow='clip';
+  const a=row.animate([
+    {height:height+'px',paddingTop:pt,paddingBottom:pb,borderBottomWidth:border,opacity},
+    {height:'0px',paddingTop:'0px',paddingBottom:'0px',borderBottomWidth:'0px',opacity:0}
+  ],{duration:280,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+  cartRowMotion.set(row,a);
+  a.finished.then(()=>{if(cartRowMotion.get(row)===a&&row.dataset.removing==='true'){cartRowMotion.delete(row);row.remove();onDone();}}).catch(()=>{});
+}
+function restoreCartRow(row) {
+  if(row.dataset.removing!=='true')return;
+  const fromHeight=row.getBoundingClientRect().height,from=getComputedStyle(row);
+  const fromPadTop=from.paddingTop,fromPadBottom=from.paddingBottom,fromBorder=from.borderBottomWidth,fromOpacity=from.opacity;
+  cartRowMotion.get(row)?.cancel();
+  cartRowMotion.delete(row);
+  row.dataset.removing='false';row.removeAttribute('aria-hidden');row.inert=false;row.style.removeProperty('overflow');
+  if(reducedMotion.matches||!row.animate)return;
+  const toHeight=row.getBoundingClientRect().height,to=getComputedStyle(row);
+  row.style.overflow='clip';
+  const a=row.animate([{height:fromHeight+'px',paddingTop:fromPadTop,paddingBottom:fromPadBottom,borderBottomWidth:fromBorder,opacity:fromOpacity},{height:toHeight+'px',paddingTop:to.paddingTop,paddingBottom:to.paddingBottom,borderBottomWidth:to.borderBottomWidth,opacity:1}],{duration:260,easing:easeUi});
+  cartRowMotion.set(row,a);a.finished.catch(()=>{}).finally(()=>{if(cartRowMotion.get(row)===a){cartRowMotion.delete(row);row.style.removeProperty('overflow');}});
+}
+function updateInlineCounter(counter,quantity) {
+  const on=quantity>0,was=counter.dataset.open==='true';
+  const first=counter.querySelector('button:first-child'),last=counter.querySelector('button:last-child'),value=counter.querySelector('span');
+  counter.dataset.open=String(on);
+  first.disabled=!on;first.tabIndex=on?0:-1;
+  first.setAttribute('aria-hidden',String(!on));
+  value.setAttribute('aria-hidden',String(!on));
+  if(on){if(was)setMotionContent(value,quantity);else value.textContent=quantity;}
+  last.setAttribute('aria-label',(on?'Increase ':'Add ')+catalog[counter.dataset.counter][0]);
+}
+
+// Embedded office-app webviews already own the top/bottom safe areas.
+// Use the actual visual viewport rather than double-counting the system insets.
+function syncViewportContext(){
+  const ua=navigator.userAgent||'';
+  const ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
+  const mobile=ios||/Android|Mobile/i.test(ua)||matchMedia('(pointer:coarse)').matches;
+  const standalone=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+  const officeHost=/neixin|elephant|daxiang|sankuai|meituan|workwx|wxwork|wecom|micromessenger|dingtalk|lark|feishu|mtwork/i.test(ua);
+  const embedded=mobile&&!standalone&&(officeHost||(ios&&!/Version\/[^ ]+.*Safari\//i.test(ua))||(/Android/i.test(ua)&&/; wv\)|\bwv\b/i.test(ua)));
+  document.documentElement.dataset.mobileContext=embedded?'embedded':standalone?'standalone':mobile?'browser':'desktop';
+  if(embedded){
+    const height=Math.min(window.innerHeight,window.visualViewport?.height||window.innerHeight);
+    document.documentElement.style.setProperty('--embedded-view-height',Math.round(height)+'px');
+  }else document.documentElement.style.removeProperty('--embedded-view-height');
+}
+syncViewportContext();
+window.addEventListener('resize',syncViewportContext,{passive:true});
+window.visualViewport?.addEventListener('resize',syncViewportContext,{passive:true});
+
 // Fetch and decode the celebration asset before the first interaction.
 const voucherRibbonAsset = new Image();
 voucherRibbonAsset.src = 'assets/voucher/ribbons.png';
@@ -177,10 +251,10 @@ function card(id, offer = '') {
   </button>${inlineQuantity(id)}</article>`;
 }
 function inlineQuantity(id) {
-  return ['meal','pizzaDeal'].includes(id) ? '' : `<div class="inline-counter" data-counter="${id}" hidden>
-    <button data-remove="${id}" aria-label="Decrease ${catalog[id][0]}">${icon('minus')}</button>
-    <span></span>
-    <button data-product="${id}" aria-label="Increase ${catalog[id][0]}">${icon('increase')}</button>
+  return ['meal','pizzaDeal'].includes(id) ? '' : `<div class="inline-counter" data-counter="${id}" data-open="false">
+    <button data-remove="${id}" aria-label="Decrease ${catalog[id][0]}" disabled tabindex="-1" aria-hidden="true">${icon('minus')}</button>
+    <span aria-hidden="true"></span>
+    <button data-product="${id}" aria-label="Add ${catalog[id][0]}">${icon('increase')}</button>
   </div>`;
 }
 function row(id, info = []) {
@@ -308,9 +382,8 @@ function updateStore() {
     button.querySelector('.dish')?.setAttribute('data-count', qty || '');
   });
   $$('[data-counter]').forEach(counter => {
-    const line = state.cart.find(item => item.id === counter.dataset.counter);
-    counter.hidden = !line;
-    counter.querySelector('span').textContent = line?.quantity || '';
+    const qty=state.cart.filter(item=>item.id===counter.dataset.counter).reduce((n,item)=>n+item.quantity,0);
+    updateInlineCounter(counter,qty);
   });
   if (!$('.store').hidden) updateNav();
 }
@@ -385,35 +458,42 @@ function updateCart() {
     }
     return;
   }
-  const target = panel;
-  const scroll = target.querySelector('.flow-scroll');
-  if (!count() || !scroll.querySelector('.line')) return render();
-  const list = scroll.querySelector('section') || scroll;
-  const rows = [...list.querySelectorAll('.line')];
-  const after = list.querySelector('.preferences, .order-actions');
-  state.cart.forEach((item, index) => {
-    let row = rows[index];
-    if (!row || row.dataset.item !== item.id || row.querySelector('.muted')?.textContent !== item.description) {
-      const template = document.createElement('template');
-      template.innerHTML = lines([item], true);
-      const next = template.content.firstElementChild;
-      if (row) row.replaceWith(next);
-      else list.insertBefore(next, after);
-      row = next;
-    }
-    row.querySelector('[data-minus]').dataset.minus = index;
-    row.querySelector('[data-plus]').dataset.plus = index;
-    const edit = row.querySelector('[data-edit]');
-    if (edit) edit.dataset.edit = index;
-    setMotionContent(row.querySelector('.counter span'), item.quantity);
-    setMotionContent(row.querySelector('.line-price'), kd(item.unit * item.quantity));
+  const target=panel;
+  const scroll=target.querySelector('.flow-scroll');
+  if(!scroll)return;
+  const rows=[...scroll.querySelectorAll('.line')];
+  if(!rows.length){
+    render();
+    if(count())panel.querySelectorAll('.line').forEach(expandCartRow);
+    return;
+  }
+  const existing=new Map(rows.map(row=>[row.dataset.lineKey,row]));
+  const after=scroll.querySelector('.preferences, .order-actions');
+  const keys=new Set();
+  state.cart.forEach((item,index)=>{
+    const key=cartLineKey(item);keys.add(key);
+    let row=existing.get(key);
+    if(!row){
+      const template=document.createElement('template');
+      template.innerHTML=lines([item],true);
+      row=template.content.firstElementChild;
+      scroll.insertBefore(row,after);
+      expandCartRow(row);
+    }else restoreCartRow(row);
+    row.querySelector('[data-minus]').dataset.minus=index;
+    row.querySelector('[data-plus]').dataset.plus=index;
+    const edit=row.querySelector('[data-edit]');if(edit)edit.dataset.edit=index;
+    setMotionContent(row.querySelector('.counter span'),item.quantity);
+    setMotionContent(row.querySelector('.line-price'),kd(item.unit*item.quantity));
   });
-  rows.slice(state.cart.length).forEach(row => row.remove());
-  setMotionContent(target.querySelector('.flow-total .total'), '<small>KD</small>' + money(total()), true);
-  setMotionContent(target.querySelector('.promo-strip strong'), cartPromotion(), true);
+  const settle=()=>{if(page==='cart'&&!count()&&panel.querySelector('.flow-scroll')===scroll)render();};
+  for(const row of rows)if(!keys.has(row.dataset.lineKey))collapseCartRow(row,settle);
+  const checkout=target.querySelector('[data-action="checkout"]');if(checkout)checkout.disabled=!count();
+  setMotionContent(target.querySelector('.flow-total .total'),'<small>KD</small>'+money(total()),true);
+  setMotionContent(target.querySelector('.promo-strip strong'),cartPromotion(),true);
 }
 function lines(cart, editable = false) {
-  return cart.map((item, index) => `<div class="line" data-item="${item.id}">
+  return cart.map((item, index) => `<div class="line" data-item="${item.id}" data-line-key="${cartLineKey(item)}">
     ${picture(item.id)}
     <div><strong>${catalog[item.id][0]}</strong>
       ${item.description ? '<p class="muted">' + item.description + '</p>' : ''}
