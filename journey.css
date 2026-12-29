@@ -869,13 +869,14 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
 .cart .line-controls { align-self:flex-end; }
 .cart .preferences { position:relative; display:grid; gap:0; padding:calc(12 * var(--u)) calc(24 * var(--u)); border-radius:calc(32 * var(--u)); background:#f8f8fa; margin:var(--gutter) var(--gutter) calc(50 * var(--u)); border:0; }
 .cart .preferences::after { content:""; position:absolute; left:calc(-1 * var(--gutter)); right:calc(-1 * var(--gutter)); bottom:calc(-48 * var(--u)); height:calc(20 * var(--u)); background:#f0f1f5; }
-.cart .preferences button { display:flex; align-items:center; gap:calc(12 * var(--u)); width:100%; min-height:calc(72 * var(--u)); padding:0 calc(4 * var(--u)); text-align:left; background:transparent; border:none; box-shadow:none; color:#666; font-size:calc(24 * var(--u)); font-weight:400; border-radius:0; }
+.cart .preferences button { display:flex; align-items:center; gap:calc(12 * var(--u)); width:100%; min-height:calc(72 * var(--u)); padding:0 calc(4 * var(--u)); text-align:left; background:transparent; border:none; box-shadow:none; color:#666666; font-family:"Readex Pro",sans-serif; font-size:calc(24 * var(--u)); font-weight:300; line-height:normal; letter-spacing:0; border-radius:0; }
 .cart .preferences button + button { border-top:0; }
 .cart .preferences button > span:not(.forward) { flex:1; }
 .cart .preferences button > .icon { width:calc(24 * var(--u)); height:calc(24 * var(--u)); opacity:.6; flex:none; }
 .cart .preferences button .forward { flex:none; margin-left:0; }
-.cart .preferences button .forward .icon { width:calc(16 * var(--u)); opacity:.42; }
-.cart .preferences button small { font-size:calc(24 * var(--u)); color:#666; font-weight:400; white-space:nowrap; }
+.cart .preferences button > svg.icon { opacity:1; }
+.cart .preferences button .forward .icon { width:calc(16 * var(--u)); opacity:.25; }
+.cart .preferences button small { font-size:calc(24 * var(--u)); color:#666666; font-weight:300; line-height:normal; letter-spacing:0; white-space:nowrap; }
 .preference-switch { position:relative; width:calc(68 * var(--u)); height:calc(40 * var(--u)); flex:none; border-radius:99px; background:#c2c2c2; transition:background .2s; }
 .preference-switch::before { content:""; position:absolute; width:calc(34 * var(--u)); height:calc(34 * var(--u)); border-radius:50%; background:#fff; left:calc(3 * var(--u)); top:calc(3 * var(--u)); transition:transform .2s; }
 [data-toggle="utensils"][aria-pressed=true] .preference-switch { background:var(--keeta-yellow); }
