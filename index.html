@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Keeta</title>
+  <link rel="stylesheet" href="store.css">
+  <link rel="stylesheet" href="meal.css">
+  <link rel="stylesheet" href="journey.css">
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="tabs.css">
+  <script defer src="tabs.js"></script>
+  <script defer src="journey.js"></script>
+  <script defer src="home.js"></script>
+  <script defer src="meal.js"></script>
+</head>
+<body>
+  <main class="home">
+    <div class="home-feed">
+      <header>
+        <div class="status" aria-hidden="true"></div>
+        <div class="city-row">
+          <button data-field="city"><span>Riyadh</span> <img src="assets/up.svg" alt=""></button>
+          <button data-page="orders"><img src="assets/home/bell.svg" alt="Order updates"></button>
+        </div>
+        <label class="home-search">
+          <img src="assets/search.svg" alt="">
+          <input type="search" placeholder="McDonald's" aria-label="Search restaurants and dishes">
+        </label>
+      </header>
+      <div class="home-body">
+        <div class="home-categories">
+          <div class="category-pages" aria-label="Food categories" tabindex="0"></div>
+          <div class="category-progress" aria-hidden="true"></div>
+        </div>
+        <div class="rail banners">
+          <button data-page="store"><img src="assets/home/edition.png" alt="EID Edition, Free Delivery, 50% off"></button>
+          <button data-page="store"><img src="assets/home/meals.png" alt="EID Meals, Order now, 60% off"></button>
+          <button data-page="store"><img src="assets/home/edition-more.png" alt="EID Edition, Free Delivery, 50% off"></button>
+        </div>
+        <div class="brand-heading">
+          <h2>Popular brands</h2>
+          <button aria-expanded="false">View More <img src="assets/chevron.svg" alt=""></button>
+        </div>
+        <div class="rail brands"></div>
+        <div class="rail home-filters">
+          <button data-sort>Sort by <img src="assets/up.svg" alt=""></button>
+          <button data-cuisine>Cuisines <img src="assets/up.svg" alt=""></button>
+          <button data-fast aria-pressed="false">Under 30 min</button>
+          <button data-rated aria-pressed="false">Ratings 4.0</button>
+        </div>
+        <div class="restaurant-list"></div>
+      </div>
+    </div>
+    <div class="tab-panel" hidden></div>
+  </main>
+  <main class="store" hidden>
+    <div class="store-nav">
+        <div class="status" aria-hidden="true"></div>
+        <div class="actions">
+          <button data-page="home"><img src="assets/back.svg" alt="Back"></button>
+          <strong class="store-title" aria-hidden="true"></strong>
+          <button data-share><img src="assets/share.svg" alt="Share"></button>
+          <button data-like aria-pressed="false"><img src="assets/favorite.svg" alt="Favorite"></button>
+          <button data-page="search"><img src="assets/search.svg" alt="Search"></button>
+        </div>
+    </div>
+    <div class="content">
+      <header class="hero">
+        <div class="identity">
+          <img class="logo" src="assets/home/biryani.png" alt="">
+          <div>
+            <h1>Biryani Pot - Savour <img src="assets/forward.svg" alt=""></h1>
+            <p>International, Indian <span class="dot"></span> Min. KD 0.500</p>
+            <p>"So delicious and fresh! "</p>
+          </div>
+        </div>
+        <div class="rail highlights">
+          <div><img src="assets/star.svg" alt="">4.8 <span>(500+)</span></div>
+          <div>
+            <span class="badge"><img src="assets/spark.svg" alt=""></span>
+            <img class="top" src="assets/top.svg" alt="TOP">
+          </div>
+          <div class="photos">
+            <span><img src="assets/photo-back.jpg" alt=""><img src="assets/photo.jpg" alt=""></span>
+            Store photos
+          </div>
+          <div><img src="assets/info.svg" alt="">Store info</div>
+        </div>
+      </header>
+
+      <section class="menu">
+        <div class="fulfillment">
+          <div class="options"><button data-mode="Delivery">Delivery</button><button data-mode="Pickup">Pickup</button></div>
+          <img src="assets/invite.svg" alt="Invite">
+        </div>
+        <div class="details">
+          <div>
+            <strong><img src="assets/promise.svg" alt="">15-30min</strong>
+            On-time Promise
+          </div>
+          <div>
+            <strong class="free">Free <s>KD 1</s></strong>
+            Delivery fee
+          </div>
+          <div><strong>Keeta</strong>Delivery</div>
+        </div>
+        <div class="rail offers">
+          <div><img src="assets/voucher.svg" alt=""><p><strong>30% off KD 2.000</strong>6 vouchers</p></div>
+          <div><img src="assets/offer.svg" alt=""><p><strong>20% off KD 1.500</strong>Up to KD 1.000</p></div>
+        </div>
+        <nav class="rail categories" aria-label="Menu categories">
+          <button data-page="categories"><img src="assets/menu.svg" alt="Menu"></button>
+          <button class="active" data-section="promo">Promo items</button>
+          <button data-section="picks">Picks for you</button>
+          <button data-section="canteen">Canteen Area For One</button>
+        </nav>
+        <div id="catalog"></div>
+      </section>
+    </div>
+
+    <footer>
+      <button class="checkout" data-page="cart">
+        <span class="total"><small>KD</small><span></span></span>
+        <span class="quantity"><img src="assets/cart.svg" alt="Cart"><span></span></span>
+      </button>
+      <button class="saving" data-page="extras">
+        <span class="saving-icon"><img src="assets/ticket.svg" alt=""></span>
+        <strong>Add KD 1 to save <em>KD 2</em></strong>
+        <span class="add">Add item <img src="assets/up.svg" alt=""></span>
+      </button>
+    </footer>
+  </main>
+  <dialog class="meal" aria-labelledby="meal-title">
+    <div class="meal-nav">
+      <div class="status" aria-hidden="true"></div>
+      <button class="close-meal" aria-label="Close" autofocus><img src="assets/close.svg" alt=""></button>
+    </div>
+    <div class="meal-scroll">
+      <div class="meal-hero">
+        <img class="meal-image" src="assets/meal.jpg" alt="">
+      </div>
+      <section class="intro">
+        <h2 id="meal-title">Steakhouse Burger Meal Large Size + Apple Pie</h2>
+        <p>Ideal para aniversários e comemorações familiares. São 100 salgadinhos sortidos (coxinhas, bolinhas de queijo, risoles e.</p>
+        <div class="rail presets">
+          <label>
+            <input type="radio" name="preset">
+            <span>50+ ordered recently</span>
+            <p>French Fries<br>Coca Cola<br>Whopper Jr Sandwich<br>Apple Pie</p>
+            +KD 0.000
+          </label>
+          <label>
+            <input type="radio" name="preset">
+            <span>50+ ordered recently</span>
+            <p>12 pieces<br>Cantonese Soup Noodles<br>Classic Pork Wontons<br>Apple Pie</p>
+            +KD 1.000
+          </label>
+        </div>
+      </section>
+      <div class="choices"></div>
+    </div>
+    <div class="meal-bar">
+      <div class="stepper">
+        <button aria-label="Decrease" disabled><img src="assets/minus.svg" alt=""></button>
+        <output>1</output>
+        <button aria-label="Increase"><img src="assets/increase.svg" alt=""></button>
+      </div>
+      <div class="meal-price">
+        <div>
+          <div class="total"><small>KD</small><span>1.500</span></div>
+          <s>KD 2.000</s>
+        </div>
+        <button class="next">Next</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="journey" aria-label="Cart"></dialog>
+  <dialog class="journey extras" aria-label="Add item"></dialog>
+  <div class="notice" role="status"></div>
+</body>
+</html>
