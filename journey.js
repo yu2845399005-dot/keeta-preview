@@ -6,6 +6,7 @@ const storeName = 'Biryani Pot - Savour';
 $('.store-title').textContent = storeName;
 const catalog = {
   pizzaDeal: ['Triple Pizza Deal', 1500, 2000, 'pizzaDeal'],
+  pizzaDouble: ['Double Deal', 2000, 2500, 'pizzaDouble'],
   ...Object.fromEntries(pizzaNames.map((name,i)=>['pizza'+i,[name,[1800,1500,1600,2100,1800,1500][i],0,'pizza'+i]])),
   meal: ['Steakhouse Burger Meal Large Size + Apple Pie', 1500, 2000, 'meal'],
   double: ['Double Cheeseburger', 3938, 4854, 'double'],
@@ -234,7 +235,7 @@ if (navigator.getBattery) {
 }
 const modes = () => ['Delivery', 'Pickup'].map(mode => `<button data-mode="${mode}" aria-pressed="${mode === state.mode}">${mode}</button>`).join('');
 function picture(id) {
-  if(id==='pizzaDeal')return '<img class="photo" src="'+pizzaArt.hero+'" alt="">';
+  if(['pizzaDeal','pizzaDouble'].includes(id))return '<img class="photo" src="'+pizzaArt.hero+'" alt="">';
   if(/^pizza[0-5]$/.test(id))return '<img class="photo" src="'+pizzaArt.items[Number(id.slice(-1))]+'" alt="">';
   const image = catalog[id][3];
   if (['double', 'chicken', 'bacon'].includes(image)) return `<span class="photo ${image}"></span>`;
@@ -251,7 +252,7 @@ function card(id, offer = '') {
   </button>${inlineQuantity(id)}</article>`;
 }
 function inlineQuantity(id) {
-  return ['meal','pizzaDeal'].includes(id) ? '' : `<div class="inline-counter" data-counter="${id}" data-open="false">
+  return ['meal','pizzaDeal','pizzaDouble'].includes(id) ? '' : `<div class="inline-counter" data-counter="${id}" data-open="false">
     <button data-remove="${id}" aria-label="Decrease ${catalog[id][0]}" disabled tabindex="-1" aria-hidden="true">${icon('minus')}</button>
     <span aria-hidden="true"></span>
     <button data-product="${id}" aria-label="Add ${catalog[id][0]}">${icon('increase')}</button>
@@ -310,10 +311,10 @@ function configureStore(shop) {
   const labels=isPizza?['Promo items','Picks for you','Signature pizzas']:burgerStoreSnapshot.categoryLabels;
   categories.forEach((b,i)=>{b.textContent=labels[i];b.classList.toggle('active',i===0)});
   if(isPizza){
-    const menu={promo:['pizzaDeal',...pizzaIds.slice(0,3)],picks:pizzaIds.slice(2),canteen:pizzaIds};
+    const menu={promo:['pizzaDeal','pizzaDouble',...pizzaIds.slice(0,3)],picks:pizzaIds.slice(2),canteen:['pizzaDouble',...pizzaIds]};
     $('#catalog').innerHTML=categories.map(button=>{
       const key=button.dataset.section,items=menu[key];
-      const list=key==='canteen'?items.map(id=>row(id,['Freshly baked pizza'])).join(''):'<div class="rail products '+key+'">'+items.map(id=>card(id,id==='pizzaDeal'?'25% off':'')).join('')+'</div>';
+      const list=key==='canteen'?items.map(id=>row(id,['Freshly baked pizza'])).join(''):'<div class="rail products '+key+'">'+items.map(id=>card(id,id==='pizzaDeal'?'25% off':id==='pizzaDouble'?'20% off':'')).join('')+'</div>';
       return '<section id="'+key+'"><h2>'+button.textContent+'</h2>'+list+'</section>';
     }).join('');
   } else $('#catalog').innerHTML=burgerStoreSnapshot.catalog;
@@ -390,7 +391,7 @@ function updateStore() {
 function addProduct(item, previous) {
   if (previous) state.cart = state.cart.filter(line => line !== previous);
   const match = state.cart.find(line => line.id === item.id && line.preset === item.preset &&
-    String(line.choices) === String(item.choices));
+    JSON.stringify(line.choices) === JSON.stringify(item.choices));
   if (match) match.quantity += item.quantity;
   else state.cart.push(item);
   updateStore();
@@ -403,6 +404,7 @@ function addProduct(item, previous) {
 function add(id) {
   if (id === 'meal') return openPage('meal');
   if(id==='pizzaDeal')return openPage('pizza-grid');
+  if(id==='pizzaDouble')return openPage('pizza-double');
   addProduct({id, unit: catalog[id][1], quantity: 1});
   if (page === 'cart' || page === 'basket') updateCart();
 }
@@ -493,7 +495,7 @@ function updateCart() {
   setMotionContent(target.querySelector('.promo-strip strong'),cartPromotion(),true);
 }
 function cartLinePrice(item) {
-  const old=catalog[item.id]?.[2]||0;
+  const old=item.id==='pizzaDouble'?item.unit+500:catalog[item.id]?.[2]||0;
   const current='<span class="cart-price-current"><small>KD</small> '+money(item.unit*item.quantity)+'</span>';
   if(old<=item.unit)return current;
   const promo=item.id==='pizzaDeal'?'<span class="cart-price-discount">25% off</span>':'';
@@ -511,7 +513,7 @@ function lines(cart, editable = false) {
         <button aria-label="Decrease" data-minus="${index}">${icon('minus')}</button><span>${item.quantity}</span>
         <button aria-label="Increase" data-plus="${index}">${icon('increase')}</button>
       </div>
-      ${['meal','pizzaDeal'].includes(item.id) ? '<button data-edit="' + index + '">Edit</button>' : ''}
+      ${['meal','pizzaDeal','pizzaDouble'].includes(item.id) ? '<button data-edit="' + index + '">Edit</button>' : ''}
     </div>` : '<span class="line-qty">' + icon('cross') + item.quantity + '</span>'}
   </div>`).join('');
 }
@@ -547,7 +549,7 @@ function cartPage() {
 const extraIds = ['curry','brisket','burger','noodles','soup','fries','cola','pie','sprite','curly','orange','meal','classic','double','chicken','bacon'];
 function setupExtras() {
   const filters = ['Recommended', 'KWD 0 - KWD1', 'KWD 1 - KWD2', 'KWD 2+'];
-  const items = (state.cartShop==='pizza'?[...pizzaIds,'pizzaDeal']:extraIds).map(id => {
+  const items = (state.cartShop==='pizza'?[...pizzaIds,'pizzaDeal','pizzaDouble']:extraIds).map(id => {
     const info = id === 'curry' ? ['Spicy Chili Oil Noodles, San Francisco'] : [];
     return row(id, info);
   });
@@ -794,8 +796,17 @@ function showPage(route, editingItem = null, direction = 1) {
   page = route;
   updateBrowserChrome(route);
   if(route==='store'){selectCartShop('burger');configureStore('burger');}
-  if(route==='pizza-store'||route==='pizza-grid'){
+  if(['pizza-store','pizza-grid','pizza-double','pizza-crust'].includes(route)){
     selectCartShop('pizza');configureStore('pizza');
+  }
+  if(route==='pizza-crust') {
+    if(!pizzaFlow.open||!pizzaFlow.classList.contains('pizza-double'))showDoublePizza();
+    showDoubleCrust();return;
+  }
+  if(route==='pizza-double') {
+    panel.close(); if(extras.open)extras.close(); if($('.meal').open)hideMeal();
+    $('.home').hidden=true; $('.store').hidden=false; updateStore();
+    showDoublePizza(editingItem);return;
   }
   if(route==='pizza-grid') {
     panel.close(); if(extras.open)extras.close(); if($('.meal').open)hideMeal();
@@ -863,7 +874,7 @@ function openPage(route, replace = false, editingItem = null) {
   }
   if (route === 'extras' && (!page || tabRoutes.includes(page))) openPage('store');
   if (!tabRoutes.includes(route)) scrollPositions.delete(route);
-  const fromStore = page === 'store' || page === 'extras' || page === 'pizza-store' || page === 'pizza-grid' || (panel.open && history.state?.fromStore);
+  const fromStore = page === 'store' || page === 'extras' || page === 'pizza-store' || page === 'pizza-grid' || page === 'pizza-double' || page === 'pizza-crust' || (panel.open && history.state?.fromStore);
   history[replace ? 'replaceState' : 'pushState']({route, fromStore}, '', '#' + route);
   showPage(route, editingItem);
 }
@@ -955,7 +966,7 @@ document.addEventListener('click', event => {
   else if (data.minus) changeLine(data.minus, -1);
   else if (data.edit) {
     const item=state.cart[data.edit];
-    openPage(item?.id==='pizzaDeal'?'pizza-grid':'meal', false, item);
+    openPage(item?.id==='pizzaDeal'?'pizza-grid':item?.id==='pizzaDouble'?'pizza-double':'meal', false, item);
   } else if (data.field) chooseField(data.field);
   else if (data.toggle) {
     state[data.toggle] = !state[data.toggle];
