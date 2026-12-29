@@ -1032,3 +1032,10 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
  html .checkout-page .promo-strip { min-height:calc(100 * var(--u) + var(--bottom)); }
 }
 @media(prefers-reduced-motion:reduce){.store .saving::before,.extras .saving::before,.checkout-page .promo-strip .upsell-radio{transition:none;}}
+
+/* Checkout report: inset only the referenced voucher and summary cards.
+   Reserve the actual Pay row so it cannot cover Total as fees reveal. */
+.checkout-page .flow-scroll > .voucher-info,.checkout-page .flow-scroll > .summary { margin-inline:calc(28 * var(--u)); border-radius:calc(32 * var(--u)); padding-inline:calc(28 * var(--u)); }
+.checkout-page .flow-scroll { padding-bottom:calc(20 * var(--u)); }
+.checkout-page .flow-bar { margin-top:0; justify-content:flex-end; flex:none; padding:calc(10 * var(--u)) var(--gutter); background:linear-gradient(transparent,#ffffffeb); }
+.checkout-page .flow-bar::before { content:none; }
