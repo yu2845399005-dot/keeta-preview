@@ -137,7 +137,7 @@ voucherRibbonAsset.src = 'assets/voucher/ribbons.png';
 voucherRibbonAsset.decode?.().catch(() => {});
 let voucherCelebrationVersion = 0;
 let voucherStripTimer;
-const promotionTiers=new Map();let unlockedShop=null,unlockedTier=0,unlockTimer;let voucherSuccessVisible=false;
+const promotionTiers=new Map();let unlockedShop=null,unlockedTier=0,unlockTimer,unlockStageTimer,unlockReadyAt=0;let voucherSuccessVisible=false;
 function playMotion(element, frames, duration, map = feedbackMotion) {
   if (!element || reducedMotion.matches || !element.getClientRects().length || !element.animate) return;
   map.get(element)?.cancel();
@@ -227,8 +227,8 @@ function sanitizePromotion(){
 const promoTicket=(kind='offer',cls='')=>{
  const fill=kind==='club'?'#9635e7':kind==='applied'?'#00a779':kind==='outline'?'none':'#ff3b20';
  const inner=kind==='offer'?'30%':kind==='club'?'club':'';
- const outline=kind==='outline'?' stroke="#191919" stroke-width="2.4"':'';
- return '<svg class="promo-ticket '+cls+'" viewBox="0 0 54 34" aria-hidden="true"><path d="M3 4H51V12C43 12 43 22 51 22V30H3V22C11 22 11 12 3 12Z" fill="'+fill+'"'+outline+'/>'+(inner?'<text x="27" y="23" text-anchor="middle" font-size="'+(kind==='club'?17:19)+'" font-family="Readex Pro, sans-serif" font-weight="600" fill="white">'+inner+'</text>':kind==='applied'?'<path d="M16 17l7 7L39 10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>':'')+'</svg>';
+ const outline=kind==='outline'?' stroke="#171717" stroke-width="2"':'';
+ return '<svg class="promo-ticket '+cls+'" viewBox="0 0 60 36" aria-hidden="true"><path d="M3 5H57V13C50 13 50 23 57 23V31H3V23C10 23 10 13 3 13Z" fill="'+fill+'"'+outline+'/>'+(inner?'<text x="30" y="23.5" text-anchor="middle" textLength="36" lengthAdjust="spacingAndGlyphs" font-size="'+(kind==='club'?16:17)+'" font-family="Readex Pro, sans-serif" font-weight="600" fill="white">'+inner+'</text>':kind==='applied'?'<path d="M18 18l7 7L43 11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>':'')+'</svg>';
 };
 const amount = value => `<span class="total"><small>KD</small>${money(value)}</span>`;
 const icon = name => `<img class="icon" src="${previewAsset(`assets/${name}.svg`)}" alt="">`;
@@ -550,25 +550,35 @@ function heading(title, extra = '') {
 }
 function storePromotion(){
  const subtotal=total(),tier=saving(),goal=tier?3000:2000;
- const unlocked=tier===2000||(unlockedShop===state.cartShop&&unlockedTier===tier&&tier>0);
- return {unlocked,progress:unlocked?100:Math.min(100,subtotal/goal*100),label:unlocked?'<em>30% off</em> voucher unlocked!':'Add '+kd(Math.max(0,goal-subtotal))+' to save '+(tier?'an extra ':'')+'<em>'+kd(1000)+'</em>'};
+ const crossing=unlockedShop===state.cartShop&&unlockedTier===tier&&tier>0,pending=crossing&&Date.now()<unlockReadyAt;
+ const unlocked=!pending&&(tier===2000||crossing);
+ return {unlocked,pending,progress:pending||unlocked?100:Math.min(100,subtotal/goal*100),label:unlocked?'<em>30% off</em> voucher unlocked!':'Add '+kd(Math.max(0,goal-subtotal))+' to save '+(tier?'an extra ':'')+'<em>'+kd(1000)+'</em>'};
 }
 function updateStorePromotion(){
  const shop=state.cartShop,tier=saving(),previous=promotionTiers.get(shop);
  promotionTiers.set(shop,tier);
  if(previous!==undefined&&tier>previous&&['store','pizza-store','extras','meal','pizza-grid','pizza-double','pizza-crust','pizza-single'].includes(page)){
-  unlockedShop=shop;unlockedTier=tier;clearTimeout(unlockTimer);
-  unlockTimer=setTimeout(()=>{unlockedShop=null;unlockedTier=0;updateStorePromotion();},1850);
- }else if(unlockedShop===shop&&tier!==unlockedTier){unlockedShop=null;unlockedTier=0;clearTimeout(unlockTimer);}
+  unlockedShop=shop;unlockedTier=tier;clearTimeout(unlockTimer);clearTimeout(unlockStageTimer);
+  unlockReadyAt=Date.now()+(reducedMotion.matches?0:420);
+  unlockStageTimer=setTimeout(()=>updateStorePromotion(),reducedMotion.matches?0:430);
+  unlockTimer=setTimeout(()=>{unlockedShop=null;unlockedTier=0;updateStorePromotion();},2300);
+ }else if(unlockedShop===shop&&tier!==unlockedTier){unlockedShop=null;unlockedTier=0;clearTimeout(unlockTimer);clearTimeout(unlockStageTimer);}
  const s=storePromotion();
  for(const b of $$('.saving')){
-  const was=b.dataset.unlocked==='true';
+  const was=b.dataset.unlocked==='true',label=b.querySelector('strong'),a=label.getBoundingClientRect();
   b.dataset.unlocked=String(s.unlocked);b.style.setProperty('--progress',s.progress+'%');
   const icon=b.querySelector('.saving-icon');
   if(icon&&!icon.querySelector('.promo-ticket'))icon.innerHTML=promoTicket();
-  setMotionContent(b.querySelector('strong'),s.label,true);
-  const extra=b.closest('.extras');b.disabled=s.unlocked&&!extra;
-  if(s.unlocked&&!was)playMotion(b.querySelector('strong'),[{opacity:.5,scale:.96},{opacity:1,scale:1.04,offset:.65},{opacity:1,scale:1}],420);
+  const extra=b.closest('.extras');let arrow=b.querySelector('.add img');
+  if(arrow&&!extra&&!arrow.src.endsWith('/forward.svg'))arrow.src='assets/forward.svg';
+  if(!s.pending){
+    setMotionContent(label,s.label,true);
+    if(s.unlocked!==was&&!reducedMotion.matches){
+      const z=label.getBoundingClientRect(),dx=(a.left+a.width/2)-(z.left+z.width/2);
+      playMotion(label,[{opacity:.72,transform:'translateX('+dx+'px) scale(.97)'},{opacity:1,transform:'none'}],360);
+    }
+  }
+  b.disabled=s.unlocked&&!extra;
  }
 }
 function cartPromotion() {
@@ -669,7 +679,7 @@ function checkoutFooter() {
  const mode=checkoutPromoMode(),applied=mode==='applied',club=mode==='club',pack=mode==='pack',upsell=club||pack,selected=club?clubSelected():packSelected();
  const label=applied?'Best voucher applied':club?'Save extra '+kd(clubBenefit())+' with Club':pack?'Spend <em>'+kd(packOffer.fee)+'</em> to save <em>'+kd(packOffer.maxVoucher)+'</em> and more':saving()?'Save <em>'+kd(saving())+'</em> with voucher':'Add '+kd(Math.max(0,2000-total()))+' to save <em>'+kd(1000)+'</em>';
  const action=upsell?'upsell':saving()?'voucher':'extras';
- const badge=club?promoTicket('club'):pack?promoTicket('pack'):promoTicket('offer');
+ // The icon layers stay mounted for continuous crossfades.
  return `<div class="flow-bar">
     <div class="flow-total">
       <span class="total">
@@ -680,7 +690,7 @@ function checkoutFooter() {
     </div>
   </div>
   <div class="promo-strip${applied?' applied':''}" data-promo-mode="${mode}" data-selected="${upsell&&selected}">
-    <span class="voucher-mark-wrap" aria-hidden="true"><span class="offer-mark voucher-mark">${badge}</span><svg class="applied-mark voucher-mark" viewBox="0 0 48 48"><path d="M9 25l10 10 20-24" fill="none" stroke="#00a779" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="voucher-mark-wrap" aria-hidden="true"><span class="promo-mark promo-mark-offer">${promoTicket('offer')}</span><span class="promo-mark promo-mark-club">${promoTicket('club')}</span><span class="promo-mark promo-mark-pack">${promoTicket('pack')}</span><span class="promo-mark promo-mark-applied"><svg viewBox="0 0 48 48"><path d="M9 25l10 10 20-24" fill="none" stroke="#00a779" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
     <strong aria-live="polite">${label}</strong>
     <button data-action="${action}" aria-pressed="${upsell&&selected}" aria-label="${upsell?(selected?'Remove ':'Add ')+(club?'Club':'voucher pack'):(applied?'Undo':saving()?'Apply':'Add item')}"><span class="voucher-action-label">${upsell?'<span class="upsell-price">'+kd(club?clubOffer.fee:packOffer.fee)+(club?'<s>'+kd(clubOffer.oldFee)+'</s>':'')+'</span><span class="upsell-radio"></span>':applied?'Undo':saving()?'Apply':'Add item'}</span></button>
     <img class="voucher-ribbons" src="assets/voucher/ribbons.png" alt="" aria-hidden="true" style="opacity:0" decoding="async">
@@ -690,7 +700,7 @@ function voucherInfo(){
  const applied=discount()>0,club=clubSelected();
  const label=packSelected()?kd(packBenefit())+' off voucher applied':regularDiscount()?'30% off voucher applied':saving()?'30% off voucher available':'No voucher available now';
  return `<section class="voucher-info" data-voucher-status="${club?'club':applied?'applied':'outline'}"><button data-action="voucherDetails">
- ${promoTicket(club?'club':applied?'applied':'outline','voucher-info-icon')}<span class="voucher-info-label">${label}</span><span class="voucher-details">Details ${forward}</span>
+ <span class="voucher-info-icon-stack" aria-hidden="true">${promoTicket('outline','info-icon-outline')}${promoTicket('applied','info-icon-applied')}${promoTicket('club','info-icon-club')}</span><span class="voucher-info-label">${label}</span><span class="voucher-details">Details ${forward}</span>
  </button></section>`;
 }
 async function celebrateVoucher() {
@@ -794,10 +804,7 @@ function patchCheckout(target, updated) {
   const oldSummary=target.querySelector('.summary'),newSummary=updated.querySelector('.summary');
   oldSummary.dataset.club=newSummary.dataset.club;
   const oldInfo=target.querySelector('.voucher-info'),newInfo=updated.querySelector('.voucher-info');
-  if(oldInfo.dataset.voucherStatus!==newInfo.dataset.voucherStatus){
-    oldInfo.dataset.voucherStatus=newInfo.dataset.voucherStatus;
-    oldInfo.querySelector('.voucher-info-icon').replaceWith(newInfo.querySelector('.voucher-info-icon'));
-  }
+  oldInfo.dataset.voucherStatus=newInfo.dataset.voucherStatus;
   for (const row of target.querySelectorAll('[data-summary-row]')) {
     const next = updated.querySelector(`[data-summary-row="${row.dataset.summaryRow}"]`);
     const visible = next.classList.contains('is-active');
@@ -817,7 +824,6 @@ function patchCheckout(target, updated) {
   const applied = nextStrip.classList.contains('applied');
   strip.classList.toggle('applied', applied);strip.classList.remove('is-dismissed');
   strip.dataset.promoMode=nextStrip.dataset.promoMode;strip.dataset.selected=nextStrip.dataset.selected;
-  setMotionContent(strip.querySelector('.offer-mark'),nextStrip.querySelector('.offer-mark').innerHTML,true);
   setMotionContent(strip.querySelector('.voucher-action-label'),nextStrip.querySelector('.voucher-action-label').innerHTML,true);
   const btn=strip.querySelector('button'),fresh=nextStrip.querySelector('button');
   btn.setAttribute('aria-pressed',fresh.getAttribute('aria-pressed'));btn.setAttribute('aria-label',fresh.getAttribute('aria-label'));
@@ -1009,9 +1015,17 @@ const actions = {
   extras() { openPage('extras'); },
   async voucher() {
     if(!saving())return;
+    clearTimeout(voucherStripTimer);
     state.voucher=!state.voucher;state.upsell='';voucherSuccessVisible=state.voucher;
     render();
-    if(page==='checkout'&&state.voucher)await celebrateVoucher();
+    if(page==='checkout'&&state.voucher){
+      if(clubEligible())voucherStripTimer=setTimeout(()=>{
+        if(page==='checkout'&&regularDiscount()&&clubEligible()&&!clubSelected()){
+          voucherSuccessVisible=false;render();
+        }
+      },3400);
+      await celebrateVoucher();
+    }
   },
   upsell(){
     const mode=checkoutPromoMode();
@@ -1020,7 +1034,11 @@ const actions = {
     render();
   },
   voucherDetails(){
-    toast(packSelected()?kd(packBenefit())+' voucher applied with voucher pack':regularDiscount()?kd(regularDiscount())+' voucher applied':saving()?kd(saving())+' off available at checkout':'No voucher available now');
+    const regular=!!regularDiscount(),pack=packSelected();
+    const entry=document.createElement('dialog');entry.className='entry voucher-details-sheet';
+    const body=pack?kd(packBenefit())+' voucher applied with voucher pack':regular?kd(regularDiscount())+' voucher applied':saving()?kd(saving())+' off available at checkout':'No voucher available now';
+    entry.innerHTML='<form method="dialog"><strong>Voucher details</strong><p>'+body+'</p><div>'+(regular||pack?'<button value="undo">Undo</button>':'')+'<button value="done">Done</button></div></form>';
+    entry.addEventListener('close',()=>{const undo=entry.returnValue==='undo';entry.remove();if(undo){if(regular)actions.voucher();else if(pack)actions.upsell();}});document.body.append(entry);entry.showModal();
   },
   payment() {
     state.payment = state.payment.startsWith('Visa') ? 'Mastercard •••• 4321' : 'Visa •••• 1224';
