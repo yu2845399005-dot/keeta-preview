@@ -188,3 +188,27 @@
 .basket-store-total strong { display: block; font-size: var(--title); font-weight: 700; white-space: nowrap; }
 .basket-store-total small { display: block; color: #888; line-height: 1.3; font-weight: 400; margin-top: calc(4 * var(--u)); }
 .basket-checkout { flex: none; padding: 0 calc(36 * var(--u)); min-height: calc(80 * var(--u)); background: #fee31e; border-radius: 100px; font-size: var(--body); font-weight: 600; white-space: nowrap; }
+
+/* Global Cart empty state: white canvas, centered content, keep main navigation. */
+.tab-panel.basket:has(.basket-feed .empty),
+.basket .basket-feed:has(.empty) { background: #fff; }
+.basket .basket-feed:has(.empty) {
+  display: flex;
+  flex-direction: column;
+}
+.basket .basket-feed:has(.empty) .basket-store {
+  flex: 1;
+  min-height: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: 0 var(--gutter);
+  display: grid;
+  place-items: center;
+}
+.basket .basket-feed:has(.empty) .empty {
+  padding: 0;
+  text-align: center;
+}
+.home:has(.tab-panel.basket:not([hidden]) .empty) .bottom-tabs {
+  background: transparent;
+}
