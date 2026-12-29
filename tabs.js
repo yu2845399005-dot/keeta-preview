@@ -113,7 +113,7 @@ function trackingPage() {
   const index = history.state.orderIndex;
   const order = state.orders[index];
   const {stage, done, pickup, label, timer, arrival, completedAt} = orderProgress(order);
-  const logo = order.shop === 'pizza' ? pizzaArt.logo : 'assets/home/biryani.png';
+  const logo = order.shop === 'pizza' ? pizzaArt.logo : previewAsset('assets/home/biryani.png');
   const showCourier = !pickup && stage > 0;
   const address = pickup ? order.name : order.address;
   const code = !pickup && !done ? `<section class="delivery-code">
