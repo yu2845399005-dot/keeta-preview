@@ -9,18 +9,19 @@
   <link rel="manifest" href="manifest.webmanifest">
   <title>Keeta</title>
   <link rel="stylesheet" href="store.css?v=20261229-1145">
-  <link rel="stylesheet" href="meal.css?v=20261229-1145">
-  <link rel="stylesheet" href="pizza.css?v=20261229-1605">
-  <link rel="stylesheet" href="journey.css?v=20261229-1605">
-  <link rel="stylesheet" href="home.css?v=20261229-1145">
+  <link rel="stylesheet" href="meal.css?v=20261229-1615">
+  <link rel="stylesheet" href="pizza.css?v=20261229-1615">
+  <link rel="stylesheet" href="journey.css?v=20261229-1615">
+  <link rel="stylesheet" href="home.css?v=20261229-1615">
   <link rel="stylesheet" href="tabs.css?v=20261229-1145">
   <script defer src="preview-assets.js"></script>
   <script defer src="pizza-art.js?v=20261229-1605"></script>
-  <script defer src="tabs.js?v=20261229-1555"></script>
-  <script defer src="journey.js?v=20261229-1607"></script>
-  <script defer src="home.js?v=20261229-1124"></script>
-  <script defer src="meal.js?v=20261229-1145"></script>
-  <script defer src="pizza.js?v=20261229-1605"></script>
+  <script defer src="tabs.js?v=20261229-1615"></script>
+  <script defer src="journey.js?v=20261229-1615"></script>
+  <script defer src="home.js?v=20261229-1615"></script>
+  <script defer src="meal.js?v=20261229-1615"></script>
+  <script defer src="pizza.js?v=20261229-1615"></script>
+  <script defer src="region.js?v=20261229-1615"></script>
 </head>
 <body>
   <main class="home">
@@ -37,14 +38,19 @@
         </label>
       </header>
       <div class="home-body">
+        <div class="br-benefits" hidden>
+          <span><img src="assets/home/br-coupon.svg" alt="">Up to 35% off</span>
+          <span><img src="assets/home/br-track.svg" alt="">Trackable Delivery</span>
+          <span><img src="assets/home/br-promise.svg" alt="">On-time Promise</span>
+        </div>
         <div class="home-categories">
           <div class="category-pages" aria-label="Food categories" tabindex="0"></div>
           <div class="category-progress" aria-hidden="true"></div>
         </div>
         <div class="rail banners">
-          <button data-page="store"><img src="assets/home/edition.png.webp" alt="EID Edition, Free Delivery, 50% off"></button>
-          <button data-page="store"><img src="assets/home/meals.png.webp" alt="EID Meals, Order now, 60% off"></button>
-          <button data-page="store"><img src="assets/home/edition-more.png.webp" alt="EID Edition, Free Delivery, 50% off"></button>
+          <button data-page="store"><img src="assets/home/edition.png.webp" alt="EID Edition, Free Delivery, 50% off"><span class="br-promo" hidden><strong>Abertura da<br>Copa do Mundo</strong><span>A partir de</span><b>R$ 10</b></span></button>
+          <button data-page="store"><img src="assets/home/meals.png.webp" alt="EID Meals, Order now, 60% off"><span class="br-promo" hidden><strong>Novas lojas<br>selecionadas</strong><span>Até</span><b>50% OFF</b></span></button>
+          <button data-page="store"><img src="assets/home/edition-more.png.webp" alt="EID Edition, Free Delivery, 50% off"><span class="br-promo" hidden><strong>Best<br>Experience</strong><span>Até</span><b>40% OFF</b></span></button>
         </div>
         <div class="brand-heading">
           <h2>Popular brands</h2>
@@ -79,7 +85,7 @@
           <img class="logo" src="assets/home/biryani.png.webp" alt="">
           <div>
             <h1>Biryani Pot - Savour <img src="assets/forward.svg" alt=""></h1>
-            <p>International, Indian <span class="dot"></span> Min. KD 0.500</p>
+            <p>International, Indian <span class="dot"></span> Min. <span data-amount="500"></span></p>
             <p>"So delicious and fresh! "</p>
           </div>
         </div>
@@ -108,14 +114,14 @@
             On-time Promise
           </div>
           <div>
-            <strong class="free">Free <s>KD 1</s></strong>
+            <strong class="free">Free <s data-amount="1000"></s></strong>
             Delivery fee
           </div>
           <div><strong>Keeta</strong>Delivery</div>
         </div>
         <div class="rail offers">
-          <div><img src="assets/voucher.svg" alt=""><p><strong>30% off KD 2.000</strong>6 vouchers</p></div>
-          <div><img src="assets/offer.svg" alt=""><p><strong>20% off KD 1.500</strong>Up to KD 1.000</p></div>
+          <div><img src="assets/voucher.svg" alt=""><p><strong>30% off <span data-amount="2000"></span></strong>6 vouchers</p></div>
+          <div><img src="assets/offer.svg" alt=""><p><strong>20% off <span data-amount="1500"></span></strong>Up to <span data-amount="1000"></span></p></div>
         </div>
         <nav class="rail categories" aria-label="Menu categories">
           <button data-page="categories"><img src="assets/menu.svg" alt="Menu"></button>
@@ -129,7 +135,7 @@
 
     <footer>
       <button class="checkout" data-page="cart">
-        <span class="total"><small>KD</small><span></span></span>
+        <span class="total"><small data-currency>KD</small><span></span></span>
         <span class="quantity"><img src="assets/cart.svg" alt="Cart"><span></span></span>
       </button>
       <button class="saving" data-page="extras">
@@ -156,13 +162,13 @@
             <input type="radio" name="preset">
             <span>50+ ordered recently</span>
             <p>French Fries<br>Coca Cola<br>Whopper Jr Sandwich<br>Apple Pie</p>
-            +KD 0.000
+            <span data-amount="0" data-prefix="+"></span>
           </label>
           <label>
             <input type="radio" name="preset">
             <span>50+ ordered recently</span>
             <p>12 pieces<br>Cantonese Soup Noodles<br>Classic Pork Wontons<br>Apple Pie</p>
-            +KD 1.000
+            <span data-amount="1000" data-prefix="+"></span>
           </label>
         </div>
       </section>
@@ -176,7 +182,7 @@
       </div>
       <div class="meal-price">
         <div>
-          <div class="total"><small>KD</small><span>1.500</span></div>
+          <div class="total"><small data-currency>KD</small><span>1.500</span></div>
           <s>KD 2.000</s>
         </div>
         <button class="next">Next</button>
@@ -185,6 +191,13 @@
   </dialog>
   <dialog class="journey" aria-label="Cart"></dialog>
   <dialog class="journey extras" aria-label="Add item"></dialog>
+  <div class="region-switch">
+    <div class="region-options" id="region-options" role="group" aria-label="Region" hidden>
+      <button data-region-choice="KSA" aria-pressed="true">KSA</button>
+      <button data-region-choice="BR" aria-pressed="false">巴西</button>
+    </div>
+    <button class="region-ball" aria-label="切换地区" aria-expanded="false" aria-controls="region-options"></button>
+  </div>
   <div class="notice" role="status"></div>
   <template id="payment-artwork">
     <picture>

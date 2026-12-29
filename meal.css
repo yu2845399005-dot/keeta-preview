@@ -12,13 +12,13 @@ button {
   white-space: normal;
 }
 .products .dish span, .products .price { white-space: nowrap; }
-.products .dish img[src*="meal.jpg"] { object-position: 50% 80%; }
+.products .dish img[src$="meal.jpg"] { object-position: 50% 80%; }
 .products .dish {
   aspect-ratio: 1;
   border-radius: calc(24 * var(--u));
 }
 .double, .chicken, .bacon {
-  background: url("assets/burgers.jpg.webp") left center / 300% 100%;
+  background: url("assets/burgers.jpg") left center / 300% 100%;
 }
 .chicken { background-position: center; }
 .bacon { background-position: right; }
@@ -113,7 +113,7 @@ button {
   transition: border-color .16s, background .16s;
 }
 .presets label:has(:checked) { border-color: #ffc900; background: #fffbea; }
-.presets span {
+.presets span:not([data-amount]) {
   line-height: calc(34 * var(--u));
   color: #cc8100;
   padding-left: var(--gutter);

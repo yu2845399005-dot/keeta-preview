@@ -1,6 +1,7 @@
 const homeFeed = $('.home-feed');
 const restaurantList = $('.restaurant-list');
 const homeSearch = $('.home-search input');
+const brazilCategories = ['Coupons','Pizza','Japanese','Burgers','Chinese','Brazilian','Dessert','Coffee','Ice Cream','Healthy'];
 const homeCategories = [
   ['Vouchers','vouchers'], ['Pizza','pizza'], ['Japonesa','japanese'], ['Lanches','snacks'],
   ['Chinese','chinese'], ['Brasileira','brazilian'], ['Sweets','sweets'], ['Cafeteria','coffee'],
@@ -19,7 +20,7 @@ const brands = [
 ];
 const restaurants = [
   {name:storeName, photo:'cover.png', rating:4.8, reviews:'500+', time:'15-30', cuisine:'Lanches',
-    top:true, offer:'30% off KD 2.000'},
+    top:true, offer:'30% off'},
   {name:pizzaShopName, photo:'pizza', rating:4.8, reviews:'500+', time:'20-35',
     distance:1.9, cuisine:'Pizza', offer:'25% off selected pizzas'},
   {name:'Joe and The Juice Ramada', photo:'home/juice-card.png', rating:4.5, reviews:'500+', time:'30-40',
@@ -100,20 +101,47 @@ function restaurantCard(shop) {
   const isBurger = shop.name === storeName;
   const isPizza = shop.name === pizzaShopName;
   const logo = isBurger ? '<img src="assets/home/biryani.png.webp" alt="">' : isPizza ? '<img src="'+pizzaArt.logo+'" alt="">' : '';
-  const fee = shop.fee ? `<img src="assets/home/delivery-fee.png" alt="SAR">${shop.fee}` : '<b>Free</b>';
+  const fee = shop.fee ? '<span data-delivery-fee></span>' : '<b>Free</b>';
   const offer = shop.offer ? `<span class="restaurant-offers">
     <em>${shop.selection || isBurger ? '<img src="assets/home/offer-ticket.png" alt="">' : ''}${shop.offer}
-      ${shop.selection ? '<img src="assets/home/currency.png" alt="SAR">60' : ''}</em>
+      ${isBurger ? '<span data-amount="2000"></span>' : ''}${shop.selection ? '<span data-offer-amount></span>' : ''}</em>
     ${shop.selection ? '<em>' + shop.selection + '</em>' : ''}</span>` : '';
   return `<button class="restaurant" ${isBurger ? 'data-page="store"' : isPizza ? 'data-pizza-shop data-page="pizza-store"' : 'data-preview'}>
     <span class="restaurant-photo"><img src="${isPizza ? pizzaArt.hero : previewAsset(`assets/${shop.photo}`)}" alt="">${logo}</span>
     <span class="restaurant-info"><strong>${shop.name}</strong>
-      <span><img class="rating-star" src="assets/star.svg" alt="Rating"><b>${shop.rating}</b> (${shop.reviews})
+      <span><img class="rating-star" src="assets/home/rating-star.svg" alt="Rating"><b>${shop.rating}</b> (${shop.reviews})
         ${shop.top ? ' · <img src="assets/home/top-badge.png" alt=""><b>TOP</b>' : ''}</span>
       ${shop.rank ? '<span><img src="assets/home/rank.png" alt="">' + shop.rank + ' <img class="rank-arrow" src="assets/chevron.svg" alt=""></span>' : ''}
       <span>${fee} · ${shop.time}min${shop.distance ? ' · ' + shop.distance + 'km' : ''}</span>
       ${offer}
     </span></button>`;
+}
+
+function updateHomePrices() {
+  updateStaticPrices(restaurantList);
+  restaurantList.querySelectorAll('[data-delivery-fee]').forEach(node => {
+    node.innerHTML = region==='BR' ? 'R$ 3' : '<img src="assets/home/delivery-fee.png" alt="SAR">6';
+  });
+  restaurantList.querySelectorAll('[data-offer-amount]').forEach(node => {
+    node.innerHTML = region==='BR' ? ' R$ 60' : '<img src="assets/home/currency.png" alt="SAR">60';
+  });
+}
+
+function refreshHomeRegion() {
+  const brazil = region === 'BR';
+  $('.br-benefits').hidden = !brazil;
+  $('.banners').querySelectorAll('button').forEach(button => {
+    const photo = button.querySelector('img');
+    photo.hidden = brazil;
+    const caption = button.querySelector('.br-promo');
+    caption.hidden = !brazil;
+  });
+  $('.bottom-tabs [data-page="home"] img:last-child').src = brazil ? 'assets/home/br-home.svg' : 'assets/home/home.svg';
+  $('.bottom-tabs [data-page="profile"] img:last-child').src = brazil ? 'assets/home/br-profile.svg' : 'assets/tabs/profile-active.svg';
+  categoryRail.querySelectorAll('.category-grid:first-child button').forEach((button, i) => {
+    button.lastChild.textContent = brazil ? brazilCategories[i] : homeCategories[i][0];
+  });
+  updateHomePrices();
 }
 
 function displayRestaurants() {
@@ -144,6 +172,7 @@ function displayRestaurants() {
       restaurantList.animate([{opacity: .65}, {opacity: 1}], {duration: 180, easing: 'ease-out'});
     }
   }
+  updateHomePrices();
   $('.home-body').classList.toggle('searching', Boolean(query));
   if (query && homeFeed.scrollTop) homeFeed.scrollTop = 0;
 }

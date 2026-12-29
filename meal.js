@@ -46,7 +46,7 @@ meal.querySelector('.choices').innerHTML = groups.map(({title, items}, index) =>
     <label class="choice">
       ${image ? `<img src="${previewAsset(`assets/${image}.png`)}" alt="">` : ''}
       <span>${name}${popular ? '<small>Popular</small>' : ''}</span>
-      ${extra ? `<b>+KD ${money(extra*100)}</b>` : ''}
+      ${extra ? `<b>+<span data-amount="${extra*100}"></span></b>` : ''}
       <input type="radio" name="option-${index}" required>
     </label>
   `).join('');
@@ -98,7 +98,7 @@ function updateMeal() {
   plus.disabled = quantity >= 99;
   meal.querySelector('output').value = quantity;
   setMotionContent(meal.querySelector('.total span'), money(item.unit * quantity));
-  setMotionContent(meal.querySelector('.meal-price s'), 'KD ' + money((item.unit + 500) * quantity));
+  setMotionContent(meal.querySelector('.meal-price s'), kd((item.unit + 500) * quantity));
 }
 
 function fillMeal(item) {

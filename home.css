@@ -13,7 +13,7 @@ main[hidden] { display: none; }
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  background: linear-gradient(#ffe420 0 calc(382 * var(--u) + var(--top)), white 0);
+  background: linear-gradient(var(--market-header) 0 calc(382 * var(--u) + var(--top)), white 0);
 }
 .home-feed header {
   position: sticky;
@@ -109,7 +109,7 @@ main[hidden] { display: none; }
 .category-progress {
   width: calc(60 * var(--u));
   height: calc(8 * var(--u));
-  background: #efefef;
+  background: #f2f2f2;
   border-radius: 1em;
   margin: calc(40 * var(--u)) auto 0;
 }
@@ -119,7 +119,7 @@ main[hidden] { display: none; }
   width: 33.333%;
   height: 100%;
   border-radius: inherit;
-  background: #c5c5c5;
+  background: #c9c9c9;
   transform: translateX(calc(var(--offset, 0) * 200%));
 }
 .banners { scroll-padding-inline: var(--gutter); }
@@ -133,7 +133,7 @@ main[hidden] { display: none; }
   border-radius: var(--round);
 }
 .brand-heading { margin: calc(60 * var(--u)) 0 calc(36 * var(--u)); }
-.brand-heading h2 { margin: 0; font-size: var(--round); font-weight: 700; }
+.brand-heading h2 { margin: 0; font-size: var(--title); font-weight: 700; }
 .brand-heading button { color: #666; font-weight: 300; }
 .brand-heading img { width: var(--title); transform: rotate(180deg); }
 .brands {
@@ -177,7 +177,7 @@ main[hidden] { display: none; }
   gap: calc(12 * var(--u));
   font-weight: 400;
 }
-.home-filters button[aria-pressed=true] { background: #ffe420; }
+.home-filters button[aria-pressed=true] { background: var(--market-selected); }
 .home-choice form { display: grid; gap: 8px; }
 .home-choice form button { background: #f3f4f8; border-radius: 24px; }
 .searching .home-categories, .searching .banners, .searching .brands, .searching .brand-heading { display: none; }
@@ -235,7 +235,6 @@ main[hidden] { display: none; }
 .restaurant-info strong { font-size: var(--title); color: black; font-weight: 600; line-height: var(--round); }
 .restaurant-info b { color: black; font-weight: 500; }
 .restaurant-info span:not(.restaurant-offers) img { width: calc(20 * var(--u)); vertical-align: -0.08em; margin-right: calc(4 * var(--u)); }
-.restaurant-info .rating-star { filter: brightness(0) saturate(100%) invert(74%) sepia(75%) saturate(1080%); }
 .restaurant-info .rank-arrow { transform: rotate(180deg); }
 .restaurant-info span b:first-child { color: #00a175; }
 .restaurant-offers { display: flex; gap: calc(8 * var(--u)); flex-wrap: wrap; }
@@ -243,8 +242,8 @@ main[hidden] { display: none; }
   display: flex;
   align-items: center;
   gap: calc(4 * var(--u));
-  background: #fff080;
-  color: #4c2600;
+  background: #fff08f;
+  color: #4c2500;
   font-weight: 400;
   height: calc(40 * var(--u));
   padding: 0 calc(14 * var(--u));
@@ -253,7 +252,7 @@ main[hidden] { display: none; }
 }
 .restaurant-offers img { width: calc(20 * var(--u)); }
 .restaurant-offers em:has(+ em) { border-radius: 20px 4px 4px 20px; }
-.restaurant-offers em + em { border-radius: 4px 20px 20px 4px; }
+.restaurant-offers em + em { border-radius: 4px 20px 20px 4px; background:#fff080; color:#4c2600; }
 .bottom-tabs {
   position: absolute;
   bottom: var(--bottom);
@@ -296,14 +295,14 @@ main[hidden] { display: none; }
   width: calc(166 * var(--u));
   height: calc(82 * var(--u));
   border-radius: 100px;
-  background: #ffe420;
+  background: var(--market-selected);
   transform: translateX(calc(var(--selected, 0) * 110.24%));
   transition: transform .32s cubic-bezier(.22,.85,.23,1), opacity .18s;
 }
 .bottom-tabs:has([data-page="orders"][aria-current]) { --selected: 1; }
 .bottom-tabs:has([data-page="profile"][aria-current]) { --selected: 2; }
 .bottom-tabs:has([data-page="basket"][aria-current]) div::before { opacity: 0; }
-.bottom-tabs > button[aria-current] { background: #ffe420; }
+.bottom-tabs > button[aria-current] { background: var(--market-selected); }
 .bottom-tabs div button { position: relative; }
 .bottom-tabs div img { position: absolute; transition: opacity .16s, transform .25s; }
 .bottom-tabs div button[aria-current] img:first-child,
@@ -319,8 +318,63 @@ main[hidden] { display: none; }
   width: calc(268 * var(--u));
   height: calc(10 * var(--u));
   border-radius: 100px;
-  background: #161300;
+  background: var(--market-icon);
 }
 @media (display-mode: standalone), (orientation: landscape) and (max-height: 540px) {
   .home .status, .bottom-tabs::after { display: none; }
 }
+
+/* Brazil home: the benefits row uses the three original MasterGo icons. */
+.br-benefits:not([hidden]) {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  height: calc(72 * var(--u));
+  margin: 0 calc(18 * var(--u)) calc(30 * var(--u));
+  border-radius: calc(24 * var(--u));
+  background: #f0faf7;
+  color: #000;
+  font-size: var(--small);
+  font-weight: 300;
+}
+.br-benefits span { display:flex; align-items:center; gap:calc(5 * var(--u)); white-space:nowrap; }
+.br-benefits img { width:calc(28 * var(--u)); height:calc(28 * var(--u)); }
+.searching .br-benefits:not([hidden]) { display:none; }
+[data-region="BR"] .home-feed .home-search { background:rgba(255,255,255,.96); }
+[data-region="BR"] .home-filters button:not([aria-pressed="true"]) { background:#e8faf2; }
+[data-region="BR"] .home-body { padding-top:calc(20 * var(--u)); }
+[data-region="BR"] .category-grid:first-child { row-gap:calc(32 * var(--u)); }
+[data-region="BR"] .category-progress::before { background:#00d89b; }
+
+.banners img[hidden] { display:none; }
+.br-promo:not([hidden]) {
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  width:calc(319 * var(--u));
+  height:calc(228 * var(--u));
+  padding:calc(18 * var(--u));
+  text-align:left;
+  line-height:1.2;
+  color:white;
+  border-radius:var(--round);
+  background:linear-gradient(135deg,#0f9974,#37c87b);
+  overflow:hidden;
+}
+.br-promo strong { font-size:var(--body); font-weight:700; }
+.br-promo span { margin-top:auto; font-size:calc(22 * var(--u)); }
+.br-promo b { font-size:calc(40 * var(--u)); font-weight:700; color:inherit; }
+.br-promo::after {
+  content:"";
+  position:absolute;
+  width:calc(100 * var(--u));
+  height:calc(100 * var(--u));
+  border-radius:50%;
+  bottom:calc(8 * var(--u));
+  right:calc(-14 * var(--u));
+  background:url("assets/home/brazilian.png.webp") center / contain no-repeat;
+}
+.banners button:nth-child(2) .br-promo { background:#ffe41f; color:#000; }
+.banners button:nth-child(2) .br-promo::after { background-image:url("assets/home/pizza.png.webp"); }
+.banners button:nth-child(3) .br-promo { background:#015a21; }
+.banners button:nth-child(3) .br-promo::after { background-image:url("assets/home/snacks.png.webp"); }

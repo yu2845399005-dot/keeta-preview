@@ -1,7 +1,16 @@
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
-const money = fils => (fils / 1000).toFixed(3);
-const kd = fils => 'KD ' + money(fils);
+const regions = {
+  KSA: {city: 'Riyadh', unit: 'KD', header: '#FFE41E'},
+  BR: {city: 'Sao Paulo', unit: 'R$', header: '#00D89B'}
+};
+let region = sessionStorage.getItem('keeta-region') === 'BR' ? 'BR' : 'KSA';
+document.documentElement.dataset.region = region;
+const currency = () => regions[region].unit;
+// The demo uses the same amounts for both markets, with 1 KD displayed as R$ 10,00.
+const money = fils => region === 'BR' ? (fils / 100).toFixed(2).replace('.', ',') : (fils / 1000).toFixed(3);
+const kd = fils => currency() + ' ' + money(fils);
+const cityName = () => state.cities?.[region] || (region === 'KSA' && state.city) || regions[region].city;
 const storeName = 'Biryani Pot - Savour';
 $('.store-title').textContent = storeName;
 const catalog = {
@@ -192,9 +201,9 @@ const chromeMeta = document.querySelector('meta[name="theme-color"]');
 function updateBrowserChrome(route = page) {
   const isHome = !route || route === 'home';
   const scrolled = $('.home-feed').scrollTop > Math.max(10, $('.home-feed').clientWidth * .12);
-  const color = isHome && !scrolled ? '#ffe420' : '#ffffff';
+  const color = isHome && !scrolled ? regions[region].header : '#ffffff';
   if (chromeMeta?.content !== color) chromeMeta.content = color;
-  document.documentElement.dataset.chrome = color === '#ffe420' ? 'home' : 'light';
+  document.documentElement.dataset.chrome = isHome && !scrolled ? 'home' : 'light';
 }
 $('.home-feed').addEventListener('scroll', () => updateBrowserChrome(), {passive:true});
 
@@ -233,7 +242,7 @@ function promoTicket(kind = 'offer', cls = '') {
 function offerIcon() {
   return `<span class="saving-icon" aria-hidden="true">${promoTicket()}<img src="assets/ticket.svg" alt=""></span>`;
 }
-const amount = value => `<span class="total"><small>KD</small>${money(value)}</span>`;
+const amount = value => `<span class="total"><small>${currency()}</small>${money(value)}</span>`;
 const icon = name => `<img class="icon" src="${previewAsset(`assets/${name}.svg`)}" alt="">`;
 const forward = `<span class="forward">${icon('chevron')}</span>`;
 const status = () => '<div class="status" aria-hidden="true"></div>';
@@ -271,7 +280,7 @@ function picture(id) {
 }
 function price(id) {
   const [, unit, old] = catalog[id];
-  return `<p class="price"><small>KD</small>${money(unit)}${old ? '<s>' + money(old) + '</s>' : ''}</p>`;
+  return `<p class="price"><small>${currency()}</small>${money(unit)}${old ? '<s>' + money(old) + '</s>' : ''}</p>`;
 }
 const pizzaIds=pizzaNames.map((_,i)=>'pizza'+i);
 function specificationRoute(id) {
@@ -315,6 +324,19 @@ $('#catalog').innerHTML = categories.map(button => {
 $('.options').innerHTML = modes();
 let details = $('.details').innerHTML;
 // Configure the existing merchant screen for either store. All visual components are shared.
+function refreshMenuPrices(root) {
+  root.querySelectorAll('[data-product] .price').forEach(node => {
+    const id = node.closest('[data-product]').dataset.product;
+    node.outerHTML = price(id);
+  });
+}
+function updateStaticPrices(root = document) {
+  root.querySelectorAll('[data-amount]').forEach(node => {
+    node.textContent = (node.dataset.prefix || '') + kd(Number(node.dataset.amount));
+  });
+  root.querySelectorAll('[data-currency]').forEach(node => { node.textContent = currency(); });
+}
+updateStaticPrices();
 const burgerStoreSnapshot = {
   logo: $('.store .logo').getAttribute('src'),
   headline: $('.store .identity h1').firstChild.textContent,
@@ -338,11 +360,11 @@ function configureStore(shop) {
   $('.store .logo').src=isPizza?pizzaArt.logo:burgerStoreSnapshot.logo;
   $('.store .identity h1').firstChild.textContent=isPizza?pizzaShopName+' ':burgerStoreSnapshot.headline;
   $('.store-title').textContent=isPizza?pizzaShopName:storeName;
-  $('.store .identity p').innerHTML=isPizza?'Pizza, Italian <span class="dot"></span> Min. KD 0.500':burgerStoreSnapshot.description;
+  $('.store .identity p').innerHTML=isPizza?'Pizza, Italian <span class="dot"></span> Min. <span data-amount="500"></span>':burgerStoreSnapshot.description;
   $('.store .identity p:last-child').textContent=isPizza?'"Freshly baked, served hot!"':burgerStoreSnapshot.quote;
   $('.store .photos img:first-child').src=isPizza?pizzaArt.items[1]:burgerStoreSnapshot.photoBack;
   $('.store .photos img:last-child').src=isPizza?pizzaArt.items[0]:burgerStoreSnapshot.photoFront;
-  $('.store .offers').innerHTML=isPizza?burgerStoreSnapshot.offers.replace('30% off KD 2.000','25% off KD 2.000'):burgerStoreSnapshot.offers;
+  $('.store .offers').innerHTML=isPizza?burgerStoreSnapshot.offers.replace('30% off','25% off'):burgerStoreSnapshot.offers;
   const labels=isPizza?['Promo items','Picks for you','Signature pizzas']:burgerStoreSnapshot.categoryLabels;
   categories.forEach((b,i)=>{b.textContent=labels[i];b.classList.toggle('active',i===0)});
   if(isPizza){
@@ -354,6 +376,8 @@ function configureStore(shop) {
       return '<section id="'+key+'"><h2>'+button.textContent+'</h2>'+list+'</section>';
     }).join('');
   } else $('#catalog').innerHTML=burgerStoreSnapshot.catalog;
+  updateStaticPrices(store);
+  if (!isPizza) refreshMenuPrices(store);
   details=isPizza?burgerStoreSnapshot.details.replace('15-30min','20-35min'):burgerStoreSnapshot.details;
   $('.details').dataset.mode='';
   content.scrollTop=0;
@@ -390,7 +414,7 @@ function toast(text) {
   messageTimer = setTimeout(() => notice.classList.remove('show'), 1600);
 }
 function updateStore() {
-  $('.city-row span').textContent = state.city || 'Riyadh';
+  $('.city-row span').textContent = cityName();
   sanitizePromotion();
   sessionStorage.setItem('keeta-demo', JSON.stringify(state));
   cartButton.setAttribute('aria-label', 'Cart (' + count() + ')');
@@ -410,6 +434,7 @@ function updateStore() {
     deliveryDetails.innerHTML = state.mode === 'Delivery' ? details :
       '<div><strong>15-30min</strong>Pickup</div><div><strong>Free</strong>Pickup</div><div><strong>Keeta</strong>Pickup</div>';
   }
+  updateStaticPrices(deliveryDetails);
   $$('[data-product]').forEach(button => {
     const qty = state.cart.filter(item => item.id === button.dataset.product).reduce((sum, item) => sum + item.quantity, 0);
     button.querySelector('.dish')?.setAttribute('data-count', qty || '');
@@ -522,12 +547,12 @@ function updateCart() {
   const settle=()=>{if(page==='cart'&&!count()&&panel.querySelector('.flow-scroll')===scroll)render();};
   for(const row of rows)if(!keys.has(row.dataset.lineKey))collapseCartRow(row,settle);
   const checkout=target.querySelector('[data-action="checkout"]');if(checkout)checkout.disabled=!count();
-  setMotionContent(target.querySelector('.flow-total .total'),'<small>KD</small>'+money(total()),true);
+  setMotionContent(target.querySelector('.flow-total .total'),'<small>'+currency()+'</small>'+money(total()),true);
   updateCartPromotion(target.querySelector('.promo-strip'));
 }
 function cartLinePrice(item) {
   const old=['pizzaDouble','pizzaDeal'].includes(item.id)?item.unit+500:catalog[item.id]?.[2]||0;
-  const current='<span class="cart-price-current"><small>KD</small> '+money(item.unit*item.quantity)+'</span>';
+  const current='<span class="cart-price-current"><small>'+currency()+'</small> '+money(item.unit*item.quantity)+'</span>';
   if(old<=item.unit)return current;
   const promo=item.id==='pizzaDeal'&&item.unit===catalog.pizzaDeal[1]?'<span class="cart-price-discount">25% off</span>':'';
   return current+'<s>'+money(old*item.quantity)+'</s>'+promo;
@@ -561,7 +586,7 @@ function storePromotion(){
  const crossing=unlockedShop===state.cartShop&&unlockedTier===tier&&tier>0,pending=crossing&&Date.now()<unlockReadyAt;
  const unlocked=!pending&&(tier===2000||crossing);
  const label = unlocked ? '<em>30% off</em> coupon unlocked!' :
-   'Add KD '+Number(money(goal-subtotal))+' to save '+(tier?'an extra ':'')+'<em>KD 1</em>';
+   'Add '+(region==='BR'?kd(goal-subtotal):'KD '+Number(money(goal-subtotal)))+' to save '+(tier?'an extra ':'')+'<em>'+(region==='BR'?kd(1000):'KD 1')+'</em>';
  return {unlocked, pending, progress:pending||unlocked?100:Math.min(100,subtotal/goal*100), label};
 }
 function updateStorePromotion(){
@@ -618,8 +643,11 @@ function cartPage() {
     <span class="add">Add items <img src="assets/up.svg" alt=""></span></button>`);
 }
 const extraIds = ['curry','brisket','burger','noodles','soup','fries','cola','pie','sprite','curly','orange','meal','classic','double','chicken','bacon'];
+function extraFilters() {
+  return region==='BR' ? ['Recommended','R$ 0 - R$ 10','R$ 10 - R$ 20','R$ 20+'] : ['Recommended', 'KWD 0 - KWD1', 'KWD 1 - KWD2', 'KWD 2+'];
+}
 function setupExtras() {
-  const filters = ['Recommended', 'KWD 0 - KWD1', 'KWD 1 - KWD2', 'KWD 2+'];
+  const filters = extraFilters();
   const items = (state.cartShop==='pizza'?['pizzaSingle',...pizzaIds,'pizzaDeal','pizzaDouble']:extraIds).map(id => {
     const info = id === 'curry' ? ['Spicy Chili Oil Noodles, San Francisco'] : [];
     return row(id, info);
@@ -629,7 +657,7 @@ function setupExtras() {
     <div class="flow-scroll">${items.join('')}</div>
     <footer>
       <button class="checkout" data-action="cart" aria-label="Cart">
-        <span class="total"><small>KD</small><span></span></span>
+        <span class="total"><small>${currency()}</small><span></span></span>
         <span class="quantity"><img src="assets/cart.svg" alt=""><span></span></span>
       </button>
       <button class="saving" data-back>
@@ -659,7 +687,7 @@ function filterExtras(index) {
   }
 }
 setupExtras();
-const summaryValue=(amount,negative=false)=> (negative?'−':'')+'<small>KD</small> <span>'+money(amount)+'</span>';
+const summaryValue=(amount,negative=false)=> (negative?'−':'')+'<small>'+currency()+'</small> <span>'+money(amount)+'</span>';
 function summary() {
   const original=state.cart.reduce((sum,item)=>{
     const listPrice=item.id==='meal'?item.unit+500:catalog[item.id][2]||item.unit;
@@ -680,7 +708,7 @@ function summary() {
     ${reveal('promotions',club?'Discount '+clubBadge+clubInfo:'Item discount','<em>'+summaryValue(promotions,true)+'</em>',Boolean(promotions))}
     ${reveal('voucher','Voucher','<em>'+summaryValue(discount(),true)+'</em>',Boolean(discount()))}
     ${reveal('pack','Voucher pack','<span>'+summaryValue(packOffer.fee)+'</span>',pack)}
-    ${reveal('delivery',club?'Free delivery '+clubBadge:'Delivery Fee',club?'<span class="free"><s>−KD 1.000</s></span>':'<span class="free"><s>KD 1.000</s> Free</span>',state.mode==='Delivery')}
+    ${reveal('delivery',club?'Free delivery '+clubBadge:'Delivery Fee',club?'<span class="free"><s>−'+kd(1000)+'</s></span>':'<span class="free"><s>'+kd(1000)+'</s> Free</span>',state.mode==='Delivery')}
     ${reveal('club','Club fee','<span>'+summaryValue(clubOffer.fee)+'</span>',club)}
     <strong class="summary-total-row">Total <span class="summary-total" aria-live="polite">${summaryValue(payAmount())}</span></strong>
   </section>`;
@@ -706,7 +734,7 @@ function checkoutFooter() {
     <div class="flow-total">
       <span class="total">
         <span class="pay-voucher-indicator${discount()?' is-active':''}" aria-hidden="true"><img src="assets/voucher.svg" alt=""></span>
-        <small>KD</small><span class="pay-value">${money(payAmount())}</span>
+        <small>${currency()}</small><span class="pay-value">${money(payAmount())}</span>
       </span>
       <button data-action="pay">Pay</button>
     </div>
@@ -1018,11 +1046,12 @@ function chooseField(key) {
   entry.className = 'entry';
   entry.innerHTML = `<form method="dialog"><strong>${titles[key]}</strong><textarea autofocus maxlength="240"></textarea>
     <div><button value="cancel">Cancel</button><button value="save">Done</button></div></form>`;
-  entry.querySelector('textarea').value = key === 'city' ? state.city || 'Riyadh' : state[key];
+  entry.querySelector('textarea').value = key === 'city' ? cityName() : state[key];
   entry.addEventListener('close', () => {
     const value = entry.querySelector('textarea').value.trim();
     if (entry.returnValue === 'save' && (value || ['note','instructions'].includes(key))) {
-      state[key] = value;
+      if (key === 'city') (state.cities ||= {})[region] = value;
+      else state[key] = value;
       updateStore();
       if (panel.open) render();
     }

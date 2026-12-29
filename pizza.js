@@ -81,7 +81,7 @@ function doubleCountCard(name,i,type){
  const isSide=type==='side',attr=isSide?'double-side':'double-drink';
  return '<article class="double-count-card '+(isSide?'double-side-card':'double-drink')+'"><div class="pizza-tile-image">'+(doubleConfig.original?picture((isSide?legacySides:legacyDrinks)[i]):dealArtwork(isSide?'sides':'drinks',i))+
   '<div class="double-drink-counter" data-'+attr+'-count="'+i+'" data-open="false"><button data-'+attr+'="'+i+':-1" aria-label="Remove '+name+'" disabled><img src="assets/minus.svg" alt=""></button><span>0</span><button data-'+attr+'="'+i+':1" aria-label="Add '+name+'"><img src="assets/increase.svg" alt=""></button></div>'+
-  (doubleConfig.original&&!isSide&&i<2?'<small class="pizza-popular">Popular</small>':'')+'</div><span class="pizza-tile-name"><span>'+name+'</span></span>'+(isSide?'<small class="double-option-price">+KD '+money(sideOptions()[i][1])+'</small>':'')+'</article>';
+  (doubleConfig.original&&!isSide&&i<2?'<small class="pizza-popular">Popular</small>':'')+'</div><span class="pizza-tile-name"><span>'+name+'</span></span>'+(isSide?'<small class="double-option-price">+'+kd(sideOptions()[i][1])+'</small>':'')+'</article>';
 }
 function doubleDrinkGroup(){
  return '<section class="group pizza-choice-group double-group" data-double-group="2" data-double-drinks><h3>Selected Drink x 2<span>Required</span></h3><p>Select 2</p><div class="pizza-options">'+drinkNames().map((name,i)=>doubleCountCard(name,i,'drink')).join('')+'</div></section>';
@@ -96,7 +96,7 @@ function doubleMarkup(){
   Array.from({length:dealPizzaCount()},(_,i)=>doublePizzaGroup(i)).join('')+(dealNeedsDrinks()?doubleDrinkGroup():'')+
   doubleSideGroup()+
   '<section class="group double-request"><h3>Special request</h3><textarea aria-label="Special request" data-double-note maxlength="70" placeholder="We will notify the restaurant of your request. If it cannot be fulfilled, the order cannot be cancelled or refunded.">'+escapeText(doubleConfig.note)+'</textarea><small class="double-note-count"></small></section></div>'+
-  '<div class="meal-bar"><div class="stepper"><button aria-label="Decrease" data-double-qty="-1"><img src="assets/minus.svg" alt=""></button><output>1</output><button aria-label="Increase" data-double-qty="1"><img src="assets/increase.svg" alt=""></button></div><button class="meal-price" data-double-next><span class="next">Next</span><span><span class="total">KD <span></span></span><s></s></span></button></div>';
+  '<div class="meal-bar"><div class="stepper"><button aria-label="Decrease" data-double-qty="-1"><img src="assets/minus.svg" alt=""></button><output>1</output><button aria-label="Increase" data-double-qty="1"><img src="assets/increase.svg" alt=""></button></div><button class="meal-price" data-double-next><span class="next">Next</span><span><span class="total">'+currency()+' <span></span></span><s></s></span></button></div>';
 }
 function updateDoubleDeal(){
  if(!doubleConfig||!pizzaFlow.classList.contains('pizza-double'))return;
@@ -156,7 +156,7 @@ function showDoubleCrust(){
  if(!doublePending){openPage(dealRoute(),true);return;}
  clearTimeout(doubleCrustClose);
  const name=flavorNames()[doublePending.pizza];
- doubleCrustFlow.innerHTML='<div class="crust-status"><div class="status"></div></div><header class="crust-header"><button data-crust-close aria-label="Close crust selection"><img src="assets/pizza/close.svg" alt=""></button><strong>'+name+'</strong></header><div class="crust-scroll"><section class="crust-group"><h3>Crust<span>Required</span></h3><p>Select 1</p><div class="crust-options" role="radiogroup" aria-label="Crust">'+doubleCrusts.map(([label,extra],i)=>'<button class="crust-tile" data-crust-index="'+i+'" role="radio" aria-checked="false"><span class="pizza-radio"></span><span>'+label+'</span>'+(extra?'<small>+KD '+money(extra)+'</small>':'')+'</button>').join('')+'</div></section></div><footer class="crust-actions"><button data-crust-save>Save</button></footer>';
+ doubleCrustFlow.innerHTML='<div class="crust-status"><div class="status"></div></div><header class="crust-header"><button data-crust-close aria-label="Close crust selection"><img src="assets/pizza/close.svg" alt=""></button><strong>'+name+'</strong></header><div class="crust-scroll"><section class="crust-group"><h3>Crust<span>Required</span></h3><p>Select 1</p><div class="crust-options" role="radiogroup" aria-label="Crust">'+doubleCrusts.map(([label,extra],i)=>'<button class="crust-tile" data-crust-index="'+i+'" role="radio" aria-checked="false"><span class="pizza-radio"></span><span>'+label+'</span>'+(extra?'<small>+'+kd(extra)+'</small>':'')+'</button>').join('')+'</div></section></div><footer class="crust-actions"><button data-crust-save>Save</button></footer>';
  updateDoubleCrust();setupStatus();
  if(!doubleCrustFlow.open){doubleCrustFlow.showModal();doubleCrustFlow.getBoundingClientRect();}
  doubleCrustFlow.classList.add('visible');
@@ -247,7 +247,28 @@ function singleMarkup(){
  '<section class="group pizza-choice-group single-group" data-single-crust-group><h3>Crust<span>Required</span></h3><p>Select 1</p><div class="pizza-options" role="radiogroup" aria-label="Crust">'+singleCrusts.map((name,i)=>'<button class="single-option single-crust" data-single-crust="'+i+'" role="radio" aria-checked="false"><span class="pizza-radio"></span>'+(i===0?'<small class="single-popular">Popular</small>':'')+'<span class="single-option-name">'+name+'</span></button>').join('')+'</div></section>'+
  '<section class="group pizza-choice-group single-group" data-single-toppings><h3>Toppings and Pizza Drizzle<span>Optional</span></h3><p>Select up to 10</p><div class="pizza-options">'+singleToppings().map(([name,price],i)=>'<article class="single-option single-topping"><div class="double-drink-counter single-counter" data-single-topping-count="'+i+'" data-open="false"><button data-single-topping="'+i+':-1" aria-label="Remove '+name+'" disabled><img src="assets/minus.svg" alt=""></button><span>0</span><button data-single-topping="'+i+':1" aria-label="Add '+name+'"><img src="assets/increase.svg" alt=""></button></div><span class="single-option-name">'+name+'</span><small class="single-option-price">+'+kd(price)+'</small></article>').join('')+'</div></section>'+
  '<section class="group double-request"><h3>Special request</h3><textarea aria-label="Special request" data-single-note maxlength="200" placeholder="We will notify the restaurant of your request. If it cannot be fulfilled, the order cannot be cancelled or refunded.">'+escapeText(singleConfig.note)+'</textarea><small class="double-note-count"></small></section></div>'+
- '<div class="meal-bar"><div class="stepper"><button aria-label="Decrease" data-single-qty="-1"><img src="assets/minus.svg" alt=""></button><output>1</output><button aria-label="Increase" data-single-qty="1"><img src="assets/increase.svg" alt=""></button></div><button class="meal-price" data-single-next><span class="next">Next</span><span class="total">KD <span></span></span></button></div>';
+ '<div class="meal-bar"><div class="stepper"><button aria-label="Decrease" data-single-qty="-1"><img src="assets/minus.svg" alt=""></button><output>1</output><button aria-label="Increase" data-single-qty="1"><img src="assets/increase.svg" alt=""></button></div><button class="meal-price" data-single-next><span class="next">Next</span><span class="total">'+currency()+' <span></span></span></button></div>';
+}
+function refreshPizzaPrices() {
+  if (!pizzaFlow.open) return;
+  pizzaFlow.querySelector('.meal-price .total').firstChild.nodeValue = currency()+' ';
+  if (pizzaFlow.classList.contains('pizza-single')) {
+    pizzaFlow.querySelectorAll('[data-single-size]').forEach((item,i) => {
+      item.querySelector('.single-option-price').textContent = kd(sizePrice(i));
+    });
+    pizzaFlow.querySelectorAll('.single-topping .single-option-price').forEach((item,i) => {
+      item.textContent = '+'+kd(singleToppings()[i][1]);
+    });
+    updateSinglePizza();
+  } else {
+    pizzaFlow.querySelectorAll('.double-option-price').forEach((item,i) => {
+      item.textContent = '+'+kd(sideOptions()[i][1]);
+    });
+    doubleCrustFlow.querySelectorAll('[data-crust-index] small').forEach(item => {
+      item.textContent = '+'+kd(doubleCrusts[item.closest('button').dataset.crustIndex][1]);
+    });
+    updateDoubleDeal();
+  }
 }
 function updateSinglePizza(){
  if(!singleConfig||!pizzaFlow.classList.contains('pizza-single'))return;

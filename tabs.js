@@ -42,7 +42,7 @@ function orderCard(order, index) {
   const photos = sample ? order.photos.map(photo => `<img src="${previewAsset(`assets/tabs/${photo}.png`)}" alt="">`)
     : order.items.slice(0, 3).map(item => picture(item.id));
   const offer = order.closed ? 'Closed · Opens at 10:30 AM' :
-    'Latest Offer <em>' + (sample ? '40% off' : '30% off') + '</em> ' + (sample ? 'KD 2.400' : 'KD 2.000');
+    'Latest Offer <em>' + (sample ? '40% off' : '30% off') + '</em> ' + kd(sample ? 2400 : 2000);
   return `<article class="order-card">
     <div class="order-main">
       <div class="order-store">
@@ -126,7 +126,7 @@ function profilePage() {
     <div class="profile-links">
       <button data-page="extras"><img src="assets/tabs/vouchers.png.webp" alt=""><strong>9 Vouchers</strong>
         <small>Up to <em>50%</em> off</small></button>
-      <button data-info="Wallet"><img src="assets/tabs/wallet.png.webp" alt=""><strong>Wallet</strong><small>KD 2.500</small></button>
+      <button data-info="Wallet"><img src="assets/tabs/wallet.png.webp" alt=""><strong>Wallet</strong><small>${kd(2500)}</small></button>
       <button data-page="orders"><img src="assets/tabs/orders.png.webp" alt=""><strong>Orders</strong></button>
     </div>
     <button class="referral" data-info="Refer & Earn 30% off">
@@ -146,7 +146,7 @@ tabPanel.addEventListener('click', event => {
   const shop=button.closest('[data-cart-shop]')?.dataset.cartShop;
   if(shop)selectCartShop(shop);
   const {info, rating, order} = button.dataset;
-  if (info) toast(info === 'Wallet' ? 'KD 2.500' : info);
+  if (info) toast(info === 'Wallet' ? kd(2500) : info);
   if (rating) {
     const orders = state.orders.length ? state.orders : sampleOrders;
     orders[order].rating = Number(rating);
