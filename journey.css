@@ -506,6 +506,9 @@ button:focus-visible { outline: 2px solid #9b7300; outline-offset: 2px; }
   text-align: left;
 }
 .address button, .arrival { padding: 0; align-items: flex-start; }
+.address button:not(.instructions) { justify-content:flex-start; }
+.address button:not(.instructions) > span:not(.forward) { flex:1; min-width:0; text-align:left; overflow-wrap:anywhere; }
+.address button:disabled { color:inherit; opacity:1; cursor:default; }
 .address .icon, .arrival .icon, .voucher-info .icon { width: var(--title); flex: none; }
 .address .icon, .arrival .icon { margin-top: calc(4 * var(--u)); }
 .address .forward, .voucher-info .forward, .payment .forward {
