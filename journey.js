@@ -53,7 +53,6 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Tab' || ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)) document.documentElement.dataset.inputMode = 'keyboard';
 }, true);
 
-
 const feedbackMotion = new WeakMap();
 const screenMotion = new WeakMap();
 const easeUi = 'cubic-bezier(.22,.8,.25,1)';
@@ -133,7 +132,7 @@ window.visualViewport?.addEventListener('resize',syncViewportContext,{passive:tr
 
 // Fetch and decode the celebration asset before the first interaction.
 const voucherRibbonAsset = new Image();
-voucherRibbonAsset.src = 'assets/voucher/ribbons.png';
+voucherRibbonAsset.src = 'assets/voucher/ribbons.svg';
 voucherRibbonAsset.decode?.().catch(() => {});
 let voucherCelebrationVersion = 0;
 let voucherStripTimer;
@@ -224,13 +223,16 @@ function sanitizePromotion(){
  if(!saving())state.voucher=false;
  if(state.upsell==='club'&&!clubEligible()||state.upsell==='pack'&&!packEligible())state.upsell='';
 }
-const promoTicket=(kind='offer',cls='')=>{
- if(kind==='club')return '<svg class="promo-ticket '+cls+'" viewBox="0 0 48 32" aria-hidden="true"><path d="M2 7Q2 5 5 6L14 9 24 3 34 9 43 6Q46 5 46 8L44 27Q44 29 41 29H7Q4 29 4 26Z" fill="#9635e7"/><text x="24" y="22.5" text-anchor="middle" font-family="Readex Pro,sans-serif" font-size="15" font-weight="600" textLength="31" lengthAdjust="spacingAndGlyphs" fill="#fff">club</text></svg>';
- const fill=kind==='applied'?'#00a779':kind==='outline'?'none':'#ff3b20';
- const inner=kind==='offer'?'30%':'';
- const outline=kind==='outline'?' stroke="#171717" stroke-width="2"':'';
- return '<svg class="promo-ticket '+cls+'" viewBox="0 0 60 36" aria-hidden="true"><path d="M3 5H57V13C50 13 50 23 57 23V31H3V23C10 23 10 13 3 13Z" fill="'+fill+'"'+outline+'/>'+(inner?'<text x="30" y="23.5" text-anchor="middle" textLength="36" lengthAdjust="spacingAndGlyphs" font-size="'+(kind==='club'?16:17)+'" font-family="Readex Pro, sans-serif" font-weight="600" fill="white">'+inner+'</text>':kind==='applied'?'<path d="M18 18l7 7L43 11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>':'')+'</svg>';
-};
+function promoTicket(kind = 'offer', cls = '') {
+  const sources = {
+    club: 'voucher/club', pack: 'voucher/pack', applied: 'voucher/celebrate',
+    offer: 'saving', outline: 'voucher'
+  };
+  return `<img class="promo-ticket ${cls}" src="${previewAsset(`assets/${sources[kind]}.svg`)}" alt="">`;
+}
+function offerIcon() {
+  return `<span class="saving-icon" aria-hidden="true">${promoTicket()}<img src="assets/ticket.svg" alt=""></span>`;
+}
 const amount = value => `<span class="total"><small>KD</small>${money(value)}</span>`;
 const icon = name => `<img class="icon" src="${previewAsset(`assets/${name}.svg`)}" alt="">`;
 const forward = `<span class="forward">${icon('chevron')}</span>`;
@@ -392,7 +394,6 @@ function updateStore() {
     setMotionContent(extras.querySelector('.quantity span'), count());
     extras.querySelector('.checkout').disabled = !count();
   }
-  // The thin progress line tracks the active threshold, not a full-height fill.
   $('.store [data-like]').setAttribute('aria-pressed', state.favorite);
   $$('.options button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === state.mode));
   const deliveryDetails = $('.details');
@@ -553,7 +554,9 @@ function storePromotion(){
  const subtotal=total(),tier=saving(),goal=tier?3000:2000;
  const crossing=unlockedShop===state.cartShop&&unlockedTier===tier&&tier>0,pending=crossing&&Date.now()<unlockReadyAt;
  const unlocked=!pending&&(tier===2000||crossing);
- return {unlocked,pending,progress:pending||unlocked?100:Math.min(100,subtotal/goal*100),label:unlocked?'<em>30% off</em> voucher unlocked!':'Add '+kd(Math.max(0,goal-subtotal))+' to save '+(tier?'an extra ':'')+'<em>'+kd(1000)+'</em>'};
+ const label = unlocked ? '<em>30% off</em> coupon unlocked!' :
+   'Add KD '+Number(money(goal-subtotal))+' to save '+(tier?'an extra ':'')+'<em>KD 1</em>';
+ return {unlocked, pending, progress:pending||unlocked?100:Math.min(100,subtotal/goal*100), label};
 }
 function updateStorePromotion(){
  const shop=state.cartShop,tier=saving(),previous=promotionTiers.get(shop);
@@ -569,9 +572,8 @@ function updateStorePromotion(){
   const was=b.dataset.unlocked==='true',label=b.querySelector('strong'),a=label.getBoundingClientRect();
   b.dataset.unlocked=String(s.unlocked);b.style.setProperty('--progress',s.progress+'%');
   const icon=b.querySelector('.saving-icon');
-  if(icon&&!icon.querySelector('.promo-ticket'))icon.innerHTML=promoTicket();
-  const extra=b.closest('.extras');let arrow=b.querySelector('.add img');
-  if(arrow&&!extra&&!arrow.src.endsWith('/chevron.svg'))arrow.src='assets/chevron.svg';
+  if(icon&&!icon.querySelector('.promo-ticket'))icon.outerHTML=offerIcon();
+  const extra=b.closest('.extras');
   if(!s.pending){
     setMotionContent(label,s.label,true);
     if(s.unlocked!==was&&!reducedMotion.matches){
@@ -584,13 +586,14 @@ function updateStorePromotion(){
 }
 function cartPromotion() {
  const subtotal=total(),tier=saving();
- if(tier===2000)return '<em>'+kd(tier)+' off</em> available at checkout';
- if(tier)return '<em>'+kd(tier)+' off</em> available at checkout<small>Add '+kd(3000-subtotal)+' to save an extra '+kd(1000)+'</small>';
+ if(tier===2000)return '<em>30% off</em> available at checkout';
+ if(tier)return '30% off available at checkout<small>Add '+kd(3000-subtotal)+' to save an extra '+kd(1000)+' '+icon('up')+'</small>';
  return 'Add '+kd(2000-subtotal)+' to save <em>'+kd(1000)+'</em>';
 }
 function updateCartPromotion(strip){
  if(!strip)return;
  strip.dataset.eligible=String(!!saving());strip.disabled=saving()===2000;
+ strip.style.setProperty('--progress',storePromotion().progress+'%');
  setMotionContent(strip.querySelector('strong'),cartPromotion(),true);
 }
 function cartPage() {
@@ -604,8 +607,8 @@ function cartPage() {
       <button data-field="note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 5.5 4h11L19 9.5M3 10c0 2.5 3.2 3.5 5 1.5 1.8 2 4.9 1 5-1.5 1 2 4 2.5 5.5.5M5 12v7h7M14 17l5-5 3 3-5 5-4 1z"/></svg><span>Note to restaurant</span>${state.note ? icon('check') : forward}</button>
     </div></div>`}
     ${empty?'':'<div class="cart-recs-panel"><h2>Anything else?</h2><div class="rail products">'+(state.cartShop==='pizza'?pizzaIds:['cola','sprite','curly','pie','fries']).map(id=>card(id)).join('')+'</div></div>'}
-  </div>` + (empty ? '' : bar('Check out','checkout') + `<button class="promo-strip" data-page="extras" data-eligible="${!!saving()}" ${saving()===2000?'disabled':''}>
-    ${promoTicket()}<strong>${cartPromotion()}</strong>
+  </div>` + (empty ? '' : bar('Check out','checkout') + `<button class="promo-strip" data-page="extras" data-eligible="${!!saving()}" style="--progress:${storePromotion().progress}%" ${saving()===2000?'disabled':''}>
+    ${offerIcon()}<strong>${cartPromotion()}</strong>
     <span class="add">Add items <img src="assets/up.svg" alt=""></span></button>`);
 }
 const extraIds = ['curry','brisket','burger','noodles','soup','fries','cola','pie','sprite','curly','orange','meal','classic','double','chicken','bacon'];
@@ -624,7 +627,7 @@ function setupExtras() {
         <span class="quantity"><img src="assets/cart.svg" alt=""><span></span></span>
       </button>
       <button class="saving" data-back>
-        <span class="saving-icon"><img src="assets/ticket.svg" alt=""></span>
+        ${offerIcon()}
         <strong></strong><span class="add">Add item <img src="assets/up.svg" alt=""></span>
       </button>
     </footer>`;
@@ -680,30 +683,37 @@ function checkoutPromoMode(){
 }
 function checkoutFooter() {
  const mode=checkoutPromoMode(),applied=mode==='applied',club=mode==='club',pack=mode==='pack',upsell=club||pack,selected=club?clubSelected():packSelected();
- const label=applied?'Best voucher applied':club?'Save extra '+kd(clubBenefit())+' with Club':pack?'Spend <em>'+kd(packOffer.fee)+'</em> to save <em>'+kd(packOffer.maxVoucher)+'</em> and more':saving()?'Save <em>'+kd(saving())+'</em> with voucher':'Add '+kd(Math.max(0,2000-total()))+' to save <em>'+kd(1000)+'</em>';
+ const label = applied ? 'Best voucher applied!' :
+   club ? 'Save extra '+kd(clubBenefit())+' with Club' :
+   pack ? 'Buy coupon to save <em>'+kd(packBenefit())+'</em> now' :
+   saving() ? 'Save <em>'+kd(saving())+'</em> with voucher' :
+   'Add '+kd(Math.max(0,2000-total()))+' to save <em>'+kd(1000)+'</em>';
  const action=upsell?'upsell':saving()?'voucher':'extras';
  // The icon layers stay mounted for continuous crossfades.
  return `<div class="flow-bar">
     <div class="flow-total">
       <span class="total">
-        <span class="pay-voucher-indicator${discount()?' is-active':''}" aria-hidden="true"><img src="assets/voucher/applied.png" alt=""></span>
+        <span class="pay-voucher-indicator${discount()?' is-active':''}" aria-hidden="true"><img src="assets/voucher.svg" alt=""></span>
         <small>KD</small><span class="pay-value">${money(payAmount())}</span>
       </span>
       <button data-action="pay">Pay</button>
     </div>
   </div>
   <div class="promo-strip${applied?' applied':''}" data-promo-mode="${mode}" data-selected="${upsell&&selected}">
-    <span class="voucher-mark-wrap" aria-hidden="true"><span class="promo-mark promo-mark-offer">${promoTicket('offer')}</span><span class="promo-mark promo-mark-club">${promoTicket('club')}</span><span class="promo-mark promo-mark-pack">${promoTicket('pack')}</span><span class="promo-mark promo-mark-applied"><svg viewBox="0 0 48 48"><path d="M9 25l10 10 20-24" fill="none" stroke="#00a779" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
-    <strong aria-live="polite">${label}</strong>
-    <button data-action="${action}" aria-pressed="${upsell&&selected}" aria-label="${upsell?(selected?'Remove ':'Add ')+(club?'Club':'voucher pack'):(applied?'Undo':saving()?'Apply':'Add item')}"><span class="voucher-action-label">${upsell?'<span class="upsell-price">'+kd(club?clubOffer.fee:packOffer.fee)+(club?'<s>'+kd(clubOffer.oldFee)+'</s>':'')+'</span><span class="upsell-radio"></span>':applied?'Undo':saving()?'Apply':'Add item'}</span></button>
-    <img class="voucher-ribbons" src="assets/voucher/ribbons.png" alt="" aria-hidden="true" style="opacity:0" decoding="async">
+    <span class="voucher-mark-wrap" aria-hidden="true"><span class="promo-mark promo-mark-offer">${offerIcon()}</span><span class="promo-mark promo-mark-club">${promoTicket('club')}</span><span class="promo-mark promo-mark-pack">${promoTicket('pack')}</span><span class="promo-mark promo-mark-applied">${promoTicket("applied")}</span></span>
+    <div class="promo-copy">
+      <strong aria-live="polite">${label}</strong>
+      <button class="pack-details" data-action="voucherDetails" ${pack?'':'hidden'}>5 coupons: 1 for now, 4 for later ${forward}</button>
+    </div>
+    <button class="promo-action" data-action="${action}" aria-pressed="${upsell&&selected}" aria-label="${upsell?(selected?'Remove ':'Add ')+(club?'Club':'voucher pack'):(applied?'Undo':saving()?'Apply':'Add item')}"><span class="voucher-action-label">${upsell?'<span class="upsell-price">'+kd(club?clubOffer.fee:packOffer.fee)+(club?'<s>'+kd(clubOffer.oldFee)+'</s>':'')+'</span><span class="upsell-radio"></span>':applied?'Undo':saving()?'Apply':'Add item'}</span></button>
+    <img class="voucher-ribbons" src="assets/voucher/ribbons.svg" alt="" aria-hidden="true" style="opacity:0" decoding="async">
   </div>`;
 }
 function voucherInfo(){
  const applied=discount()>0,club=clubSelected();
  const label=packSelected()?kd(packBenefit())+' off voucher applied':regularDiscount()?'30% off voucher applied':saving()?'30% off voucher available':'No voucher available now';
- return `<section class="voucher-info" data-voucher-status="${checkoutPromoMode()==='club'?'outline':applied?'applied':'outline'}"><button data-action="voucherDetails">
- <span class="voucher-info-icon-stack" aria-hidden="true">${promoTicket('outline','info-icon-outline')}${promoTicket('applied','info-icon-applied')}${promoTicket('club','info-icon-club')}</span><span class="voucher-info-label">${label}</span><span class="voucher-details">Details ${forward}</span>
+ return `<section class="voucher-info" data-voucher-status="${club?'club':applied?'applied':'outline'}"><button data-action="voucherDetails">
+ <span class="voucher-info-icon-stack" aria-hidden="true">${promoTicket('outline','info-icon-outline')}<img class="info-icon-applied" src="assets/voucher.svg" alt="">${promoTicket('club','info-icon-club')}</span><span class="voucher-info-label">${label}</span><span class="voucher-details">Details ${forward}</span>
  </button></section>`;
 }
 async function celebrateVoucher() {
@@ -717,7 +727,7 @@ async function celebrateVoucher() {
   playMotion(strip.querySelector('.voucher-mark-wrap'), [
     {scale: .92}, {scale: 1.06, offset: .45}, {scale: 1}
   ], 300);
-  // The first click on a cold cache must not run the animation while the PNG is still loading.
+  // The first click on a cold cache must not run the animation while the SVG is still loading.
   try { if (ribbons.decode) await ribbons.decode(); } catch (_) { return; }
   if (version !== voucherCelebrationVersion || !ribbons.isConnected || !strip.classList.contains('applied')) return;
   ribbons.animate([
@@ -755,7 +765,7 @@ function reviewPage() {
     total: payAmount(), saved: discount(), instructions: state.instructions, note: state.note};
   return status() + `<div class="flow-scroll review">
     <div class="saved">
-      <img src="assets/payment-cards.png.webp" alt="">
+      <img src="assets/payment-cards.png" alt="">
       <h2>${discount() ? '<em>' + kd(discount()) + '</em><br>Saved' : kd(payAmount())}</h2>
       <p>${discount() ? 'Best voucher applied' : 'Order total'}</p>
     </div>
@@ -827,7 +837,8 @@ function patchCheckout(target, updated) {
   strip.classList.toggle('applied', applied);strip.classList.remove('is-dismissed');
   strip.dataset.promoMode=nextStrip.dataset.promoMode;strip.dataset.selected=nextStrip.dataset.selected;
   setMotionContent(strip.querySelector('.voucher-action-label'),nextStrip.querySelector('.voucher-action-label').innerHTML,true);
-  const btn=strip.querySelector('button'),fresh=nextStrip.querySelector('button');
+  strip.querySelector('.pack-details').hidden=nextStrip.querySelector('.pack-details').hidden;
+  const btn=strip.querySelector('.promo-action'),fresh=nextStrip.querySelector('.promo-action');
   btn.setAttribute('aria-pressed',fresh.getAttribute('aria-pressed'));btn.setAttribute('aria-label',fresh.getAttribute('aria-label'));
   if (!applied) {
     voucherCelebrationVersion++;
@@ -835,7 +846,7 @@ function patchCheckout(target, updated) {
   }
   setMotionContent(strip.querySelector('strong'), nextStrip.querySelector('strong').innerHTML, true);
   target.querySelector('.pay-voucher-indicator').classList.toggle('is-active', discount()>0);
-  for (const selector of ['.voucher-info button', '.promo-strip button']) {
+  for (const selector of ['.voucher-info button', '.promo-strip .promo-action']) {
     target.querySelector(selector).dataset.action = updated.querySelector(selector).dataset.action;
   }
 }
@@ -1039,7 +1050,7 @@ const actions = {
   voucherDetails(){
     const regular=!!regularDiscount(),pack=packSelected();
     const entry=document.createElement('dialog');entry.className='entry voucher-details-sheet';
-    const body=pack?kd(packBenefit())+' voucher applied with voucher pack':regular?kd(regularDiscount())+' voucher applied':saving()?kd(saving())+' off available at checkout':'No voucher available now';
+    const body=packEligible()?'5 coupons: 1 for now, 4 for later. '+kd(packOffer.fee)+' for the pack. '+kd(packBenefit())+' off this order.':regular?kd(regularDiscount())+' voucher applied':saving()?kd(saving())+' off available at checkout':'No voucher available now';
     entry.innerHTML='<form method="dialog"><strong>Voucher details</strong><p>'+body+'</p><div>'+(regular||pack?'<button value="undo">Undo</button>':'')+'<button value="done">Done</button></div></form>';
     entry.addEventListener('close',()=>{const undo=entry.returnValue==='undo';entry.remove();if(undo){if(regular)actions.voucher();else if(pack)actions.upsell();}});document.body.append(entry);entry.showModal();
   },
