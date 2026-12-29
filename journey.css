@@ -1095,7 +1095,6 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
   width:fit-content;
   margin:calc(16 * var(--u)) 0;
 }
-.grill-merchant .checkout[aria-label="Cart (0)"] { display:none; }
 .grill-merchant .products .price { white-space:nowrap; }
 .grill-club-dialog { padding:24px; max-height:85dvh; color:black; }
 .grill-club-dialog form > img { display:block; width:42px; }
