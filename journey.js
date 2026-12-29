@@ -94,6 +94,17 @@ const state = JSON.parse(sessionStorage.getItem('keeta-demo') || 'null') || {
   utensils: false, unavailable: false, payment: 'Visa •••• 1224'
 };
 let page = '';
+/* The system status bar/overscroll should follow the currently visible screen. */
+const chromeMeta = document.querySelector('meta[name="theme-color"]');
+function updateBrowserChrome(route = page) {
+  const isHome = !route || route === 'home';
+  const scrolled = $('.home-feed').scrollTop > Math.max(10, $('.home-feed').clientWidth * .12);
+  const color = isHome && !scrolled ? '#ffe41e' : '#ffffff';
+  if (chromeMeta?.content !== color) chromeMeta.content = color;
+  document.documentElement.dataset.chrome = color === '#ffe41e' ? 'home' : 'light';
+}
+$('.home-feed').addEventListener('scroll', () => updateBrowserChrome(), {passive:true});
+
 let filter = 0;
 let countdown;
 let messageTimer;
@@ -624,6 +635,7 @@ function showPage(route, editingItem = null, direction = 1) {
   }
   clearInterval(countdown);
   page = route;
+  updateBrowserChrome(route);
   const showStore = ['store', 'meal', 'search', 'categories', 'extras'].includes(route) ||
     (['cart','checkout','review'].includes(route) && history.state?.fromStore);
   $('.home').hidden = showStore;
@@ -791,6 +803,7 @@ panel.addEventListener('input', event => {
   if (event.target.matches('.search')) search(event.target.value);
 });
 updateStore();
+updateBrowserChrome(history.state?.route || '');
 if (history.state?.route && history.state.route !== 'review') {
   window.addEventListener('DOMContentLoaded', () => showPage(history.state.route));
 }
