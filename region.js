@@ -69,7 +69,7 @@ function placeRegionSwitch() {
     host.append(regionSwitch);
   }
   regionSwitch.dataset.side = dock.side;
-  regionSwitch.classList.toggle('in-status-bar', host.classList.contains('checkout-page') && !dock.moved);
+  regionSwitch.classList.toggle('in-status-bar', host.matches('.checkout-page, .tracking') && !dock.moved);
   regionSwitch.style.setProperty('--dock-y', dock.fraction * 100 + '%');
 }
 const regionObserver = new MutationObserver(placeRegionSwitch);

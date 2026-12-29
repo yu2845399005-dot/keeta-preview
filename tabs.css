@@ -212,3 +212,97 @@
 .home:has(.tab-panel.basket:not([hidden]) .empty) .bottom-tabs {
   background: transparent;
 }
+.order-summary, .order-store { position:relative; }
+.open-order { position:absolute; inset:0; border-radius:inherit; }
+.order-bottom .track-button, .tracking-status .track-button {
+  background:var(--market-selected);
+  padding:0 var(--gutter);
+  min-height:calc(80 * var(--u));
+  font-size:var(--small);
+  font-weight:600;
+  border-radius:100px;
+  white-space:nowrap;
+}
+.order-bottom:has(.track-button) { gap:var(--small); }
+.order-bottom:has(.track-button) strong { font-size:var(--small); }
+.tracking.journey { background:#f5f6fa; }
+.tracking .flow-title, .tracking .status { background:white; }
+.tracking-feed { padding:0 calc(18 * var(--u)) var(--round); }
+.tracking-feed section {
+  position:relative;
+  margin-bottom:calc(20 * var(--u));
+  padding:var(--round);
+  border-radius:var(--gutter);
+  overflow-wrap:anywhere;
+}
+.delivery-map {
+  position:relative;
+  margin:0 calc(-18 * var(--u)) calc(-45 * var(--u));
+  height:calc(440 * var(--u));
+  background:#ecf1f9 url("assets/track-map.png") center top / 100% auto no-repeat;
+}
+.delivery-map img {
+  position:absolute;
+  width:calc(96 * var(--u));
+  height:calc(96 * var(--u));
+  object-fit:contain;
+  transform:translate(-50%,-50%);
+}
+.delivery-map .map-store { left:18%; top:33%; border:2px solid white; border-radius:var(--small); }
+.delivery-map .map-house { left:80%; top:70%; }
+.delivery-map .map-rider {
+  left:calc(18% + 62% * var(--travel, 0));
+  top:calc(33% + 37% * var(--travel, 0));
+  transition:left 1s linear, top 1s linear;
+}
+.tracking-feed[data-stage="1"] .map-rider {
+  left:calc(56% - 38% * var(--travel, 0));
+  top:calc(13% + 20% * var(--travel, 0));
+  transform:translate(-50%,-50%) scaleX(-1);
+}
+.tracking-feed h2 { margin:0 0 calc(16 * var(--u)); font-size:calc(46 * var(--u)); font-weight:600; }
+.tracking-feed p, .tracking-feed small { color:#666; font-size:var(--small); font-weight:300; }
+.tracking-feed small { display:block; margin-top:calc(8 * var(--u)); }
+.tracking-status p strong { color:#000; font-weight:500; }
+.on-time {
+  display:inline-block;
+  margin-top:calc(16 * var(--u));
+  color:#0f9974;
+  background:#e8fcf8;
+  font-size:var(--small);
+  padding:calc(4 * var(--u)) calc(12 * var(--u));
+  border-radius:calc(12 * var(--u));
+}
+.stage-control, .delivery-code, .tracking-courier, .tracking-merchant, .tracking-line,
+.tracking-bill summary, .tracking-bill p, .tracking-rating {
+  display:flex;
+  align-items:center;
+  gap:calc(16 * var(--u));
+}
+.stage-control, .delivery-code, .tracking-bill p, .tracking-rating { justify-content:space-between; }
+.stage-control { margin-top:var(--small); font-size:var(--small); }
+.stage-timer { font-variant-numeric:tabular-nums; color:#666; }
+.delivery-code > strong { font-size:calc(46 * var(--u)); letter-spacing:.04em; white-space:nowrap; }
+.tracking-courier img, .tracking-merchant img, .tracking-line .photo {
+  width:calc(80 * var(--u));
+  height:calc(80 * var(--u));
+  border-radius:calc(16 * var(--u));
+  object-fit:cover;
+  flex:none;
+}
+.tracking-merchant strong:last-child { margin-left:auto; white-space:nowrap; }
+.tracking-line { margin-top:var(--gutter); font-size:var(--small); }
+.tracking-bill { margin-top:var(--gutter); padding-top:var(--gutter); border-top:1px solid #eee; }
+.tracking-bill summary { list-style:none; justify-content:space-between; cursor:pointer; }
+.tracking-bill summary::-webkit-details-marker { display:none; }
+.tracking-bill[open] .forward { transform:rotate(90deg); }
+.tracking-bill p { margin-top:var(--small); }
+.tracking-feed[data-complete="true"] { background:#faf9eb; padding-top:var(--gutter); }
+.tracking-feed[data-complete="true"] .tracking-status h2 { font-size:calc(60 * var(--u)); font-weight:700; }
+.tracking-rating { font-size:var(--small); flex-wrap:wrap; margin-bottom:var(--gutter); }
+.tracking-rating button { padding:calc(6 * var(--u)); }
+.tracking-rating img { width:var(--title); filter:brightness(0) invert(.91); }
+.tracking-rating [aria-pressed=true] img { filter:brightness(0) saturate(100%) invert(90%) sepia(90%) saturate(1500%); }
+@media (prefers-reduced-motion:reduce) {
+  .delivery-map .map-rider { transition:none; }
+}

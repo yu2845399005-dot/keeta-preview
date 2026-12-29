@@ -31,8 +31,32 @@ const sampleOrders = [
   {name:'Happy potato time', logo:'maestro', photos:['roti','milk','chocolate'], total:2900},
   {name:'Macau atack curry', logo:'macau', photos:['curry'], total:2900, closed:true}
 ];
+// Derive progress from the order timestamp so backgrounding and reloads keep time.
+const stageDuration = 120000;
+let trackingTimer;
+const orderClock = time => new Date(time).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+function arrivalWindow(end) {
+  return orderClock(end - 60000) + ' – ' + orderClock(end);
+}
+function orderProgress(order, now = Date.now()) {
+  const pickup = order.mode === 'Pickup';
+  const stages = pickup
+    ? ['Preparing your order', 'Ready for pickup', 'Order completed']
+    : ['Preparing your order', 'Courier heading to store', 'Delivering to you', 'Order completed'];
+  const elapsed = Math.max(0, now - order.placedAt) + (order.skippedTime || 0);
+  const stage = order.placedAt ? Math.min(stages.length - 1, Math.floor(elapsed / stageDuration)) : stages.length - 1;
+  const done = stage === stages.length - 1;
+  const remaining = done ? 0 : stageDuration - elapsed % stageDuration;
+  const seconds = Math.ceil(remaining / 1000);
+  const eta = order.placedAt ? (order.eta || order.placedAt + stageDuration * (stages.length - 1)) - (order.skippedTime || 0) : 0;
+  return {stage, done, pickup, label: stages[stage], remaining, elapsed,
+    timer: Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'),
+    arrival: arrivalWindow(eta), completedAt: eta ? orderClock(eta) : order.date};
+}
 function orderCard(order, index) {
   const sample = !order.items;
+  const progress = sample ? null : orderProgress(order);
+  const active = progress && !progress.done;
   const multiple = sample ? order.photos.length > 1 : order.items.length > 1;
   const qty = sample ? order.photos.length : order.items.reduce((n, item) => n + item.quantity, 0);
   const title = qty > 1 ? qty + ' items' : '1 × ' + (sample ? 'Sour and Spicy Fish' : catalog[order.items[0].id][0]);
@@ -42,24 +66,28 @@ function orderCard(order, index) {
   const photos = sample ? order.photos.map(photo => `<img src="${previewAsset(`assets/tabs/${photo}.png`)}" alt="">`)
     : order.items.slice(0, 3).map(item => picture(item.id));
   const offer = order.closed ? 'Closed · Opens at 10:30 AM' :
-    'Latest Offer <em>' + (sample ? '40% off' : '30% off') + '</em> ' + kd(sample ? 2400 : 2000);
-  return `<article class="order-card">
+    'Latest Offer <em>' + (sample ? '40% off' : '30% off') + '</em> ' + kd(sample ? 2400 : 2000, order.market);
+  return `<article class="order-card" data-order-index="${index}" data-stage="${progress?.stage ?? ''}">
     <div class="order-main">
       <div class="order-store">
         <img src="${order.shop==='pizza' ? pizzaArt.logo : previewAsset(`assets/${sample ? 'tabs/' + order.logo + '.png' : 'home/biryani.png'}`)}" alt="">
         <div><strong>${order.name || storeName} ${forward}</strong><span>${offer}</span></div>
-        ${order.arrival ? '' : '<small>Delivered</small>'}
+        ${order.arrival ? '' : '<small>' + (active ? 'In progress' : progress?.pickup ? 'Picked up' : 'Delivered') + '</small>'}
+        ${sample ? '' : '<button class="open-order" aria-label="View order" data-track="' + index + '"></button>'}
       </div>
       <div class="order-summary">
         <div><span>${title}</span><small>${detail}</small></div>${photos.join('')}
+        ${sample ? '' : '<button class="open-order" aria-label="Order details" data-track="' + index + '"></button>'}
       </div>
-      <div class="order-bottom">${order.arrival ?
+      <div class="order-bottom">${active ?
+        `<div><strong>${progress.label}</strong><small>${progress.pickup ? 'Pickup' : 'Est. arrival'} ${progress.arrival}</small></div>
+        <button class="track-button" data-track="${index}">Track order</button>` : order.arrival ?
         '<span>Est arrival ' + order.arrival + '</span><strong class="arrival-code">5539</strong>' :
-        `<div><strong>${kd(order.total)}</strong><small>${order.date || '2026/05/23 12:30'}</small></div>
+        `<div><strong>${kd(order.total, order.market)}</strong><small>${order.date || '2026/05/23 12:30'}</small></div>
         <button ${sample ? 'data-info="Order again"' : 'data-reorder="' + index + '"'}>Order again</button>`}
       </div>
     </div>
-    ${order.arrival ? '' : `<div class="rating-row">Rate the store to help others
+    ${active || order.arrival ? '' : `<div class="rating-row">Rate the store to help others
       <div>${[1,2,3,4,5].map(n => `<button aria-label="${n} stars" data-rating="${n}" data-order="${index}"
         aria-pressed="${n <= (order.rating || 0)}">${icon('star')}</button>`).join('')}</div></div>`}
   </article>`;
@@ -67,6 +95,104 @@ function orderCard(order, index) {
 function ordersPage() {
   return status() + '<h1 class="tab-title">My orders</h1><div class="flow-scroll order-feed">' +
     (state.orders.length ? state.orders : sampleOrders).map(orderCard).join('') + '</div>';
+}
+
+function trackingBill(order) {
+  const bill = order.bill;
+  const amount = value => kd(value, order.market);
+  const row = (label, value) => value ? `<p><span>${label}</span><span>${value < 0 ? '−' : ''}${amount(Math.abs(value))}</span></p>` : '';
+  return `<details class="tracking-bill">
+    <summary>Bill summary ${forward}</summary>
+    ${bill ? row('Items fee', bill.items) + row('Voucher', -bill.voucher) + row('Visa discount', -bill.visa)
+      + row('Club discount', -bill.club) + row(bill.club ? 'Club fee' : 'Voucher pack', bill.fee) : ''}
+    <p><span>${escapeText(order.payment || '')}</span><strong>${amount(order.total)}</strong></p>
+    <small>${order.date}</small>
+  </details>`;
+}
+function trackingPage() {
+  const index = history.state.orderIndex;
+  const order = state.orders[index];
+  const {stage, done, pickup, label, timer, arrival, completedAt} = orderProgress(order);
+  const logo = order.shop === 'pizza' ? pizzaArt.logo : 'assets/home/biryani.png';
+  const showCourier = !pickup && stage > 0;
+  const address = pickup ? order.name : order.address;
+  const code = !pickup && !done ? `<section class="delivery-code">
+    <div><strong>Delivery code</strong><p>Please show the delivery code when receiving your order to help keep it safe.</p></div>
+    <strong>${order.code}</strong></section>` : '';
+  const map = pickup || done ? '' : `<div class="delivery-map" aria-hidden="true">
+    <img class="map-store" src="${logo}" alt="">
+    <img class="map-house" src="assets/track-house.png" alt="">
+    ${showCourier ? '<img class="map-rider" src="assets/track-courier.png" alt="">' : ''}
+  </div>`;
+  return heading('Order details') + `<div class="flow-scroll tracking-feed" data-stage="${stage}" data-complete="${done}">
+    ${map}
+    <section class="tracking-status">
+      ${done ? '<small>' + completedAt + '</small>' : ''}
+      <h2 aria-live="polite">${label}</h2>
+      ${done ? `<div class="tracking-rating">How was the food?
+        <div>${[1,2,3,4,5].map(n => `<button aria-label="${n} stars" data-rating="${n}" data-order="${index}" aria-pressed="${n <= (order.rating || 0)}">${icon('star')}</button>`).join('')}</div>
+      </div><button class="track-button" data-reorder="${index}">Order again</button>` : `
+        <p>${pickup ? 'Estimated pickup' : 'Estimated arrival'} <strong>${arrival}</strong></p>
+        ${pickup ? '' : '<span class="on-time">On time</span>'}
+        <div class="stage-control"><span class="stage-timer">${timer}</span><button data-action="nextStage">Next stage ${forward}</button></div>`}
+    </section>
+    ${code}
+    ${showCourier ? `<section class="tracking-courier"><img src="assets/track-courier.png" alt="">
+      <div><strong>Hassan</strong><p>Motorcycle · 5645ABB</p></div></section>` : ''}
+    <section class="tracking-address">
+      <strong>${pickup ? 'Pickup' : 'Deliver to Home'}</strong>
+      <p>${escapeText(address || order.name)}</p>
+      ${!pickup && order.instructions ? '<small>' + escapeText(order.instructions) + '</small>' : ''}
+    </section>
+    <section class="tracking-items">
+      <div class="tracking-merchant"><img src="${logo}" alt=""><strong>${order.name}</strong><strong>${kd(order.total, order.market)}</strong></div>
+      ${order.items.map(item => `<div class="tracking-line">${picture(item.id)}<div>${item.quantity} × ${catalog[item.id][0]}
+        ${item.description ? '<small>' + escapeText(item.description) + '</small>' : ''}</div></div>`).join('')}
+      ${trackingBill(order)}
+    </section>
+  </div>`;
+}
+function refreshTracking() {
+  if (page === 'orders') {
+    let active = false;
+    for (const card of tabPanel.querySelectorAll('[data-order-index]')) {
+      const order = state.orders[card.dataset.orderIndex];
+      if (!order?.placedAt) continue;
+      const progress = orderProgress(order);
+      if (Number(card.dataset.stage) !== progress.stage) card.outerHTML = orderCard(order, Number(card.dataset.orderIndex));
+      if (!progress.done) active = true;
+    }
+    if (!active) clearInterval(trackingTimer);
+    return;
+  }
+  const order = state.orders[history.state.orderIndex];
+  const progress = orderProgress(order);
+  const feed = panel.querySelector('.tracking-feed');
+  if (Number(feed.dataset.stage) !== progress.stage) {
+    const billOpen = feed.querySelector('.tracking-bill').open;
+    render(true);
+    panel.querySelector('.tracking-bill').open = billOpen;
+    if (progress.done) clearInterval(trackingTimer);
+  }
+  const timer = panel.querySelector('.stage-timer');
+  if (timer) timer.textContent = progress.timer;
+  const rider = panel.querySelector('.map-rider');
+  if (rider) {
+    const fraction = (progress.elapsed % stageDuration) / stageDuration;
+    rider.style.setProperty('--travel', String(fraction));
+  }
+}
+function startTracking() {
+  clearInterval(trackingTimer);
+  trackingTimer = setInterval(refreshTracking, 1000);
+  refreshTracking();
+}
+function advanceTracking() {
+  const order = state.orders[history.state.orderIndex];
+  if (!order || orderProgress(order).done) return;
+  order.skippedTime = (order.skippedTime || 0) + orderProgress(order).remaining;
+  updateStore();
+  refreshTracking();
 }
 
 function basketLine(item, index) {
@@ -121,13 +247,13 @@ function profilePage() {
   </div><div class="flow-scroll">
     <button class="profile-name" data-info="Alex Smith">
       <span><strong>Alex Smith</strong>Show Profile${forward}</span>
-      <img src="assets/tabs/avatar.png.webp" alt="">
+      <img src="assets/tabs/avatar.png" alt="">
     </button>
     <div class="profile-links">
-      <button data-page="extras"><img src="assets/tabs/vouchers.png.webp" alt=""><strong>9 Vouchers</strong>
+      <button data-page="extras"><img src="assets/tabs/vouchers.png" alt=""><strong>9 Vouchers</strong>
         <small>Up to <em>50%</em> off</small></button>
-      <button data-info="Wallet"><img src="assets/tabs/wallet.png.webp" alt=""><strong>Wallet</strong><small>${kd(2500)}</small></button>
-      <button data-page="orders"><img src="assets/tabs/orders.png.webp" alt=""><strong>Orders</strong></button>
+      <button data-info="Wallet"><img src="assets/tabs/wallet.png" alt=""><strong>Wallet</strong><small>${kd(2500)}</small></button>
+      <button data-page="orders"><img src="assets/tabs/orders.png" alt=""><strong>Orders</strong></button>
     </div>
     <button class="referral" data-info="Refer & Earn 30% off">
       <span><strong>Refer &amp; Earn 30% off</strong>Rewards for friends too</span>
@@ -140,19 +266,21 @@ function profilePage() {
   </div>`;
 }
 
+document.addEventListener('click', event => {
+  const star = event.target.closest('button[data-rating]');
+  if (!star) return;
+  const orders = state.orders.length ? state.orders : sampleOrders;
+  orders[star.dataset.order].rating = Number(star.dataset.rating);
+  for (const button of star.parentElement.children) {
+    button.setAttribute('aria-pressed', Number(button.dataset.rating) <= Number(star.dataset.rating));
+  }
+  updateStore();
+});
 tabPanel.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
   const shop=button.closest('[data-cart-shop]')?.dataset.cartShop;
   if(shop)selectCartShop(shop);
-  const {info, rating, order} = button.dataset;
+  const {info} = button.dataset;
   if (info) toast(info === 'Wallet' ? kd(2500) : info);
-  if (rating) {
-    const orders = state.orders.length ? state.orders : sampleOrders;
-    orders[order].rating = Number(rating);
-    for (const star of button.parentElement.children) {
-      star.setAttribute('aria-pressed', Number(star.dataset.rating) <= Number(rating));
-    }
-    updateStore();
-  }
 });

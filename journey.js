@@ -6,10 +6,10 @@ const regions = {
 };
 let region = sessionStorage.getItem('keeta-region') === 'BR' ? 'BR' : 'KSA';
 document.documentElement.dataset.region = region;
-const currency = () => regions[region].unit;
+const currency = (market = region) => regions[market].unit;
 // The demo uses the same amounts for both markets, with 1 KD displayed as R$ 10,00.
-const money = fils => region === 'BR' ? (fils / 100).toFixed(2).replace('.', ',') : (fils / 1000).toFixed(3);
-const kd = fils => currency() + ' ' + money(fils);
+const money = (fils, market = region) => market === 'BR' ? (fils / 100).toFixed(2).replace('.', ',') : (fils / 1000).toFixed(3);
+const kd = (fils, market = region) => currency(market) + ' ' + money(fils, market);
 const cityName = () => state.cities?.[region] || (region === 'KSA' && state.city) || regions[region].city;
 const storeName = 'Biryani Pot - Savour';
 $('.store-title').textContent = storeName;
@@ -219,14 +219,18 @@ const saving = () => total() >= 3000 ? 2000 : total() >= 2000 ? 1000 : 0;
 const clubOffer={fee:299,oldFee:3500,maxExtra:1200},packOffer={fee:290,maxVoucher:1000};
 const regularDiscount=()=>state.voucher?saving():0;
 const packBenefit=()=>Math.min(total(),packOffer.maxVoucher);
-const clubBenefit=()=>Math.min(clubOffer.maxExtra,Math.max(0,total()-regularDiscount()));
-const clubEligible=()=>!!regularDiscount()&&clubBenefit()>clubOffer.fee;
+const clubBenefit=()=>Math.min(clubOffer.maxExtra,Math.max(0,total()-regularDiscount()-visaDiscount()));
+const visaEligible = () => state.payment.startsWith('Visa') && total() > 0;
+const visaDiscount = () => visaEligible() && !state.skipVisa ? Math.round(total() * .3) : 0;
+const clubEligible = () => !!regularDiscount() && clubBenefit() > clubOffer.fee;
 const packEligible=()=>!saving()&&packBenefit()>packOffer.fee;
 const clubSelected=()=>state.upsell==='club'&&clubEligible();
 const packSelected=()=>state.upsell==='pack'&&packEligible();
 const clubExtra=()=>clubSelected()?clubBenefit():0;
 const offerFee=()=>clubSelected()?clubOffer.fee:packSelected()?packOffer.fee:0;
-const discount=()=>regularDiscount()+(packSelected()?packBenefit():0);
+const storeDiscount = () => regularDiscount() + (packSelected() ? packBenefit() : 0);
+const visaSaving = () => Math.min(visaDiscount(), Math.max(0, total() - storeDiscount() - clubExtra()));
+const discount = () => storeDiscount() + visaSaving();
 const payAmount=()=>Math.max(0,total()-discount()-clubExtra()+offerFee());
 function sanitizePromotion(){
  if(!saving())state.voucher=false;
@@ -719,15 +723,15 @@ function summary() {
     ${reveal('promotions',club?'Discount '+clubBadge+clubInfo:promoToggle,
       '<em>'+summaryValue(promotions,true)+'</em>',Boolean(promotions),
       club ? '' : '<div class="promo-breakdown" hidden>'+promoDetails+'</div>')}
-    ${reveal('voucher','Voucher','<em>'+summaryValue(discount(),true)+'</em>',Boolean(discount()))}
+    ${reveal('voucher','Voucher','<em>'+summaryValue(storeDiscount(),true)+'</em>',Boolean(storeDiscount()))}
+    ${reveal('visa','Visa discount','<em>'+summaryValue(visaSaving(),true)+'</em>',Boolean(visaSaving()))}
     ${reveal('pack','Voucher pack','<span>'+summaryValue(packOffer.fee)+'</span>',pack)}
     ${reveal('delivery',club?'Free delivery '+clubBadge:'Delivery Fee',club?'<span class="free"><s>−'+kd(1000)+'</s></span>':'<span class="free"><s>'+kd(1000)+'</s> Free</span>',state.mode==='Delivery')}
     ${reveal('club','Club fee','<span>'+summaryValue(clubOffer.fee)+'</span>',club)}
   </section>`;
 }
 const cardLogo = () => icon(state.payment.startsWith('Visa') ? 'visa' : 'mastercard');
-const arrivalEnd = '18:55';
-const arrival = '18:42 - ' + arrivalEnd;
+const estimatedEnd = () => Date.now() + stageDuration * (state.mode === 'Pickup' ? 2 : 3);
 const deliveryInstructions = () => state.instructions || 'Hand it to me';
 const recipient = () => state.recipient ?? 'Lee +1 404 2324 2434';
 const checkoutArrow = '<img class="checkout-arrow" src="assets/checkout-arrow.svg" alt="">';
@@ -749,7 +753,7 @@ function checkoutFooter() {
  return `<div class="flow-bar">
     <div class="flow-total">
       <span class="total">
-        <span class="pay-voucher-indicator${discount()?' is-active':''}" aria-hidden="true"><img src="assets/voucher.svg" alt=""></span>
+        <span class="pay-voucher-indicator${discount()?' is-active':''}" aria-hidden="true"><img src="assets/checkout-voucher.svg" alt=""></span>
         <small>${currency()}</small><span class="pay-value">${money(payAmount())}</span>
       </span>
       <button data-action="pay">Pay</button>
@@ -766,11 +770,14 @@ function checkoutFooter() {
   </div>`;
 }
 function voucherInfo(){
- const applied=discount()>0,club=clubSelected();
+ const applied=storeDiscount()>0,club=clubSelected();
  const label=packSelected()?kd(packBenefit())+' off voucher applied':regularDiscount()?'30% off voucher applied':saving()?'30% off voucher available':'No voucher available now';
  return `<section class="voucher-info" data-voucher-status="${club?'club':applied?'applied':'outline'}"><button data-action="voucherDetails">
  <span class="voucher-info-icon-stack" aria-hidden="true">${promoTicket('outline','info-icon-outline')}<img class="info-icon-applied" src="assets/checkout-voucher.svg" alt="">${promoTicket('club','info-icon-club')}</span><span class="voucher-info-label">${label}</span>${checkoutArrow}
- </button></section>`;
+ </button>
+ ${visaEligible() ? `<button class="visa-offer" data-action="visaOffer" aria-pressed="${!state.skipVisa}">
+   ${icon('visa')}<span class="voucher-info-label">30% off Visa voucher ${state.skipVisa?'available':'applied'}</span>${checkoutArrow}
+ </button>` : ''}</section>`;
 }
 async function celebrateVoucher() {
   if (reducedMotion.matches) return;
@@ -795,15 +802,16 @@ async function celebrateVoucher() {
 }
 function checkoutPage() {
   const delivery = state.mode === 'Delivery';
+  const eta = estimatedEnd();
   return heading('Check out', '<div class="options">' + modes() + '</div>') + `<div class="flow-scroll">
     <section class="address">
       <button ${delivery ? 'data-field="address"' : 'disabled'}>
         ${icon('checkout-pin')}<span>${delivery ? escapeText(state.address) : activeShopName()}
         ${delivery && recipient() ? '<small>' + escapeText(recipient()) + '</small>' : ''}</span>${delivery ? checkoutArrow : ''}
       </button>
-      <div class="arrival">${icon('checkout-clock')}<div>Est. arrival ${arrival}
+      <div class="arrival">${icon('checkout-clock')}<div>Est. arrival ${arrivalWindow(eta)}
         ${delivery ? `<small class="delivery-promise"><img src="assets/checkout-promise.svg" alt="">
-          <span>Get <b>${region === 'BR' ? kd(10000) : 'KD 10'}</b> voucher if later than ${arrivalEnd}</span></small>` : ''}
+          <span>Get <b>${currency()} 10</b> voucher if later than ${orderClock(eta)}</span></small>` : ''}
       </div></div>
       ${delivery ? `<button class="instructions" data-field="instructions"><span>Delivery instructions : ${escapeText(deliveryInstructions())}</span>${checkoutArrow}</button>` : ''}
     </section>
@@ -823,7 +831,9 @@ function escapeText(text) {
 }
 function reviewPage() {
   draftOrder = {name:activeShopName(), shop:state.cartShop, items: structuredClone(state.cart), mode: state.mode, address: state.address, payment: state.payment,
-    total: payAmount(), saved: discount(), instructions: state.mode === 'Delivery' ? deliveryInstructions() : '',
+    total: payAmount(), saved: discount(), market: region, eta: estimatedEnd(), bill: {
+      items: total(), voucher: storeDiscount(), visa: visaSaving(), club: clubExtra(), fee: offerFee()
+    }, instructions: state.mode === 'Delivery' ? deliveryInstructions() : '',
     recipient: state.mode === 'Delivery' ? recipient() : '', note: state.note};
   return status() + `<div class="flow-scroll review">
     <div class="saved">
@@ -836,7 +846,7 @@ function reviewPage() {
         <p>${state.mode === 'Delivery' ? escapeText(state.address) : activeShopName()}</p>
         ${draftOrder.instructions ? '<p>' + escapeText(draftOrder.instructions) + '</p>' : ''}
       </div>
-      <div><strong>Est.arrival</strong><p>${arrival}</p></div>
+      <div><strong>Est.arrival</strong><p>${arrivalWindow(draftOrder.eta)}</p></div>
       <div><strong>Payment</strong>
         <p class="review-payment">${cardLogo()}<span>****${escapeText(state.payment.slice(-4))}</span><span>${kd(payAmount())}</span></p>
       </div>
@@ -850,7 +860,10 @@ function reviewPage() {
 function checkoutOrder() {
   if (!draftOrder || page !== 'review') return;
   clearInterval(countdown);
-  state.orders.unshift({...draftOrder, date: new Date().toLocaleString('en-GB')});
+  const placedAt = Date.now();
+  state.orders.unshift({...draftOrder, placedAt, market: region, date: new Date(placedAt).toLocaleString('en-GB'),
+    code: String(1000 + Math.floor(Math.random() * 9000))});
+  state.skipVisa = false;
   draftOrder = null;
   state.cart = [];
   state.voucher = false;state.upsell='';voucherSuccessVisible=false;
@@ -858,6 +871,7 @@ function checkoutOrder() {
   state.instructions = '';
   updateStore();
   openPage('orders', true);
+  openPage('tracking', false, null, 0);
 }
 function searchPage() {
   return heading('Search') + '<input class="search" type="search" placeholder="Search" aria-label="Search"><div class="flow-scroll results"></div>';
@@ -869,7 +883,7 @@ function categoryPage() {
   return heading('Menu') + '<div class="flow-scroll profile">' + categories.map(b => `<button data-section="${b.dataset.section}">${b.textContent} ${forward}</button>`).join('') + '</div>';
 }
 const pages = {cart: cartPage, checkout: checkoutPage, review: reviewPage,
-  orders: ordersPage, profile: profilePage, basket: basketPage, search: searchPage, categories: categoryPage};
+  orders: ordersPage, tracking: trackingPage, profile: profilePage, basket: basketPage, search: searchPage, categories: categoryPage};
 function patchCheckout(target, updated) {
   for (const selector of ['.address', '.payment-method']) replaceSectionSmooth(target.querySelector(selector), updated.querySelector(selector));
   // Retain the existing page layout and mounted totals; update currency styling in place.
@@ -889,6 +903,13 @@ function patchCheckout(target, updated) {
   }
   const oldInfo=target.querySelector('.voucher-info'),newInfo=updated.querySelector('.voucher-info');
   oldInfo.dataset.voucherStatus=newInfo.dataset.voucherStatus;
+  const visa = oldInfo.querySelector('.visa-offer');
+  const nextVisa = newInfo.querySelector('.visa-offer');
+  if (visa && nextVisa) {
+    visa.setAttribute('aria-pressed',nextVisa.getAttribute('aria-pressed'));
+    setMotionContent(visa.querySelector('.voucher-info-label'),nextVisa.querySelector('.voucher-info-label').textContent);
+  } else if (nextVisa) oldInfo.append(nextVisa);
+  else visa?.remove();
   for (const row of target.querySelectorAll('[data-summary-row]')) {
     const next = updated.querySelector(`[data-summary-row="${row.dataset.summaryRow}"]`);
     const visible = next.classList.contains('is-active');
@@ -959,9 +980,11 @@ function showPage(route, editingItem = null, direction = 1) {
     scrollPositions.set(previous, {top: previousScroll.scrollTop, left: previousScroll.querySelector('.rail')?.scrollLeft});
   }
   clearInterval(countdown);
+  clearInterval(trackingTimer);
   clearTimeout(voucherStripTimer);
   if(route==='checkout'&&previous!=='checkout')voucherSuccessVisible=false;
   page = route;
+  if (route === 'tracking' && !state.orders[history.state?.orderIndex]) return showPage('orders');
   updateBrowserChrome(route);
   if(route==='store'){selectCartShop('burger');configureStore('burger');}
   if(['pizza-store','pizza-grid','pizza-double','pizza-crust','pizza-single'].includes(route)){
@@ -1014,12 +1037,15 @@ function showPage(route, editingItem = null, direction = 1) {
       return;
     }
     selectTab(route);
-    if (route && route !== 'home') render(true);
-    else if (previous) enterScreen($('.home-feed'), -1);
+    if (route && route !== 'home') {
+      render(true);
+      if (route === 'orders') startTracking();
+    } else if (previous) enterScreen($('.home-feed'), -1);
     return;
   }
   const changingPanel = panel.open && panel.getAttribute('aria-label') !== route;
   render(true);
+  if (route === 'tracking') startTracking();
   if (changingPanel && !reducedMotion.matches) {
     playMotion(panel, [{opacity: .84, translate: (direction * 18)+'px 0'}, {opacity: 1, translate: 'none'}], 260, screenMotion);
   }
@@ -1050,6 +1076,7 @@ function openPage(route, replace = false, editingItem = null, productId = editin
   const fromStore = page === 'store' || page === 'extras' || page === 'pizza-store' || page === 'pizza-grid' || page === 'pizza-double' || page === 'pizza-crust' || page === 'pizza-single' || (panel.open && history.state?.fromStore);
   const entry = {route, fromStore};
   if (route === 'pizza-single') entry.pizzaId = productId;
+  if (route === 'tracking') entry.orderIndex = productId;
   history[replace ? 'replaceState' : 'pushState'](entry, '', '#' + route);
   showPage(route, editingItem);
 }
@@ -1096,6 +1123,11 @@ function chooseField(key) {
   entry.showModal();
 }
 const actions = {
+  visaOffer() {
+    state.skipVisa = !state.skipVisa;
+    render();
+  },
+  nextStage: advanceTracking,
   promoBreakdown() {
     const details = panel.querySelector('.promo-breakdown');
     details.hidden = !details.hidden;
@@ -1139,6 +1171,7 @@ const actions = {
   },
   payment() {
     state.payment = state.payment.startsWith('Visa') ? 'Mastercard •••• 4321' : 'Visa •••• 1224';
+    state.skipVisa = false;
     if (page === 'profile') {
       updateStore();
       toast(state.payment);
@@ -1151,7 +1184,8 @@ document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
   const data = button.dataset;
-  if (data.page) openPage(data.page);
+  if (data.track !== undefined) openPage('tracking', false, null, Number(data.track));
+  else if (data.page) openPage(data.page);
   else if ('back' in data) closePage();
   else if (data.product) add(data.product);
   else if (data.remove) changeLine(state.cart.findIndex(item => item.id === data.remove), -1);
