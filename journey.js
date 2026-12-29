@@ -174,7 +174,7 @@ const state = JSON.parse(sessionStorage.getItem('keeta-demo') || 'null') || {
 // The two merchants maintain independent carts; checkout uses the selected merchant.
 state.cartShop ||= 'burger';
 state.otherCart ||= [];
-for(const item of [...state.cart,...state.otherCart])if(item.id==='pizzaDeal'&&Array.isArray(item.choices))item.description=item.choices.map(i=>pizzaNames[i]).filter(Boolean).join(', ');
+for(const item of [...state.cart,...state.otherCart])if(item.id==='pizzaDeal'&&Array.isArray(item.choices)&&item.choices.every(Number.isInteger))item.description=item.choices.map(i=>pizzaNames[i]).filter(Boolean).join(', ');
 const activeShopName = () => state.cartShop==='pizza' ? pizzaShopName : storeName;
 function selectCartShop(shop) {
   if(!shop || state.cartShop===shop)return;
@@ -311,7 +311,7 @@ function configureStore(shop) {
   const labels=isPizza?['Promo items','Picks for you','Signature pizzas']:burgerStoreSnapshot.categoryLabels;
   categories.forEach((b,i)=>{b.textContent=labels[i];b.classList.toggle('active',i===0)});
   if(isPizza){
-    const menu={promo:['pizzaDeal','pizzaDouble',...pizzaIds.slice(0,3)],picks:pizzaIds.slice(2),canteen:['pizzaDouble',...pizzaIds]};
+    const menu={promo:['pizzaDouble','pizzaDeal',...pizzaIds.slice(0,3)],picks:pizzaIds.slice(2),canteen:['pizzaDouble',...pizzaIds]};
     $('#catalog').innerHTML=categories.map(button=>{
       const key=button.dataset.section,items=menu[key];
       const list=key==='canteen'?items.map(id=>row(id,['Freshly baked pizza'])).join(''):'<div class="rail products '+key+'">'+items.map(id=>card(id,id==='pizzaDeal'?'25% off':id==='pizzaDouble'?'20% off':'')).join('')+'</div>';
@@ -495,10 +495,10 @@ function updateCart() {
   setMotionContent(target.querySelector('.promo-strip strong'),cartPromotion(),true);
 }
 function cartLinePrice(item) {
-  const old=item.id==='pizzaDouble'?item.unit+500:catalog[item.id]?.[2]||0;
+  const old=['pizzaDouble','pizzaDeal'].includes(item.id)?item.unit+500:catalog[item.id]?.[2]||0;
   const current='<span class="cart-price-current"><small>KD</small> '+money(item.unit*item.quantity)+'</span>';
   if(old<=item.unit)return current;
-  const promo=item.id==='pizzaDeal'?'<span class="cart-price-discount">25% off</span>':'';
+  const promo=item.id==='pizzaDeal'&&item.unit===catalog.pizzaDeal[1]?'<span class="cart-price-discount">25% off</span>':'';
   return current+'<s>'+money(old*item.quantity)+'</s>'+promo;
 }
 function lines(cart, editable = false) {
@@ -811,7 +811,7 @@ function showPage(route, editingItem = null, direction = 1) {
   if(route==='pizza-grid') {
     panel.close(); if(extras.open)extras.close(); if($('.meal').open)hideMeal();
     $('.home').hidden=true; $('.store').hidden=false; updateStore();
-    showPizza(route,editingItem);return;
+    showDoublePizza(editingItem,'pizzaDeal');return;
   }
   if(typeof hidePizza==='function')hidePizza();
   const showStore = ['store','pizza-store','meal','search','categories','extras'].includes(route) ||
