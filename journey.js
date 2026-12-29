@@ -484,7 +484,7 @@ function updateCart() {
     row.querySelector('[data-plus]').dataset.plus=index;
     const edit=row.querySelector('[data-edit]');if(edit)edit.dataset.edit=index;
     setMotionContent(row.querySelector('.counter span'),item.quantity);
-    setMotionContent(row.querySelector('.line-price'),kd(item.unit*item.quantity));
+    setMotionContent(row.querySelector('.line-price'),cartLinePrice(item),true);
   });
   const settle=()=>{if(page==='cart'&&!count()&&panel.querySelector('.flow-scroll')===scroll)render();};
   for(const row of rows)if(!keys.has(row.dataset.lineKey))collapseCartRow(row,settle);
@@ -492,12 +492,19 @@ function updateCart() {
   setMotionContent(target.querySelector('.flow-total .total'),'<small>KD</small>'+money(total()),true);
   setMotionContent(target.querySelector('.promo-strip strong'),cartPromotion(),true);
 }
+function cartLinePrice(item) {
+  const old=catalog[item.id]?.[2]||0;
+  const current='<span class="cart-price-current"><small>KD</small> '+money(item.unit*item.quantity)+'</span>';
+  if(old<=item.unit)return current;
+  const promo=item.id==='pizzaDeal'?'<span class="cart-price-discount">25% off</span>':'';
+  return current+'<s>'+money(old*item.quantity)+'</s>'+promo;
+}
 function lines(cart, editable = false) {
   return cart.map((item, index) => `<div class="line" data-item="${item.id}" data-line-key="${cartLineKey(item)}">
     ${picture(item.id)}
     <div><strong>${catalog[item.id][0]}</strong>
       ${item.description ? '<p class="muted">' + item.description + '</p>' : ''}
-      <p class="line-price">${kd(item.unit * item.quantity)}</p>
+      <p class="line-price">${editable?cartLinePrice(item):kd(item.unit * item.quantity)}</p>
     </div>
     ${editable ? `<div class="line-controls">
       <div class="counter">
