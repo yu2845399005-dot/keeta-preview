@@ -906,12 +906,15 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
 .extras .row-wrap { min-height:calc(168 * var(--u)); }
 .extras .row-wrap:first-child { min-height:calc(195 * var(--u)); }
 .extras .row-wrap:nth-child(2) { min-height:calc(181 * var(--u)); }
-.store.pizza-merchant .hero::after { background-image:var(--pizza-cover); background-position:center 42%; }
+.store.pizza-merchant .hero::after {
+  background-image:var(--pizza-cover),url("assets/pizza/store-cover-menu.webp");
+  background-position:center 42%;
+}
 .store.pizza-merchant .hero::before { background-image:linear-gradient(transparent,#34261999 30%,#3b2b1ede 61%,#35281d 95%),var(--pizza-cover); background-size:cover; }
 .store.pizza-merchant .identity h1 { white-space:normal; line-height:1.15; }
 .store.pizza-merchant .identity > div { min-width:0; flex:1; }
 .store.pizza-merchant .logo { flex:none; }
-.store.pizza-merchant .photo[src^="data:image/jpeg"],.store.pizza-merchant .photo[src*="pizza-final"] { object-fit:cover; }
+.store.pizza-merchant .photos img { aspect-ratio:1; object-fit:cover; }
 @media (hover:none) and (pointer:coarse), (display-mode:standalone) {
  html .store .saving,html .extras .saving,.cart .promo-strip,.checkout-page .promo-strip { height:auto; min-height:calc(100 * var(--u) + var(--bottom)); padding:calc(18 * var(--u)) var(--gutter) calc(18 * var(--u) + var(--bottom)); }
  html .meal .meal-bar { padding-bottom:calc(18 * var(--u) + var(--bottom)); }

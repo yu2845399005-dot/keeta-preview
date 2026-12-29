@@ -204,7 +204,7 @@ let messageTimer;
 let draftOrder = null;
 const total = () => state.cart.reduce((sum, item) => sum + item.quantity * item.unit, 0);
 const count = () => state.cart.reduce((sum, item) => sum + item.quantity, 0);
-const saving = (subtotal=total()) => subtotal >= 3000 ? 2000 : subtotal >= 2000 ? 1000 : 0;
+const saving = () => total() >= 3000 ? 2000 : total() >= 2000 ? 1000 : 0;
 // Current demo uses KD and small basket amounts. The offer artwork's sample 2.99/2.90/12/10
 // is expressed in the demo's smaller price scale (0.299/0.290/1.200/1.000 KD).
 const clubOffer={fee:299,oldFee:3500,maxExtra:1200},packOffer={fee:290,maxVoucher:1000};
@@ -333,7 +333,7 @@ function configureStore(shop) {
   configuredShop=shop;
   const isPizza=shop==='pizza', store=$('.store');
   store.classList.toggle('pizza-merchant',isPizza);
-  if(isPizza)store.style.setProperty('--pizza-cover','url("'+pizzaArt.hero+'")');
+  if(isPizza)store.style.setProperty('--pizza-cover','url("'+pizzaArt.cover+'")');
   else store.style.removeProperty('--pizza-cover');
   $('.store .logo').src=isPizza?pizzaArt.logo:burgerStoreSnapshot.logo;
   $('.store .identity h1').firstChild.textContent=isPizza?pizzaShopName+' ':burgerStoreSnapshot.headline;

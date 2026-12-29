@@ -136,17 +136,17 @@
 .pizza-flow .single-hero .meal-image { top:var(--top); bottom:auto; }
 .pizza-flow .double-hero { background:#c5b8a7 url("assets/pizza/double-preview.webp") center bottom / 100% auto no-repeat; }
 .pizza-flow .single-hero:not(.signature-hero) { background:#fff url("assets/pizza/single-preview.webp") center var(--top) / 100% auto no-repeat; }
-.pizza-flow .signature-hero .meal-image { height:100%; top:0; object-fit:cover; }
-.pizza-flow :is(.single-hero,.double-hero) .meal-image { opacity:0; transition:opacity .18s; }
-.pizza-flow :is(.single-hero,.double-hero) .meal-image.loaded { opacity:1; }
+.pizza-flow .signature-hero,.pizza-flow .store-deal-hero { background-position:center; background-size:cover; background-repeat:no-repeat; }
+.pizza-flow .store-deal-hero { background-image:url("assets/pizza/store-cover-menu.webp"); }
+.pizza-flow .signature-hero .meal-image,.pizza-flow .store-deal-hero .meal-image { height:100%; top:0; object-fit:cover; }
+.pizza-flow :is(.single-hero,.double-hero,.store-deal-hero) .meal-image { opacity:0; transition:opacity .18s; }
+.pizza-flow :is(.single-hero,.double-hero,.store-deal-hero) .meal-image.loaded { opacity:1; }
 .pizza-flow .single-intro { border-radius:0 0 var(--curve) var(--curve); margin:0; padding-top:calc(32 * var(--u)); }
 .pizza-flow .meal-scroll { padding-bottom:calc(184 * var(--u) + var(--bottom)); }
-.pizza-double .meal-scroll { padding-bottom:calc(261 * var(--u) + var(--bottom)); }
 .pizza-flow .meal-bar {
   background:linear-gradient(transparent,#fff 46%);
   padding-top:calc(24 * var(--u));
   gap:calc(16 * var(--u));
-  flex-wrap:wrap;
 }
 .pizza-flow .meal-bar .stepper,.pizza-flow .meal-bar .meal-price { height:calc(96 * var(--u)); }
 .pizza-flow .meal-bar .stepper { width:calc(234 * var(--u)); background:#fff; box-shadow:0 2px 10px #0002; }
@@ -170,17 +170,6 @@
 .pizza-flow .meal-price .total { font-size:calc(30 * var(--u)); font-variant-numeric:tabular-nums; }
 .pizza-flow .meal-price s { color:#0008; }
 
-.deal-offer {
-  width:100%;
-  height:calc(40 * var(--u));
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:calc(8 * var(--u));
-  color:#f0390e;
-  font-size:calc(24 * var(--u));
-}
-.deal-offer::before { content:""; width:calc(30 * var(--u)); aspect-ratio:1; background:center/contain no-repeat url("assets/pizza/offer.svg"); }
 .pizza-flow .pizza-choice-group h3 span { font-size:calc(24 * var(--u)); line-height:calc(44 * var(--u)); }
 .pizza-flow .pizza-choice-group:not(.ready):not([data-single-toppings]) h3 span,.crust-group:not(.ready) h3 span { background:#222; }
 .pizza-flow .pizza-choice-group > p,.crust-group p { margin:calc(4 * var(--u)) 0 calc(16 * var(--u)); }
@@ -299,8 +288,7 @@
   .crust-status { height:calc(24 * var(--u) + var(--top)); background:transparent; }
   .crust-actions { padding-bottom:calc(18 * var(--u) + var(--bottom)); }
   .pizza-flow .meal-scroll { padding-bottom:calc(148 * var(--u) + var(--bottom)); }
-  .pizza-double .meal-scroll { padding-bottom:calc(206 * var(--u) + var(--bottom)); }
 }
 @media (prefers-reduced-motion:reduce) {
-  .pizza-radio::after,.pizza-crust,.pizza-flow,.crust-tile,.pizza-single .single-option::after,.pizza-flow :is(.single-hero,.double-hero) .meal-image { transition:none; }
+  .pizza-radio::after,.pizza-crust,.pizza-flow,.crust-tile,.pizza-single .single-option::after,.pizza-flow :is(.single-hero,.double-hero,.store-deal-hero) .meal-image { transition:none; }
 }

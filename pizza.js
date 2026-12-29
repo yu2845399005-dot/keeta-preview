@@ -7,7 +7,7 @@ document.body.append(pizzaFlow);
 // Keep the larger drinks and sides images at low priority.
 const pizzaPreloads = new Map();
 function preloadPizzaSpecs(){
-  for(const file of ['double-preview.webp','single-preview.webp','flavors-preview.webp','flavors.webp','close.svg','radio.svg','selected.svg','offer.svg','small.webp','medium.webp','large.webp','popular.svg','plus.svg','drinks.webp','sides.webp']){
+  for(const file of ['double-preview.webp','single-preview.webp','flavors-preview.webp','flavors.webp','close.svg','radio.svg','selected.svg','small.webp','medium.webp','large.webp','popular.svg','plus.svg','drinks.webp','sides.webp']){
     if(pizzaPreloads.has(file))continue;
     const image=new Image();
     image.fetchPriority=file.endsWith('-preview.webp')?'high':file.endsWith('.svg')||file==='flavors.webp'?'auto':'low';
@@ -18,7 +18,7 @@ function preloadPizzaSpecs(){
 }
 function revealPizzaHero(){
   const image=pizzaFlow.querySelector('.meal-image');
-  if(!image.closest('.single-hero,.double-hero'))return;
+  if(!image.closest('.single-hero,.double-hero,.store-deal-hero'))return;
   image.decode().then(()=>image.classList.add('loaded')).catch(()=>{});
 }
 function hidePizza(){
@@ -69,8 +69,9 @@ function dealArtwork(type,index){
  const y=side?108:rows[Math.floor(index/3)];
  const size=side?205:213;
  const height=side?471:type==='flavors'?1870:1972;
- const preview=type==='flavors'?',url(assets/pizza/flavors-preview.webp)':'';
- return '<span class="deal-art" style="background-image:url(assets/pizza/'+type+'.webp)'+preview+';background-size:'+750/size*100+'% '+height/size*100+'%;background-position:'+x/(750-size)*100+'% '+y/(height-size)*100+'%"></span>';
+ const preview=type==='flavors'?',url(assets/pizza/flavors.webp),url(assets/pizza/flavors-preview.webp)':'';
+ const source=type==='flavors'?'flavors-hd':type;
+ return '<span class="deal-art" style="background-image:url(assets/pizza/'+source+'.webp)'+preview+';background-size:'+750/size*100+'% '+height/size*100+'%;background-position:'+x/(750-size)*100+'% '+y/(height-size)*100+'%"></span>';
 }
 function doublePizzaGroup(group) {
   return '<section class="group pizza-choice-group double-group" data-double-group="'+group+'"><h3>Choose '+(['1st','2nd','3rd'][group])+' pizza<span>Required</span></h3><p>Select 1</p><div class="pizza-options" role="radiogroup" aria-label="Choose '+(['first','second','third'][group])+' pizza">'+flavorNames().map((name,i)=>
@@ -90,12 +91,12 @@ function doubleSideGroup(){
 }
 function doubleMarkup(){
  return '<div class="meal-nav"><div class="status"></div><button class="close-meal" data-back aria-label="Close"><img src="assets/pizza/close.svg" alt=""></button><span class="double-nav-title">'+catalog[doubleDealId][0]+'</span></div>'+
-  '<div class="meal-scroll"><div class="meal-hero pizza-grid-hero'+(doubleConfig.original?'':' double-hero')+'"><img class="meal-image" src="'+(doubleConfig.original?pizzaArt.hero:'assets/pizza/double.webp')+'" alt="Two signature pizzas"></div>'+
+  '<div class="meal-scroll"><div class="meal-hero pizza-grid-hero'+(doubleConfig.original?' store-deal-hero':' double-hero')+'"><img class="meal-image" src="'+(doubleConfig.original?pizzaArt.cover:'assets/pizza/double.webp')+'" alt="Two signature pizzas"></div>'+
   '<section class="intro pizza-intro"><h2>'+catalog[doubleDealId][0]+'</h2><p>Not applicable to Half &amp; Half Pizza</p></section>'+
   Array.from({length:dealPizzaCount()},(_,i)=>doublePizzaGroup(i)).join('')+(dealNeedsDrinks()?doubleDrinkGroup():'')+
   doubleSideGroup()+
   '<section class="group double-request"><h3>Special request</h3><textarea aria-label="Special request" data-double-note maxlength="70" placeholder="We will notify the restaurant of your request. If it cannot be fulfilled, the order cannot be cancelled or refunded.">'+escapeText(doubleConfig.note)+'</textarea><small class="double-note-count"></small></section></div>'+
-  '<div class="meal-bar"><div class="deal-offer"></div><div class="stepper"><button aria-label="Decrease" data-double-qty="-1"><img src="assets/minus.svg" alt=""></button><output>1</output><button aria-label="Increase" data-double-qty="1"><img src="assets/increase.svg" alt=""></button></div><button class="meal-price" data-double-next><span class="next">Next</span><span><span class="total">KD <span></span></span><s></s></span></button></div>';
+  '<div class="meal-bar"><div class="stepper"><button aria-label="Decrease" data-double-qty="-1"><img src="assets/minus.svg" alt=""></button><output>1</output><button aria-label="Increase" data-double-qty="1"><img src="assets/increase.svg" alt=""></button></div><button class="meal-price" data-double-next><span class="next">Next</span><span><span class="total">KD <span></span></span><s></s></span></button></div>';
 }
 function updateDoubleDeal(){
  if(!doubleConfig||!pizzaFlow.classList.contains('pizza-double'))return;
@@ -132,11 +133,6 @@ function updateDoubleDeal(){
  pizzaFlow.querySelector('output').value=q;
  setMotionContent(pizzaFlow.querySelector('.meal-price .total span'),money(unit*q));
  setMotionContent(pizzaFlow.querySelector('.meal-price s'),kd((unit+500)*q));
- const subtotal=total()-(doubleEditing?doubleEditing.unit*doubleEditing.quantity:0)+unit*q;
- const discount=saving(subtotal);
- const offer=pizzaFlow.querySelector('.deal-offer');
- offer.hidden=!discount;
- setMotionContent(offer,discount?'Save '+kd(discount)+' with voucher':'');
  pizzaFlow.querySelector('.double-note-count').textContent=doubleConfig.note.length+'/70';
 }
 function doubleJump(group){let el=pizzaFlow.querySelector('[data-double-group="'+group+'"]');if(el)el.scrollIntoView({behavior:reducedMotion.matches?'instant':'smooth',block:'start'});}
@@ -241,10 +237,11 @@ function singleMarkup(){
  const {id}=singleConfig;
  const name=catalog[id][0];
  const ranch=id==='pizzaSingle';
- const photo=ranch?'assets/pizza/single.webp':'assets/pizza-light-'+pizzaIds.indexOf(id)+'.jpg';
+ const photo=ranch?'assets/pizza/single.webp':pizzaArt.details[pizzaIds.indexOf(id)];
+ const preview=ranch?'':' style="background-image:url('+pizzaArt.items[pizzaIds.indexOf(id)]+')"';
  const description=ranch?'Enjoy the best of both worlds with our Half &amp; Half Pizza, two flavors on one pizza, made just the way you like it.':'Freshly baked pizza';
  return '<div class="meal-nav"><div class="status"></div><button class="close-meal" data-back aria-label="Close"><img src="assets/pizza/close.svg" alt=""></button><span class="double-nav-title">'+name+'</span></div>'+
- '<div class="meal-scroll"><div class="meal-hero single-hero'+(ranch?'':' signature-hero')+'"><img class="meal-image" src="'+photo+'" alt="'+name+'"></div>'+
+ '<div class="meal-scroll"><div class="meal-hero single-hero'+(ranch?'':' signature-hero')+'"'+preview+'><img class="meal-image" src="'+photo+'" alt="'+name+'"></div>'+
  '<section class="intro pizza-intro single-intro"><h2>'+name+'</h2><p>'+description+'</p></section>'+
  '<section class="group pizza-choice-group single-group"><h3>Size</h3><div class="pizza-options" role="radiogroup" aria-label="Size">'+singleSizes.map(([name,dimension],i)=>'<button class="single-option single-size" data-single-size="'+i+'" role="radio" aria-checked="false"><span class="pizza-radio"></span><span class="single-size-art"><img src="assets/pizza/'+name.toLowerCase()+'.webp" alt="'+dimension+'"></span><span class="single-option-name">'+name+'</span><small class="single-option-price">'+kd(sizePrice(i))+'</small></button>').join('')+'</div></section>'+
  '<section class="group pizza-choice-group single-group" data-single-crust-group><h3>Crust<span>Required</span></h3><p>Select 1</p><div class="pizza-options" role="radiogroup" aria-label="Crust">'+singleCrusts.map((name,i)=>'<button class="single-option single-crust" data-single-crust="'+i+'" role="radio" aria-checked="false"><span class="pizza-radio"></span>'+(i===0?'<small class="single-popular">Popular</small>':'')+'<span class="single-option-name">'+name+'</span></button>').join('')+'</div></section>'+
