@@ -968,3 +968,14 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
  html[data-mobile-context="embedded"] .checkout-page .promo-strip { min-height:calc(100 * var(--u) + var(--bottom)); padding-bottom:calc(18 * var(--u) + var(--bottom)); }
  html[data-mobile-context="embedded"] .checkout-page .promo-strip.is-dismissed { min-height:0;padding-bottom:0; }
 }
+
+/* Store cards and list rows use the same 48-unit add-control geometry. */
+.store .products article { --add-photo-size:calc(205 * var(--u)); }
+.store .picks article { --add-photo-size:calc(331 * var(--u)); }
+.store .products .dish::after,.store .menu-row .dish::after { width:calc(48 * var(--u)); height:calc(48 * var(--u)); border-radius:calc(16 * var(--u)); background-image:url("assets/plus.svg"); background-size:contain; }
+.store .products .dish::after { right:calc(16 * var(--u)); bottom:calc(16 * var(--u)); }
+.store .menu-row .dish::after { right:calc(8 * var(--u)); bottom:calc(8 * var(--u)); }
+.store .products .inline-counter[data-open=false] { top:calc(var(--add-photo-size) - 64 * var(--u)); right:calc(16 * var(--u)); }
+.store .products .inline-counter[data-open=true] { top:calc(var(--add-photo-size) - 72 * var(--u)); right:calc(16 * var(--u)); }
+.store .row-wrap .inline-counter[data-open=false] { top:calc(174 * var(--u)); right:calc(40 * var(--u)); }
+.store .row-wrap .inline-counter[data-open=true] { top:calc(166 * var(--u)); right:calc(40 * var(--u)); }
