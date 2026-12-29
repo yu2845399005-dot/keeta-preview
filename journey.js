@@ -558,7 +558,7 @@ function updateStorePromotion(){
   unlockTimer=setTimeout(()=>{unlockedShop=null;unlockedTier=0;updateStorePromotion();},1850);
  }else if(unlockedShop===shop&&tier!==unlockedTier){unlockedShop=null;unlockedTier=0;clearTimeout(unlockTimer);}
  const s=storePromotion();
- for(const b of $('.saving')){
+ for(const b of $$('.saving')){
   const was=b.dataset.unlocked==='true';
   b.dataset.unlocked=String(s.unlocked);b.style.setProperty('--progress',s.progress+'%');
   const icon=b.querySelector('.saving-icon');
