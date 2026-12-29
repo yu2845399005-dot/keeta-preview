@@ -204,7 +204,7 @@ let messageTimer;
 let draftOrder = null;
 const total = () => state.cart.reduce((sum, item) => sum + item.quantity * item.unit, 0);
 const count = () => state.cart.reduce((sum, item) => sum + item.quantity, 0);
-const saving = () => total() >= 3000 ? 2000 : total() >= 2000 ? 1000 : 0;
+const saving = (subtotal=total()) => subtotal >= 3000 ? 2000 : subtotal >= 2000 ? 1000 : 0;
 // Current demo uses KD and small basket amounts. The offer artwork's sample 2.99/2.90/12/10
 // is expressed in the demo's smaller price scale (0.299/0.290/1.200/1.000 KD).
 const clubOffer={fee:299,oldFee:3500,maxExtra:1200},packOffer={fee:290,maxVoucher:1000};
@@ -262,8 +262,8 @@ if (navigator.getBattery) {
 }
 const modes = () => ['Delivery', 'Pickup'].map(mode => `<button data-mode="${mode}" aria-pressed="${mode === state.mode}">${mode}</button>`).join('');
 function picture(id) {
-  if(['pizzaDeal','pizzaDouble'].includes(id))return '<img class="photo" src="'+pizzaArt.hero+'" alt="">';
-  if(id==='pizzaSingle')return '<img class="photo" src="'+pizzaArt.items[0]+'" alt="">';
+  if(id==='pizzaDeal')return '<img class="photo" src="'+pizzaArt.hero+'" alt="">';
+  if(id==='pizzaDouble'||id==='pizzaSingle')return '<img class="photo" src="assets/pizza/'+(id==='pizzaDouble'?'double':'single')+'.webp" alt="">';
   if(/^pizza[0-5]$/.test(id))return '<img class="photo" src="'+pizzaArt.items[Number(id.slice(-1))]+'" alt="">';
   const image = catalog[id][3];
   if (['double', 'chicken', 'bacon'].includes(image)) return `<span class="photo ${image}"></span>`;
