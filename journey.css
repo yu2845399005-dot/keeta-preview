@@ -253,6 +253,7 @@ button:focus-visible { outline: 2px solid #9b7300; outline-offset: 2px; }
   min-height: calc(88 * var(--u));
   font-size: var(--title);
 }
+.flow-title > strong { font-size: var(--title); font-weight: 700; line-height: 1.25; }
 .flow-title > button {
   display: grid;
   place-items: center;
@@ -478,10 +479,10 @@ button:focus-visible { outline: 2px solid #9b7300; outline-offset: 2px; }
 .voucher-info { font-size: var(--small); }
 .cart .flow-scroll h2 { font-size: var(--title); }
 .checkout-page .flow-scroll { background: #f5f6fa; }
-.checkout-page .flow-title { font-size: var(--round); font-weight: 700; }
+
 .checkout-page .options button { font-weight: 400; }
 .checkout-page .options button[aria-pressed=true] { font-weight: 600; }
-.checkout-page .flow-title strong { font-weight: 700; }
+
 .checkout-page .options { width: calc(320 * var(--u)); }
 .checkout-page .flow-scroll {
   padding-bottom: calc(154 * var(--u));
@@ -717,4 +718,47 @@ button:focus-visible { outline: 2px solid #9b7300; outline-offset: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Motion refinement: persistent checkout states */
+.checkout-page .summary { display: flex; flex-direction: column; gap: 0; }
+.checkout-page .summary .summary-item { margin-top: var(--gutter); }
+.checkout-page .summary .summary-reveal {
+  display: grid; grid-template-rows: 0fr; padding: 0; gap: 0;
+  align-items: stretch; opacity: 0; translate: 0 3px;
+  transition: grid-template-rows .28s cubic-bezier(.22,.8,.25,1), opacity .2s ease, translate .28s cubic-bezier(.22,.8,.25,1);
+}
+.checkout-page .summary .summary-reveal.is-active { grid-template-rows: 1fr; opacity: 1; translate: none; }
+.summary-reveal-clip { min-height: 0; overflow: hidden; }
+.summary-reveal-clip p { display:flex; align-items:center; justify-content:space-between; gap:var(--small); margin-top:var(--gutter); }
+.summary-total, .summary-items-value, .summary-reveal em, .pay-value { font-variant-numeric: tabular-nums; }
+.voucher-info .voucher-info-label { margin-left: 0; white-space: normal; flex: 1; min-width: 0; }
+.checkout-page .flow-total .total { display: inline-flex; align-items: center; white-space: nowrap; }
+.checkout-page .pay-value { min-width: 4.7ch; text-align: left; }
+.checkout-page .pay-voucher-indicator {
+  display:inline-flex; overflow:hidden; flex: none; width:0; opacity:0;
+  transition:width .28s cubic-bezier(.22,.8,.25,1), opacity .2s ease;
+}
+.checkout-page .pay-voucher-indicator.is-active { width:calc(36 * var(--u)); opacity:1; }
+.checkout-page .pay-voucher-indicator img { flex:none; }
+.checkout-page .promo-strip, .checkout-page .promo-strip.applied { gap:calc(12 * var(--u)); }
+.checkout-page .promo-strip { transition: background-color .24s, color .24s; }
+.checkout-page .promo-strip .voucher-mark-wrap {
+  display:grid; place-items:center; position:relative; width:calc(48 * var(--u)); height:calc(48 * var(--u)); flex:none; margin-left:0;
+}
+.checkout-page .promo-strip .voucher-mark { grid-area:1 / 1; padding:0; transition:opacity .2s ease, scale .28s cubic-bezier(.22,.8,.25,1); }
+.checkout-page .promo-strip .applied-mark { opacity:0; scale:.86; padding:calc(8 * var(--u)); }
+.checkout-page .promo-strip.applied .applied-mark { opacity:1; scale:1; }
+.checkout-page .promo-strip.applied .offer-mark { opacity:0; scale:.92; }
+.checkout-page .promo-strip strong { flex:1; min-width:0; }
+.checkout-page .promo-strip button, .checkout-page .promo-strip.applied button {
+  flex:none; width:calc(138 * var(--u)); min-width:calc(138 * var(--u)); padding-inline:calc(8 * var(--u));
+  font-size:var(--small); font-weight:600; transition: color .2s, background-color .2s, filter .16s, transform .16s;
+}
+.checkout-page .promo-strip .voucher-action-label { display:block; margin-left:0; }
+.journey:not(.extras) { transition: transform .3s cubic-bezier(.22,.8,.25,1), opacity .23s ease, display .3s allow-discrete, overlay .3s allow-discrete; }
+.journey:not(.extras):not([open]) { transform: translateX(5%); }
+@starting-style { .journey:not(.extras)[open] { transform:translateX(5%); opacity:.84; } }
+@media (prefers-reduced-motion: reduce) {
+  .checkout-page .summary .summary-reveal { translate:none; }
 }
