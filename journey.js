@@ -866,7 +866,7 @@ function reviewPage() {
     recipient: state.mode === 'Delivery' ? recipient() : '', note: state.note};
   return status() + `<div class="flow-scroll review">
     <div class="saved">
-      <img src="assets/confirmation-bag.png" alt="" width="712" height="544">
+      ${$('#payment-artwork').innerHTML}
       <h2>${draftOrder.saved ? 'Saved <em>' + kd(draftOrder.saved) + '</em>' : kd(draftOrder.total)}</h2>
       <p>${draftOrder.saved ? 'Best voucher applied' : 'Order total'}</p>
     </div>
