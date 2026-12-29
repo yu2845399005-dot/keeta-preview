@@ -1193,7 +1193,7 @@ function showPage(route, editingItem = null, direction = 1) {
     showDoublePizza(editingItem,'pizzaDeal');return;
   }
   if(typeof hidePizza==='function')hidePizza();
-  if(route!=='coffee-spec') hideCoffee();
+  if (route !== 'coffee-spec' && typeof hideCoffee === 'function') hideCoffee();
   const showStore = [...storeRoutes,'coffee-spec','meal','search','categories','extras'].includes(route) ||
     (['cart','checkout','review'].includes(route) && history.state?.fromStore);
   if(showStore)configureStore(state.cartShop);
