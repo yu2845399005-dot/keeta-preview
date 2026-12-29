@@ -36,6 +36,8 @@ function updatePizzaGrid(){
 }
 function showPizza(route,editing=null){
   const wasOpen=pizzaFlow.open;
+  closeDoubleCrust(true);
+  pizzaFlow.classList.remove('pizza-double');
   pizzaFlow.classList.add('pizza-grid');
   if(pizzaNeedsReset||editing){pizzaSelection=new Set(editing?.choices||[]);pizzaQuantity=editing?.quantity||1;pizzaEditing=editing;pizzaNeedsReset=false;}
   pizzaFlow.innerHTML=pizzaGridMarkup();updatePizzaGrid();
@@ -46,6 +48,7 @@ function showPizza(route,editing=null){
   fadeNavigation(nav,0);scroller.addEventListener('scroll',()=>fadeNavigation(nav,scroller.scrollTop),{passive:true});
 }
 function hidePizza(){
+  closeDoubleCrust(true);
   if(pizzaFlow.open){pizzaFlow.classList.remove('visible');pizzaFlow.close();pizzaNeedsReset=true;pizzaEditing=null;}
 }
 pizzaFlow.addEventListener('cancel',e=>{e.preventDefault();closePage();});
@@ -70,3 +73,148 @@ pizzaFlow.addEventListener('click',e=>{
     pizzaNeedsReset=false;pizzaSelection=new Set([Number(d.pizzaPreset)]);pizzaQuantity=1;pizzaEditing=null;openPage('pizza-grid');
   }
 });
+
+/* Double Deal: the two pizza groups have independent required crust subpages. */
+const doubleCrusts=[['Pan®',0],['Crunchy Thin Crust',0],['Handcrafted Sourdough',0],['Stuffed Crust',250],['Golden Crust™',350]];
+const doubleDrinks=['cola','sprite','orange'];
+const doubleSides=['fries','curly','pie'];
+const doubleBasePrice=2000;
+let doubleConfig=null,doubleEditing=null,doublePending=null,doubleCrustDraft=-1,doubleAutoNext=-1,doubleCrustClose=0;
+const doubleCrustFlow=document.createElement('dialog');
+doubleCrustFlow.className='meal pizza-crust';
+doubleCrustFlow.setAttribute('aria-label','Choose pizza crust');
+document.body.append(doubleCrustFlow);
+function doubleNewConfig(item) {
+  const c=item?.choices||[];
+  return {pizzas:[Array.isArray(c[0])?c[0].slice():null,Array.isArray(c[1])?c[1].slice():null],
+    drinks:Array.isArray(c[2])?c[2].slice():doubleDrinks.map(()=>0),sides:Array.isArray(c[3])?c[3].slice():[],
+    note:typeof c[4]==='string'?c[4]:'',quantity:item?.quantity||1};
+}
+function doubleDrinkCount(){return doubleConfig.drinks.reduce((n,q)=>n+q,0);}
+function doubleUnit(){return doubleBasePrice+doubleConfig.pizzas.reduce((n,p)=>n+(p?doubleCrusts[p[1]][1]:0),0)+doubleConfig.sides.reduce((n,i)=>n+catalog[doubleSides[i]][1],0);}
+function doubleRequired(){return [!doubleConfig.pizzas[0],!doubleConfig.pizzas[1],doubleDrinkCount()!==2];}
+function doublePizzaGroup(group) {
+  return '<section class="group pizza-choice-group double-group" data-double-group="'+group+'"><h3>Choose '+(group===0?'1st':'2nd')+' pizza<span>Required</span></h3><p>Select 1</p><div class="pizza-options" role="radiogroup" aria-label="Choose '+(group===0?'first':'second')+' pizza">'+pizzaNames.map((name,i)=>
+    '<button class="pizza-tile double-pizza-tile" data-double-pizza="'+group+':'+i+'" role="radio" aria-checked="false" aria-label="'+name+'"><span class="pizza-tile-image"><img src="'+pizzaArt.items[i]+'" alt=""><span class="pizza-radio"></span>'+(i<3?'<small class="pizza-popular">Popular</small>':'')+'</span><span class="pizza-tile-name">'+name+'<small class="double-crust-value"></small></span></button>').join('')+'</div></section>';
+}
+function doubleDrinkGroup(){
+  return '<section class="group pizza-choice-group double-group" data-double-group="2"><h3>Selected Drink x 2<span>Required</span></h3><p>Select 2</p><div class="pizza-options">'+doubleDrinks.map((id,i)=>
+    '<article class="double-drink"><div class="pizza-tile-image">'+picture(id)+'<div class="double-drink-counter" data-double-drink-count="'+i+'" data-open="false"><button data-double-drink="'+i+':-1" aria-label="Remove '+catalog[id][0]+'" disabled><img src="assets/minus.svg" alt=""></button><span>0</span><button data-double-drink="'+i+':1" aria-label="Add '+catalog[id][0]+'"><img src="assets/increase.svg" alt=""></button></div>'+(i<2?'<small class="pizza-popular">Popular</small>':'')+'</div><span class="pizza-tile-name">'+catalog[id][0]+'</span></article>').join('')+'</div></section>';
+}
+function doubleMarkup(){
+ return '<div class="meal-nav"><div class="status"></div><button class="close-meal" data-back aria-label="Close"><img src="assets/close.svg" alt=""></button></div>'+
+  '<div class="meal-scroll"><div class="meal-hero pizza-grid-hero"><img class="meal-image" src="'+pizzaArt.hero+'" alt="Two signature pizzas"></div>'+
+  '<section class="intro pizza-intro"><h2>Double Deal</h2><p>Not applicable to Half &amp; Half Pizza</p></section>'+
+  doublePizzaGroup(0)+doublePizzaGroup(1)+doubleDrinkGroup()+
+  '<section class="group double-sides"><h3>Frequently ordered together</h3><div class="rail double-side-rail">'+doubleSides.map((id,i)=>'<button class="double-side" data-double-side="'+i+'" role="checkbox" aria-checked="false"><span class="double-side-image">'+picture(id)+'<i class="double-side-check"></i></span><strong><small>KD</small> '+money(catalog[id][1])+'</strong><span>'+catalog[id][0]+'</span></button>').join('')+'</div></section>'+
+  '<section class="group double-request"><h3>Special request</h3><textarea aria-label="Special request" data-double-note maxlength="200" placeholder="We will notify the restaurant of your request.">'+escapeText(doubleConfig.note)+'</textarea><small class="double-note-count"></small></section></div>'+
+  '<div class="meal-bar"><div class="stepper"><button aria-label="Decrease" data-double-qty="-1"><img src="assets/minus.svg" alt=""></button><output>1</output><button aria-label="Increase" data-double-qty="1"><img src="assets/increase.svg" alt=""></button></div><div class="meal-price"><div><div class="total"><small>KD</small><span>2.000</span></div><s>KD 2.500</s></div><button class="next" data-double-next>Next</button></div></div>';
+}
+function updateDoubleDeal(){
+ if(!doubleConfig||!pizzaFlow.classList.contains('pizza-double'))return;
+ let required=doubleRequired();
+ pizzaFlow.querySelectorAll('[data-double-group]').forEach((group,i)=>{
+  const done=!required[i];group.classList.toggle('ready',done);
+  setMotionContent(group.querySelector('h3 span'),done?'Ready':'Required');
+  setMotionContent(group.querySelector('p'),done?'Done':i===2?'Select 2'+(doubleDrinkCount()?' · '+doubleDrinkCount()+'/2':''):'Select 1');
+ });
+ pizzaFlow.querySelectorAll('[data-double-pizza]').forEach(b=>{
+  const [g,i]=b.dataset.doublePizza.split(':').map(Number),sel=doubleConfig.pizzas[g],on=!!sel&&sel[0]===i;
+  b.setAttribute('aria-checked',String(on));
+  b.querySelector('.double-crust-value').textContent=on?doubleCrusts[sel[1]][0]:'';
+ });
+ pizzaFlow.querySelectorAll('[data-double-drink-count]').forEach(c=>{
+  const i=Number(c.dataset.doubleDrinkCount),v=doubleConfig.drinks[i];
+  c.dataset.open=String(v>0);let [minus,plus]=c.querySelectorAll('button');
+  minus.disabled=v===0;minus.tabIndex=v?0:-1;minus.setAttribute('aria-hidden',String(!v));
+  plus.disabled=doubleDrinkCount()>=2;
+  setMotionContent(c.querySelector('span'),v);
+ });
+ pizzaFlow.querySelectorAll('[data-double-side]').forEach(b=>b.setAttribute('aria-checked',String(doubleConfig.sides.includes(Number(b.dataset.doubleSide)))));
+ setMotionContent(pizzaFlow.querySelector('[data-double-next]'),required.some(Boolean)?'Next':'Add to cart');
+ const q=doubleConfig.quantity,unit=doubleUnit();
+ pizzaFlow.querySelector('[data-double-qty="-1"]').disabled=q<=1;
+ pizzaFlow.querySelector('[data-double-qty="1"]').disabled=q>=99;
+ pizzaFlow.querySelector('output').value=q;
+ setMotionContent(pizzaFlow.querySelector('.meal-price .total span'),money(unit*q));
+ setMotionContent(pizzaFlow.querySelector('.meal-price s'),kd((unit+500)*q));
+ pizzaFlow.querySelector('.double-note-count').textContent=doubleConfig.note.length+'/200';
+}
+function doubleJump(group){let el=pizzaFlow.querySelector('[data-double-group="'+group+'"]');if(el)el.scrollIntoView({behavior:reducedMotion.matches?'instant':'smooth',block:'start'});}
+function showDoublePizza(editing=null){
+ const already=pizzaFlow.open&&pizzaFlow.classList.contains('pizza-double');
+ closeDoubleCrust(false);
+ if(already&&!editing){
+  updateDoubleDeal();
+  if(doubleAutoNext>=0){const g=doubleAutoNext;doubleAutoNext=-1;setTimeout(()=>{if(page==='pizza-double')doubleJump(g);},reducedMotion.matches?0:250);}
+  return;
+ }
+ doubleConfig=doubleNewConfig(editing);doubleEditing=editing;doublePending=null;doubleAutoNext=-1;
+ pizzaFlow.classList.add('pizza-grid','pizza-double');pizzaFlow.innerHTML=doubleMarkup();updateDoubleDeal();setupStatus();
+ if(!pizzaFlow.open){pizzaFlow.showModal();pizzaFlow.getBoundingClientRect();}
+ pizzaFlow.classList.add('visible');
+ const scroll=pizzaFlow.querySelector('.meal-scroll'),nav=pizzaFlow.querySelector('.meal-nav');
+ fadeNavigation(nav,0);scroll.addEventListener('scroll',()=>fadeNavigation(nav,scroll.scrollTop),{passive:true});
+}
+function showDoubleCrust(){
+ if(!doublePending){openPage('pizza-double',true);return;}
+ clearTimeout(doubleCrustClose);
+ const name=pizzaNames[doublePending.pizza];
+ doubleCrustFlow.innerHTML='<div class="crust-status"><div class="status"></div></div><header class="crust-header"><button data-crust-close aria-label="Close crust selection"><img src="assets/close.svg" alt=""></button><strong>'+name+'</strong></header><div class="crust-scroll"><section class="crust-group"><h3>Crust<span>Required</span></h3><p>Select 1</p><div class="crust-options" role="radiogroup" aria-label="Crust">'+doubleCrusts.map(([label,extra],i)=>'<button class="crust-tile" data-crust-index="'+i+'" role="radio" aria-checked="false"><span class="pizza-radio"></span><span>'+label+'</span>'+(extra?'<small>+KD '+money(extra)+'</small>':'')+'</button>').join('')+'</div></section></div><footer class="crust-actions"><button data-crust-save>Save</button></footer>';
+ updateDoubleCrust();setupStatus();
+ if(!doubleCrustFlow.open){doubleCrustFlow.showModal();doubleCrustFlow.getBoundingClientRect();}
+ doubleCrustFlow.classList.add('visible');
+}
+function updateDoubleCrust(){
+ doubleCrustFlow.querySelectorAll('[data-crust-index]').forEach(b=>b.setAttribute('aria-checked',String(Number(b.dataset.crustIndex)===doubleCrustDraft)));
+ const ready=doubleCrustDraft>=0;
+ const group=doubleCrustFlow.querySelector('.crust-group');
+ if(group){group.classList.toggle('ready',ready);setMotionContent(group.querySelector('h3 span'),ready?'Ready':'Required');setMotionContent(group.querySelector('p'),ready?'Done':'Select 1');}
+}
+function closeDoubleCrust(immediate=false){
+ clearTimeout(doubleCrustClose);
+ if(!doubleCrustFlow.open)return;
+ doubleCrustFlow.classList.remove('visible');
+ if(immediate||reducedMotion.matches)doubleCrustFlow.close();
+ else doubleCrustClose=setTimeout(()=>{if(!doubleCrustFlow.classList.contains('visible')&&doubleCrustFlow.open)doubleCrustFlow.close();},250);
+ doublePending=null;doubleCrustDraft=-1;
+}
+function saveDoubleDeal(){
+ let [a,b]=doubleConfig.pizzas;
+ const choices=[a.slice(),b.slice(),doubleConfig.drinks.slice(),doubleConfig.sides.slice().sort((a,b)=>a-b),doubleConfig.note];
+ const drinks=doubleConfig.drinks.flatMap((n,i)=>n?[catalog[doubleDrinks[i]][0]+(n>1?' ×'+n:'')]:[]);
+ const desc=[...doubleConfig.pizzas.map(([i,j])=>pizzaNames[i]+' · '+doubleCrusts[j][0]),...drinks,...doubleConfig.sides.map(i=>catalog[doubleSides[i]][0])].join(', ');
+ addProduct({id:'pizzaDouble',choices,description:desc,unit:doubleUnit(),quantity:doubleConfig.quantity},doubleEditing);
+ doubleEditing=null;closePage();toast('Added to cart');
+}
+pizzaFlow.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||!pizzaFlow.classList.contains('pizza-double'))return;const d=b.dataset;
+ if('doublePizza' in d){
+  const [group,pizza]=d.doublePizza.split(':').map(Number),previous=doubleConfig.pizzas[group];
+  doublePending={group,pizza,wasEmpty:!previous};
+  doubleCrustDraft=previous&&previous[0]===pizza?previous[1]:-1;
+  openPage('pizza-crust'); 
+ }else if('doubleDrink' in d){
+  const [i,delta]=d.doubleDrink.split(':').map(Number);if(delta>0&&doubleDrinkCount()>=2||delta<0&&doubleConfig.drinks[i]===0)return;
+  doubleConfig.drinks[i]+=delta;updateDoubleDeal();
+ }else if('doubleSide' in d){
+  const i=Number(d.doubleSide),at=doubleConfig.sides.indexOf(i);
+  if(at>=0)doubleConfig.sides.splice(at,1);else doubleConfig.sides.push(i);
+  updateDoubleDeal();
+ }else if('doubleQty' in d){doubleConfig.quantity=Math.min(99,Math.max(1,doubleConfig.quantity+Number(d.doubleQty)));updateDoubleDeal();}
+ else if('doubleNext' in d){const i=doubleRequired().indexOf(true);if(i>=0)doubleJump(i);else saveDoubleDeal();}
+});
+pizzaFlow.addEventListener('input',e=>{if(e.target.matches('[data-double-note]')&&doubleConfig){doubleConfig.note=e.target.value;pizzaFlow.querySelector('.double-note-count').textContent=doubleConfig.note.length+'/200';}});
+doubleCrustFlow.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if('crustIndex' in d){doubleCrustDraft=Number(d.crustIndex);updateDoubleCrust();}
+ else if('crustClose' in d){closePage();}
+ else if('crustSave' in d){
+  if(doubleCrustDraft<0){toast('Choose a crust first');return;}
+  const {group,pizza,wasEmpty}=doublePending;
+  doubleConfig.pizzas[group]=[pizza,doubleCrustDraft];
+  if(wasEmpty){const g=doubleRequired().indexOf(true);if(g>=0&&g>group)doubleAutoNext=g;}
+  closePage();
+ }
+});
+doubleCrustFlow.addEventListener('cancel',e=>{e.preventDefault();closePage();});
