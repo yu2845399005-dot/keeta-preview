@@ -171,7 +171,7 @@ function showDoublePizza(editing=null,type=editing?.id||'pizzaDouble'){
   return;
  }
  doubleConfig=doubleNewConfig(editing);doubleEditing=editing;doublePending=null;doubleAutoNext=-1;
- pizzaFlow.classList.add('pizza-grid','pizza-double');pizzaFlow.innerHTML=doubleMarkup();updateDoubleDeal();setupStatus();
+ pizzaFlow.classList.remove('pizza-single');pizzaFlow.classList.add('pizza-grid','pizza-double');pizzaFlow.innerHTML=doubleMarkup();updateDoubleDeal();setupStatus();
  if(!pizzaFlow.open){pizzaFlow.showModal();pizzaFlow.getBoundingClientRect();}
  pizzaFlow.classList.add('visible');
  const scroll=pizzaFlow.querySelector('.meal-scroll'),nav=pizzaFlow.querySelector('.meal-nav');
@@ -239,3 +239,65 @@ doubleCrustFlow.addEventListener('click',e=>{
  }
 });
 doubleCrustFlow.addEventListener('cancel',e=>{e.preventDefault();closePage();});
+
+/* Single pizza, from the 750×2484 Spicy Chicken Ranch specification.
+   Verified Size 10/12/14, Pan and Thin N Crispy; remaining toppings are demo product data. */
+const singleSizes=[['Small','10”',3300],['Medium','12”',5000],['Large','14”',7000]];
+const singleCrusts=['Pan','Thin N Crispy'];
+const singleToppings=[['Sliced Mushrooms',200],['Grilled Chicken',350],['Fresh Cut Tomatoes',150],['Green Jalapeño Peppers',150],['Mozzarella Cheese',300],['Peri Peri Drizzle',200]];
+let singleConfig=null,singleEditing=null;
+const singleToppingCount=()=>singleConfig.toppings.reduce((a,b)=>a+b,0);
+const singleUnit=()=>singleSizes[singleConfig.size][2]+singleConfig.toppings.reduce((sum,q,i)=>sum+q*singleToppings[i][1],0);
+function singleMarkup(){
+ return '<div class="meal-nav"><div class="status"></div><button class="close-meal" data-back aria-label="Close"><img src="assets/close.svg" alt=""></button><span class="double-nav-title">'+catalog.pizzaSingle[0]+'</span></div>'+
+ '<div class="meal-scroll"><div class="meal-hero single-hero"><img class="meal-image" src="'+pizzaArt.items[0]+'" alt="Spicy Chicken Ranch pizza"></div>'+
+ '<section class="intro pizza-intro single-intro"><h2>Spicy Chicken Ranch</h2><p>Enjoy the best of both worlds with our Half &amp; Half Pizza, two flavors on one pizza, made just the way you like it.</p></section>'+
+ '<section class="group pizza-choice-group single-group"><h3>Size</h3><div class="pizza-options" role="radiogroup" aria-label="Size">'+singleSizes.map(([name,dimension,price],i)=>'<button class="single-option single-size" data-single-size="'+i+'" role="radio" aria-checked="false"><span class="pizza-radio"></span><span class="single-size-art"><span class="single-size-disc size-'+i+'"><img src="'+pizzaArt.items[0]+'" alt=""><b>'+dimension+'</b></span></span><span class="single-option-name">'+name+'</span><small class="single-option-price">'+kd(price)+'</small></button>').join('')+'</div></section>'+
+ '<section class="group pizza-choice-group single-group" data-single-crust-group><h3>Crust<span>Required</span></h3><p>Select 1</p><div class="pizza-options" role="radiogroup" aria-label="Crust">'+singleCrusts.map((name,i)=>'<button class="single-option single-crust" data-single-crust="'+i+'" role="radio" aria-checked="false"><span class="pizza-radio"></span>'+(i===0?'<small class="single-popular">Popular</small>':'')+'<span class="single-option-name">'+name+'</span></button>').join('')+'</div></section>'+
+ '<section class="group pizza-choice-group single-group" data-single-toppings><h3>Toppings and Pizza Drizzle<span>Optional</span></h3><p>Select up to 10</p><div class="pizza-options">'+singleToppings.map(([name,price],i)=>'<article class="single-option single-topping"><div class="double-drink-counter single-counter" data-single-topping-count="'+i+'" data-open="false"><button data-single-topping="'+i+':-1" aria-label="Remove '+name+'" disabled><img src="assets/minus.svg" alt=""></button><span>0</span><button data-single-topping="'+i+':1" aria-label="Add '+name+'"><img src="assets/increase.svg" alt=""></button></div><span class="single-option-name">'+name+'</span><small class="single-option-price">+'+kd(price)+'</small></article>').join('')+'</div></section>'+
+ '<section class="group double-request"><h3>Special request</h3><textarea aria-label="Special request" data-single-note maxlength="200" placeholder="We will notify the restaurant of your request.">'+escapeText(singleConfig.note)+'</textarea><small class="double-note-count"></small></section></div>'+
+ '<div class="meal-bar"><div class="stepper"><button aria-label="Decrease" data-single-qty="-1"><img src="assets/minus.svg" alt=""></button><output>1</output><button aria-label="Increase" data-single-qty="1"><img src="assets/increase.svg" alt=""></button></div><div class="meal-price"><div><div class="total"><small>KD</small><span></span></div></div><button class="next" data-single-next>Next</button></div></div>';
+}
+function updateSinglePizza(){
+ if(!singleConfig||!pizzaFlow.classList.contains('pizza-single'))return;
+ pizzaFlow.querySelectorAll('[data-single-size]').forEach(b=>b.setAttribute('aria-checked',String(Number(b.dataset.singleSize)===singleConfig.size)));
+ pizzaFlow.querySelectorAll('[data-single-crust]').forEach(b=>b.setAttribute('aria-checked',String(Number(b.dataset.singleCrust)===singleConfig.crust)));
+ const crustGroup=pizzaFlow.querySelector('[data-single-crust-group]'),ready=singleConfig.crust>=0;
+ crustGroup.classList.toggle('ready',ready);setMotionContent(crustGroup.querySelector('h3 span'),ready?'Ready':'Required');setMotionContent(crustGroup.querySelector('p'),ready?'Done':'Select 1');
+ const count=singleToppingCount();
+ pizzaFlow.querySelectorAll('[data-single-topping-count]').forEach(c=>{
+  const v=singleConfig.toppings[Number(c.dataset.singleToppingCount)];c.dataset.open=String(v>0);
+  const [minus,plus]=c.querySelectorAll('button');minus.disabled=!v;minus.tabIndex=v?0:-1;minus.setAttribute('aria-hidden',String(!v));plus.disabled=count>=10;setMotionContent(c.querySelector('span'),v);
+ });
+ setMotionContent(pizzaFlow.querySelector('[data-single-toppings] p'),'Select up to 10'+(count?' · '+count+'/10':''));
+ const q=singleConfig.quantity;pizzaFlow.querySelector('output').value=q;
+ pizzaFlow.querySelector('[data-single-qty="-1"]').disabled=q<=1;pizzaFlow.querySelector('[data-single-qty="1"]').disabled=q>=99;
+ setMotionContent(pizzaFlow.querySelector('.meal-price .total span'),money(singleUnit()*q));setMotionContent(pizzaFlow.querySelector('[data-single-next]'),ready?'Add to cart':'Next');
+ pizzaFlow.querySelector('.double-note-count').textContent=singleConfig.note.length+'/200';
+}
+function showSinglePizza(editing=null){
+ closeDoubleCrust(true);
+ pizzaFlow.classList.remove('pizza-double');pizzaFlow.classList.add('pizza-grid','pizza-single');
+ const c=editing?.choices||[];singleEditing=editing;
+ singleConfig={size:Number.isInteger(c[0])&&singleSizes[c[0]]?c[0]:0,crust:Number.isInteger(c[1])&&singleCrusts[c[1]]?c[1]:-1,toppings:singleToppings.map((_,i)=>Math.max(0,Number(c[2]?.[i])||0)),note:typeof c[3]==='string'?c[3]:'',quantity:editing?.quantity||1};
+ pizzaFlow.innerHTML=singleMarkup();updateSinglePizza();setupStatus();
+ if(!pizzaFlow.open){pizzaFlow.showModal();pizzaFlow.getBoundingClientRect();}
+ pizzaFlow.classList.add('visible');
+ const scroll=pizzaFlow.querySelector('.meal-scroll'),nav=pizzaFlow.querySelector('.meal-nav');fadeNavigation(nav,0);scroll.addEventListener('scroll',()=>fadeNavigation(nav,scroll.scrollTop),{passive:true});
+}
+pizzaFlow.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||!pizzaFlow.classList.contains('pizza-single'))return;const d=b.dataset;
+ if('singleSize' in d){singleConfig.size=Number(d.singleSize);}
+ else if('singleCrust' in d){singleConfig.crust=Number(d.singleCrust);}
+ else if('singleTopping' in d){
+  const [i,delta]=d.singleTopping.split(':').map(Number);if(delta>0&&singleToppingCount()>=10||delta<0&&!singleConfig.toppings[i])return;singleConfig.toppings[i]+=delta;
+ }else if('singleQty' in d){singleConfig.quantity=Math.min(99,Math.max(1,singleConfig.quantity+Number(d.singleQty)));}
+ else if('singleNext' in d){
+  if(singleConfig.crust<0){pizzaFlow.querySelector('[data-single-crust-group]').scrollIntoView({behavior:reducedMotion.matches?'instant':'smooth',block:'start'});return;}
+  const choices=[singleConfig.size,singleConfig.crust,singleConfig.toppings.slice(),singleConfig.note];
+  const desc=[singleSizes[singleConfig.size][0]+' '+singleSizes[singleConfig.size][1],singleCrusts[singleConfig.crust],...singleToppings.flatMap(([name],i)=>singleConfig.toppings[i]?[name+(singleConfig.toppings[i]>1?' ×'+singleConfig.toppings[i]:'')]:[])].join(', ');
+  addProduct({id:'pizzaSingle',choices,description:desc,unit:singleUnit(),quantity:singleConfig.quantity},singleEditing);singleEditing=null;closePage();toast('Added to cart');return;
+ }else return;
+ updateSinglePizza();
+});
+pizzaFlow.addEventListener('input',e=>{if(e.target.matches('[data-single-note]')&&singleConfig){singleConfig.note=e.target.value;pizzaFlow.querySelector('.double-note-count').textContent=singleConfig.note.length+'/200';}});
