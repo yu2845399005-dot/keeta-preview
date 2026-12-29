@@ -13,7 +13,7 @@ main[hidden] { display: none; }
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  background: linear-gradient(#ffe41e 0 calc(382 * var(--u) + var(--top)), white 0);
+  background: linear-gradient(#ffe420 0 calc(382 * var(--u) + var(--top)), white 0);
 }
 .home-feed header {
   position: sticky;
@@ -177,7 +177,7 @@ main[hidden] { display: none; }
   gap: calc(12 * var(--u));
   font-weight: 400;
 }
-.home-filters button[aria-pressed=true] { background: #ffe41e; }
+.home-filters button[aria-pressed=true] { background: #ffe420; }
 .home-choice form { display: grid; gap: 8px; }
 .home-choice form button { background: #f3f4f8; border-radius: 24px; }
 .searching .home-categories, .searching .banners, .searching .brands, .searching .brand-heading { display: none; }
@@ -296,14 +296,14 @@ main[hidden] { display: none; }
   width: calc(166 * var(--u));
   height: calc(82 * var(--u));
   border-radius: 100px;
-  background: #fee31e;
+  background: #ffe420;
   transform: translateX(calc(var(--selected, 0) * 110.24%));
   transition: transform .32s cubic-bezier(.22,.85,.23,1), opacity .18s;
 }
 .bottom-tabs:has([data-page="orders"][aria-current]) { --selected: 1; }
 .bottom-tabs:has([data-page="profile"][aria-current]) { --selected: 2; }
 .bottom-tabs:has([data-page="basket"][aria-current]) div::before { opacity: 0; }
-.bottom-tabs > button[aria-current] { background: #fee31e; }
+.bottom-tabs > button[aria-current] { background: #ffe420; }
 .bottom-tabs div button { position: relative; }
 .bottom-tabs div img { position: absolute; transition: opacity .16s, transform .25s; }
 .bottom-tabs div button[aria-current] img:first-child,
