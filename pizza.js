@@ -7,14 +7,19 @@ document.body.append(pizzaFlow);
 // Keep the larger drinks and sides images at low priority.
 const pizzaPreloads = new Map();
 function preloadPizzaSpecs(){
-  for(const file of ['flavors.webp','close.svg','radio.svg','selected.svg','offer.svg','small.webp','medium.webp','large.webp','popular.svg','plus.svg','drinks.webp','sides.webp']){
+  for(const file of ['double-preview.webp','single-preview.webp','flavors-preview.webp','flavors.webp','close.svg','radio.svg','selected.svg','offer.svg','small.webp','medium.webp','large.webp','popular.svg','plus.svg','drinks.webp','sides.webp']){
     if(pizzaPreloads.has(file))continue;
     const image=new Image();
-    image.fetchPriority=file==='flavors.webp'?'high':file.endsWith('.svg')?'auto':'low';
+    image.fetchPriority=file.endsWith('-preview.webp')?'high':file.endsWith('.svg')||file==='flavors.webp'?'auto':'low';
     image.onerror=()=>pizzaPreloads.delete(file);
     image.src='assets/pizza/'+file;
     pizzaPreloads.set(file,image);
   }
+}
+function revealPizzaHero(){
+  const image=pizzaFlow.querySelector('.meal-image');
+  if(!image.closest('.single-hero,.double-hero'))return;
+  image.decode().then(()=>image.classList.add('loaded')).catch(()=>{});
 }
 function hidePizza(){
   closeDoubleCrust(true);
@@ -64,7 +69,8 @@ function dealArtwork(type,index){
  const y=side?108:rows[Math.floor(index/3)];
  const size=side?205:213;
  const height=side?471:type==='flavors'?1870:1972;
- return '<span class="deal-art" style="background-image:url(assets/pizza/'+type+'.webp);background-size:'+750/size*100+'% '+height/size*100+'%;background-position:'+x/(750-size)*100+'% '+y/(height-size)*100+'%"></span>';
+ const preview=type==='flavors'?',url(assets/pizza/flavors-preview.webp)':'';
+ return '<span class="deal-art" style="background-image:url(assets/pizza/'+type+'.webp)'+preview+';background-size:'+750/size*100+'% '+height/size*100+'%;background-position:'+x/(750-size)*100+'% '+y/(height-size)*100+'%"></span>';
 }
 function doublePizzaGroup(group) {
   return '<section class="group pizza-choice-group double-group" data-double-group="'+group+'"><h3>Choose '+(['1st','2nd','3rd'][group])+' pizza<span>Required</span></h3><p>Select 1</p><div class="pizza-options" role="radiogroup" aria-label="Choose '+(['first','second','third'][group])+' pizza">'+flavorNames().map((name,i)=>
@@ -84,7 +90,7 @@ function doubleSideGroup(){
 }
 function doubleMarkup(){
  return '<div class="meal-nav"><div class="status"></div><button class="close-meal" data-back aria-label="Close"><img src="assets/pizza/close.svg" alt=""></button><span class="double-nav-title">'+catalog[doubleDealId][0]+'</span></div>'+
-  '<div class="meal-scroll"><div class="meal-hero pizza-grid-hero"><img class="meal-image" src="'+(doubleConfig.original?pizzaArt.hero:'assets/pizza/double.webp')+'" alt="Two signature pizzas"></div>'+
+  '<div class="meal-scroll"><div class="meal-hero pizza-grid-hero'+(doubleConfig.original?'':' double-hero')+'"><img class="meal-image" src="'+(doubleConfig.original?pizzaArt.hero:'assets/pizza/double.webp')+'" alt="Two signature pizzas"></div>'+
   '<section class="intro pizza-intro"><h2>'+catalog[doubleDealId][0]+'</h2><p>Not applicable to Half &amp; Half Pizza</p></section>'+
   Array.from({length:dealPizzaCount()},(_,i)=>doublePizzaGroup(i)).join('')+(dealNeedsDrinks()?doubleDrinkGroup():'')+
   doubleSideGroup()+
@@ -144,7 +150,7 @@ function showDoublePizza(editing=null,type=editing?.id||'pizzaDouble'){
   return;
  }
  doubleConfig=doubleNewConfig(editing);doubleEditing=editing;doublePending=null;doubleAutoNext=-1;
- pizzaFlow.classList.remove('pizza-single');pizzaFlow.classList.add('pizza-grid','pizza-double');pizzaFlow.innerHTML=doubleMarkup();updateDoubleDeal();setupStatus();
+ pizzaFlow.classList.remove('pizza-single');pizzaFlow.classList.add('pizza-grid','pizza-double');pizzaFlow.innerHTML=doubleMarkup();revealPizzaHero();updateDoubleDeal();setupStatus();
  if(!pizzaFlow.open){pizzaFlow.showModal();pizzaFlow.getBoundingClientRect();}
  pizzaFlow.classList.add('visible');
  const scroll=pizzaFlow.querySelector('.meal-scroll'),nav=pizzaFlow.querySelector('.meal-nav');
@@ -263,7 +269,7 @@ function showSinglePizza(editing=null){
  const c=editing?.choices||[];singleEditing=editing;
  const original=!!editing&&c[2]?.length===originalToppings.length;
  singleConfig={original,size:Number.isInteger(c[0])&&singleSizes[c[0]]?c[0]:0,crust:Number.isInteger(c[1])&&singleCrusts[c[1]]?c[1]:-1,toppings:(original?originalToppings:ranchToppings).map((_,i)=>Math.max(0,Number(c[2]?.[i])||0)),note:typeof c[3]==='string'?c[3]:'',quantity:editing?.quantity||1};
- pizzaFlow.innerHTML=singleMarkup();updateSinglePizza();setupStatus();
+ pizzaFlow.innerHTML=singleMarkup();revealPizzaHero();updateSinglePizza();setupStatus();
  if(!pizzaFlow.open){pizzaFlow.showModal();pizzaFlow.getBoundingClientRect();}
  pizzaFlow.classList.add('visible');
  const scroll=pizzaFlow.querySelector('.meal-scroll'),nav=pizzaFlow.querySelector('.meal-nav');fadeNavigation(nav,0);scroll.addEventListener('scroll',()=>fadeNavigation(nav,scroll.scrollTop),{passive:true});
