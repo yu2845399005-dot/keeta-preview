@@ -105,7 +105,7 @@
   right: calc(10 * var(--u));
 }
 .picks .inline-counter { top: calc(266 * var(--u)); }
-.products article:has(.inline-counter:not([hidden])) .discount { display: none; }
+.products article:has(.inline-counter[data-open=true]) .discount { opacity:0; pointer-events:none; transition:opacity .2s; }
 .row-wrap:has(.inline-counter:not([hidden])) .dish::after,
 .products article:has(.inline-counter:not([hidden])) .dish::after { display: none; }
 .row-wrap:has(.inline-counter:not([hidden])) .dish::before,
@@ -888,3 +888,54 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
  .checkout-page:has(.promo-strip.is-dismissed) .flow-bar { padding-bottom:calc(18 * var(--u) + var(--bottom)); }
 }
 @media(prefers-reduced-motion:reduce){.checkout-page .promo-strip,.preference-switch,.preference-switch::before{transition:none;}}
+
+/* One persistent add control, rather than replacing the plus with a new element. */
+.inline-counter[data-open] {
+  display:flex; justify-content:flex-end; gap:0; overflow:hidden; white-space:nowrap;
+  width:calc(48 * var(--u)); height:calc(48 * var(--u)); border-radius:calc(16 * var(--u)); box-shadow:none;
+  background:rgba(255,255,255,.9); pointer-events:auto; z-index:2;
+  transition:width .32s cubic-bezier(.22,.8,.25,1),height .26s cubic-bezier(.22,.8,.25,1),border-radius .28s,box-shadow .24s,top .26s,right .26s;
+  animation:none!important;
+}
+.inline-counter[data-open=true] { width:calc(140 * var(--u)); height:calc(56 * var(--u)); border-radius:99px; box-shadow:0 2px 7px #0002; }
+.inline-counter[data-open] button { flex:none; width:calc(56 * var(--u)); height:calc(56 * var(--u)); display:grid; place-items:center; border-radius:50%; }
+.inline-counter[data-open] span { flex:none; width:calc(28 * var(--u)); text-align:center; opacity:0; transform:translateX(calc(8 * var(--u))); transition:opacity .18s,transform .25s; }
+.inline-counter[data-open] button:first-child { opacity:0; pointer-events:none; transform:translateX(calc(8 * var(--u))); transition:opacity .18s,transform .25s; }
+.inline-counter[data-open=true] button:first-child,.inline-counter[data-open=true] span { opacity:1; pointer-events:auto; transform:none; }
+.inline-counter[data-open] button:last-child { width:calc(48 * var(--u)); height:calc(48 * var(--u)); background:transparent; transition:width .25s,height .25s,background-color .22s,border-radius .22s,transform .16s; border-radius:calc(16 * var(--u)); }
+.inline-counter[data-open=true] button:last-child { width:calc(56 * var(--u)); height:calc(56 * var(--u)); background:var(--keeta-yellow,#ffe420); border-radius:50%; }
+.inline-counter[data-open] .icon { width:calc(38 * var(--u)); }
+.inline-counter[data-open=true] .icon { width:calc(43 * var(--u)); }
+.products .inline-counter[data-open=false] { top:calc(144 * var(--u)); right:calc(16 * var(--u)); }
+.products .inline-counter[data-open=true] { top:calc(140 * var(--u)); right:calc(10 * var(--u)); }
+.picks .inline-counter[data-open=false] { top:calc(270 * var(--u)); right:calc(16 * var(--u)); }
+.picks .inline-counter[data-open=true] { top:calc(266 * var(--u)); right:calc(10 * var(--u)); }
+.row-wrap .inline-counter[data-open=false] { top:calc(174 * var(--u)); right:calc(36 * var(--u)); }
+.row-wrap .inline-counter[data-open=true] { top:calc(170 * var(--u)); right:var(--gutter); }
+.extras .row-wrap .inline-counter[data-open] { top:calc(24 * var(--u)); right:var(--gutter); width:calc(52 * var(--u)); height:calc(52 * var(--u)); background:#f0f1f5; }
+.extras .row-wrap .inline-counter[data-open=true] { width:calc(128 * var(--u)); background:#fff; }
+.extras .row-wrap .inline-counter[data-open] button:first-child,.extras .row-wrap .inline-counter[data-open] button:last-child { width:calc(48 * var(--u)); height:calc(48 * var(--u)); }
+.extras .row-wrap .inline-counter[data-open] span { width:calc(32 * var(--u)); }
+.extras .row-wrap .inline-counter[data-open] .icon { width:calc(32 * var(--u)); }
+.cart .line[data-removing=true] { pointer-events:none; }
+.store footer { z-index:5; }
+@media(prefers-reduced-motion:reduce){.inline-counter[data-open],.inline-counter[data-open] button,.inline-counter[data-open] span{transition:none!important;}}
+/* WKWebView in an office app is already inset by its own chrome. */
+@media (hover:none) and (pointer:coarse), (display-mode:standalone) {
+ html[data-mobile-context="embedded"] .home,
+ html[data-mobile-context="embedded"] .store,
+ html[data-mobile-context="embedded"] .meal,
+ html[data-mobile-context="embedded"] .journey { --top:0px; --bottom:0px; }
+ html[data-mobile-context="embedded"] .home,
+ html[data-mobile-context="embedded"] .store,
+ html[data-mobile-context="embedded"] .meal,
+ html[data-mobile-context="embedded"] .journey:not(.extras) {
+   height:var(--embedded-view-height,100dvh);max-height:var(--embedded-view-height,100dvh);
+ }
+ html[data-mobile-context="embedded"] .journey.extras { height:min(calc(1200 * var(--u)),calc(var(--embedded-view-height,100dvh) * .82)); }
+ html[data-mobile-context="embedded"] .home .bottom-tabs { bottom:0; height:calc(134 * var(--u)); padding-bottom:calc(4 * var(--u)); }
+ html[data-mobile-context="embedded"] .saving,
+ html[data-mobile-context="embedded"] .cart .promo-strip,
+ html[data-mobile-context="embedded"] .checkout-page .promo-strip { min-height:calc(100 * var(--u)); padding-bottom:calc(18 * var(--u)); }
+ html[data-mobile-context="embedded"] .checkout-page .promo-strip.is-dismissed { min-height:0;padding-bottom:0; }
+}
