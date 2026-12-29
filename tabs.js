@@ -46,7 +46,7 @@ function orderCard(order, index) {
   return `<article class="order-card">
     <div class="order-main">
       <div class="order-store">
-        <img src="${previewAsset(`assets/${sample ? 'tabs/' + order.logo + '.png' : 'home/biryani.png'}`)}" alt="">
+        <img src="${order.shop==='pizza' ? pizzaArt.logo : previewAsset(`assets/${sample ? 'tabs/' + order.logo + '.png' : 'home/biryani.png'}`)}" alt="">
         <div><strong>${order.name || storeName} ${forward}</strong><span>${offer}</span></div>
         ${order.arrival ? '' : '<small>Delivered</small>'}
       </div>
@@ -82,27 +82,31 @@ function basketLine(item, index) {
         <div class="line-controls"><div class="counter">
           <button aria-label="Decrease" data-minus="${index}">${icon('minus')}</button><span>${item.quantity}</span>
           <button aria-label="Increase" data-plus="${index}">${icon('increase')}</button>
-        </div>${item.id === 'meal' ? `<button class="basket-edit" data-edit="${index}">Edit</button>` : ''}</div>
+        </div>${['meal','pizzaDeal'].includes(item.id) ? `<button class="basket-edit" data-edit="${index}">Edit</button>` : ''}</div>
       </div>
     </div>
   </div>`;
 }
 function basketPage() {
-  const itemSavings = state.cart.reduce((sum, item) => sum + Math.max(0, (catalog[item.id][2] || 0) - item.unit) * item.quantity, 0);
-  const benefits = [itemSavings > 0 ? 'Saved ' + kd(itemSavings) : '', state.mode === 'Delivery' ? 'Free delivery' : 'Pickup'].filter(Boolean).join(' · ');
-  const card = count() ? `<section class="basket-store">
-    <div class="basket-store-heading">
-      <button class="basket-store-link" data-page="store"><strong>${storeName}</strong>${forward}</button>
-      <span class="basket-eta">${icon('promise')}${state.mode === 'Delivery' ? '15-30min' : 'Pickup'}</span>
-      <button class="basket-clear" aria-label="Clear store cart" data-action="clear">${icon('trash')}</button>
-    </div>
-    <div class="basket-items">${state.cart.map(basketLine).join('')}</div>
-    <div class="basket-store-total"><div><strong>${kd(total())}</strong><small>${benefits}</small></div>
-      <button class="basket-checkout" data-page="checkout">Check out</button></div>
-  </section>` : '<section class="basket-store"><div class="empty">Cart is empty<button data-page="store">Add item</button></div></section>';
-  return status() + `<header class="basket-title"><button aria-label="Back" data-page="home">${icon('chevron')}</button><h1>Cart</h1></header><div class="flow-scroll basket-feed">${card}</div>`;
+  const carts=[{shop:state.cartShop,items:state.cart},{shop:state.cartShop==='pizza'?'burger':'pizza',items:state.otherCart}].filter(c=>c.items.length).sort((a,b)=>a.shop.localeCompare(b.shop));
+  const cards=carts.map(({shop,items})=>{
+    const isPizza=shop==='pizza',name=isPizza?pizzaShopName:storeName,route=isPizza?'pizza-store':'store';
+    const subtotal=items.reduce((n,item)=>n+item.unit*item.quantity,0);
+    const itemSavings=items.reduce((sum,item)=>sum+Math.max(0,(catalog[item.id][2]||0)-item.unit)*item.quantity,0);
+    const benefits=[itemSavings?'Saved '+kd(itemSavings):'',state.mode==='Delivery'?'Free delivery':'Pickup'].filter(Boolean).join(' · ');
+    return `<section class="basket-store" data-cart-shop="${shop}">
+      <div class="basket-store-heading">
+        <button class="basket-store-link" data-page="${route}"><strong>${name}</strong>${forward}</button>
+        <span class="basket-eta">${icon('promise')}${state.mode==='Delivery'?(isPizza?'20-35min':'15-30min'):'Pickup'}</span>
+        <button class="basket-clear" aria-label="Clear store cart" data-action="clear">${icon('trash')}</button>
+      </div>
+      <div class="basket-items">${items.map(basketLine).join('')}</div>
+      <div class="basket-store-total"><div><strong>${kd(subtotal)}</strong><small>${benefits}</small></div>
+        <button class="basket-checkout" data-page="checkout">Check out</button></div>
+    </section>`;
+  }).join('')||'<section class="basket-store"><div class="empty">Cart is empty<button data-page="store">Add item</button></div></section>';
+  return status() + `<header class="basket-title"><button aria-label="Back" data-page="home">${icon('chevron')}</button><h1>Cart</h1></header><div class="flow-scroll basket-feed">${cards}</div>`;
 }
-
 function profilePage() {
   const rows = [
     ['Payment method','payment.svg','data-action="payment"'],
@@ -139,6 +143,8 @@ function profilePage() {
 tabPanel.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
+  const shop=button.closest('[data-cart-shop]')?.dataset.cartShop;
+  if(shop)selectCartShop(shop);
   const {info, rating, order} = button.dataset;
   if (info) toast(info === 'Wallet' ? 'KD 2.500' : info);
   if (rating) {
