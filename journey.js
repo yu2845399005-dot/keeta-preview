@@ -225,8 +225,9 @@ function sanitizePromotion(){
  if(state.upsell==='club'&&!clubEligible()||state.upsell==='pack'&&!packEligible())state.upsell='';
 }
 const promoTicket=(kind='offer',cls='')=>{
- const fill=kind==='club'?'#9635e7':kind==='applied'?'#00a779':kind==='outline'?'none':'#ff3b20';
- const inner=kind==='offer'?'30%':kind==='club'?'club':'';
+ if(kind==='club')return '<svg class="promo-ticket '+cls+'" viewBox="0 0 48 32" aria-hidden="true"><path d="M2 7Q2 5 5 6L14 9 24 3 34 9 43 6Q46 5 46 8L44 27Q44 29 41 29H7Q4 29 4 26Z" fill="#9635e7"/><text x="24" y="22.5" text-anchor="middle" font-family="Readex Pro,sans-serif" font-size="15" font-weight="600" textLength="31" lengthAdjust="spacingAndGlyphs" fill="#fff">club</text></svg>';
+ const fill=kind==='applied'?'#00a779':kind==='outline'?'none':'#ff3b20';
+ const inner=kind==='offer'?'30%':'';
  const outline=kind==='outline'?' stroke="#171717" stroke-width="2"':'';
  return '<svg class="promo-ticket '+cls+'" viewBox="0 0 60 36" aria-hidden="true"><path d="M3 5H57V13C50 13 50 23 57 23V31H3V23C10 23 10 13 3 13Z" fill="'+fill+'"'+outline+'/>'+(inner?'<text x="30" y="23.5" text-anchor="middle" textLength="36" lengthAdjust="spacingAndGlyphs" font-size="'+(kind==='club'?16:17)+'" font-family="Readex Pro, sans-serif" font-weight="600" fill="white">'+inner+'</text>':kind==='applied'?'<path d="M18 18l7 7L43 11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>':'')+'</svg>';
 };
@@ -570,7 +571,7 @@ function updateStorePromotion(){
   const icon=b.querySelector('.saving-icon');
   if(icon&&!icon.querySelector('.promo-ticket'))icon.innerHTML=promoTicket();
   const extra=b.closest('.extras');let arrow=b.querySelector('.add img');
-  if(arrow&&!extra&&!arrow.src.endsWith('/forward.svg'))arrow.src='assets/forward.svg';
+  if(arrow&&!extra&&!arrow.src.endsWith('/chevron.svg'))arrow.src='assets/chevron.svg';
   if(!s.pending){
     setMotionContent(label,s.label,true);
     if(s.unlocked!==was&&!reducedMotion.matches){
@@ -649,22 +650,24 @@ function filterExtras(index) {
   }
 }
 setupExtras();
+const summaryValue=(amount,negative=false)=> (negative?'−':'')+'<small>KD</small> <span>'+money(amount)+'</span>';
 function summary() {
-  const original = state.cart.reduce((sum, item) => {
-    const listPrice = item.id === 'meal' ? item.unit + 500 : catalog[item.id][2] || item.unit;
-    return sum + listPrice * item.quantity;
-  }, 0);
+  const original=state.cart.reduce((sum,item)=>{
+    const listPrice=item.id==='meal'?item.unit+500:catalog[item.id][2]||item.unit;
+    return sum+listPrice*item.quantity;
+  },0);
   const promotions=original-total()+clubExtra(),club=clubSelected(),pack=packSelected();
-  const clubBadge='<i class="summary-club">club</i>';
+  const clubBadge=promoTicket('club','summary-club');
+  const clubInfo='<button class="club-discount-info" data-action="clubInfo" aria-label="Club discount details">i</button>';
   const reveal=(key,label,value,visible)=>`<div class="summary-reveal${visible?' is-active':''}" data-summary-row="${key}" aria-hidden="${!visible}"><div class="summary-reveal-clip"><p><span>${label}</span>${value}</p></div></div>`;
   return `<section class="summary" data-club="${club}">
-    <p class="summary-item">Subtotal <span class="summary-items-value">${kd(original)}</span></p>
-    ${reveal('promotions',club?'Discount '+clubBadge:'Item discount','<em>−'+kd(promotions)+'</em>',Boolean(promotions))}
-    ${reveal('voucher','Voucher','<em>−'+kd(discount())+'</em>',Boolean(discount()))}
-    ${reveal('pack','Voucher pack','<span>'+kd(packOffer.fee)+'</span>',pack)}
-    ${reveal('delivery',club?'Free delivery '+clubBadge:'Delivery Fee','<span class="free"><s>KD 1.000</s> Free</span>',state.mode==='Delivery')}
-    ${reveal('club','Club fee','<span>'+kd(clubOffer.fee)+'</span>',club)}
-    <strong class="summary-total-row">Total <span class="summary-total" aria-live="polite">${kd(payAmount())}</span></strong>
+    <p class="summary-item">Subtotal <span class="summary-items-value">${summaryValue(original)}</span></p>
+    ${reveal('promotions',club?'Discount '+clubBadge+clubInfo:'Item discount','<em>'+summaryValue(promotions,true)+'</em>',Boolean(promotions))}
+    ${reveal('voucher','Voucher','<em>'+summaryValue(discount(),true)+'</em>',Boolean(discount()))}
+    ${reveal('pack','Voucher pack','<span>'+summaryValue(packOffer.fee)+'</span>',pack)}
+    ${reveal('delivery',club?'Free delivery '+clubBadge:'Delivery Fee',club?'<span class="free"><s>−KD 1.000</s></span>':'<span class="free"><s>KD 1.000</s> Free</span>',state.mode==='Delivery')}
+    ${reveal('club','Club fee','<span>'+summaryValue(clubOffer.fee)+'</span>',club)}
+    <strong class="summary-total-row">Total <span class="summary-total" aria-live="polite">${summaryValue(payAmount())}</span></strong>
   </section>`;
 }
 const cardLogo = () => icon(state.payment.startsWith('Visa') ? 'visa' : 'mastercard');
@@ -699,7 +702,7 @@ function checkoutFooter() {
 function voucherInfo(){
  const applied=discount()>0,club=clubSelected();
  const label=packSelected()?kd(packBenefit())+' off voucher applied':regularDiscount()?'30% off voucher applied':saving()?'30% off voucher available':'No voucher available now';
- return `<section class="voucher-info" data-voucher-status="${club?'club':applied?'applied':'outline'}"><button data-action="voucherDetails">
+ return `<section class="voucher-info" data-voucher-status="${checkoutPromoMode()==='club'?'outline':applied?'applied':'outline'}"><button data-action="voucherDetails">
  <span class="voucher-info-icon-stack" aria-hidden="true">${promoTicket('outline','info-icon-outline')}${promoTicket('applied','info-icon-applied')}${promoTicket('club','info-icon-club')}</span><span class="voucher-info-label">${label}</span><span class="voucher-details">Details ${forward}</span>
  </button></section>`;
 }
@@ -797,10 +800,9 @@ const pages = {cart: cartPage, checkout: checkoutPage, review: reviewPage,
   orders: ordersPage, profile: profilePage, basket: basketPage, search: searchPage, categories: categoryPage};
 function patchCheckout(target, updated) {
   for (const selector of ['.address', '.payment-method']) replaceSectionSmooth(target.querySelector(selector), updated.querySelector(selector));
-  // Keep the amount and controls mounted, so layout and focus remain stable on Apply/Undo.
-  for (const selector of ['.summary-total', '.summary-items-value', '.pay-value', '.voucher-info-label']) {
-    setMotionContent(target.querySelector(selector), updated.querySelector(selector).textContent);
-  }
+  // Retain the existing page layout and mounted totals; update currency styling in place.
+  for (const selector of ['.summary-total','.summary-items-value'])setMotionContent(target.querySelector(selector),updated.querySelector(selector).innerHTML,true);
+  for (const selector of ['.pay-value','.voucher-info-label'])setMotionContent(target.querySelector(selector),updated.querySelector(selector).textContent);
   const oldSummary=target.querySelector('.summary'),newSummary=updated.querySelector('.summary');
   oldSummary.dataset.club=newSummary.dataset.club;
   const oldInfo=target.querySelector('.voucher-info'),newInfo=updated.querySelector('.voucher-info');
@@ -1033,6 +1035,7 @@ const actions = {
     state.upsell=state.upsell===mode?'':mode;
     render();
   },
+  clubInfo(){toast('Extra Club discount '+kd(clubExtra())+' · Club fee '+kd(clubOffer.fee));},
   voucherDetails(){
     const regular=!!regularDiscount(),pack=packSelected();
     const entry=document.createElement('dialog');entry.className='entry voucher-details-sheet';
