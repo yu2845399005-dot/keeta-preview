@@ -5,6 +5,7 @@ const kd = fils => 'KD ' + money(fils);
 const storeName = 'Biryani Pot - Savour';
 $('.store-title').textContent = storeName;
 const catalog = {
+  pizzaDeal: ['Triple Pizza Deal', 1500, 2000, 'pizzaDeal'],
   meal: ['Steakhouse Burger Meal Large Size + Apple Pie', 1500, 2000, 'meal'],
   double: ['Double Cheeseburger', 3938, 4854, 'double'],
   chicken: ['Spicy Chicken Burger', 3750, 4854, 'chicken'],
@@ -93,6 +94,19 @@ const state = JSON.parse(sessionStorage.getItem('keeta-demo') || 'null') || {
   note: '', instructions: '', address: 'Mei Common Building, Namsan Street, Hong Kong',
   utensils: false, unavailable: false, payment: 'Visa •••• 1224'
 };
+// The two merchants maintain independent carts; checkout uses the selected merchant.
+state.cartShop ||= 'burger';
+state.otherCart ||= [];
+const activeShopName = () => state.cartShop==='pizza' ? pizzaShopName : storeName;
+function selectCartShop(shop) {
+  if(!shop || state.cartShop===shop)return;
+  const previous=state.cart;
+  state.cart=state.otherCart;
+  state.otherCart=previous;
+  state.cartShop=shop;
+  state.voucher=false;
+  updateStore();
+}
 let page = '';
 /* The system status bar/overscroll should follow the currently visible screen. */
 const chromeMeta = document.querySelector('meta[name="theme-color"]');
@@ -143,6 +157,7 @@ if (navigator.getBattery) {
 }
 const modes = () => ['Delivery', 'Pickup'].map(mode => `<button data-mode="${mode}" aria-pressed="${mode === state.mode}">${mode}</button>`).join('');
 function picture(id) {
+  if(id==='pizzaDeal')return '<img class="photo" src="'+pizzaArt.hero+'" alt="">';
   const image = catalog[id][3];
   if (['double', 'chicken', 'bacon'].includes(image)) return `<span class="photo ${image}"></span>`;
   return `<img class="photo" src="${previewAsset(`assets/${image === 'meal' ? 'meal.jpg' : image + '.png'}`)}" alt="">`;
@@ -265,6 +280,7 @@ function addProduct(item, previous) {
 }
 function add(id) {
   if (id === 'meal') return openPage('meal');
+  if(id==='pizzaDeal')return openPage('pizza-grid');
   addProduct({id, unit: catalog[id][1], quantity: 1});
   if (page === 'cart' || page === 'basket') updateCart();
 }
@@ -278,6 +294,7 @@ function changeLine(index, delta) {
 }
 function updateCart() {
   if (page === 'basket') {
+    if(state.cartShop==='pizza'||state.otherCart.length){render();return;}
     const active = document.activeElement;
     const key = active?.hasAttribute('data-plus') ? 'plus' : active?.hasAttribute('data-minus') ? 'minus' : null;
     const index = key ? active.dataset[key] : null;
@@ -358,7 +375,7 @@ function lines(cart, editable = false) {
         <button aria-label="Decrease" data-minus="${index}">${icon('minus')}</button><span>${item.quantity}</span>
         <button aria-label="Increase" data-plus="${index}">${icon('increase')}</button>
       </div>
-      ${item.id === 'meal' ? '<button data-edit="' + index + '">Edit</button>' : ''}
+      ${['meal','pizzaDeal'].includes(item.id) ? '<button data-edit="' + index + '">Edit</button>' : ''}
     </div>` : '<span class="line-qty">' + icon('cross') + item.quantity + '</span>'}
   </div>`).join('');
 }
@@ -376,16 +393,15 @@ function cartPromotion() {
 function cartPage() {
   const empty = !count();
   const clear = empty ? '' : '<button class="clear" aria-label="Clear cart" data-action="clear">' + icon('trash') + '</button>';
-  return heading(storeName, clear) + `<div class="flow-scroll">
-    ${empty ? '<div class="empty">Cart is empty<button data-page="store">Add item</button></div>' : lines(state.cart, true)}
+  return heading(activeShopName(), clear) + `<div class="flow-scroll">
+    ${empty ? '<div class="empty">Cart is empty<button data-page="'+(state.cartShop==='pizza'?'pizza-store':'store')+'">Add item</button></div>' : lines(state.cart, true)}
     ${empty ? '' : `<div class="preferences">
       <button data-toggle="utensils" aria-pressed="${state.utensils}">${icon('cutlery')}Include cutlery</button>
       <button data-toggle="unavailable" aria-pressed="${state.unavailable}">${icon('stock')}If out of stock</button>
       <button data-field="note">${icon('note')}Note to restaurant${state.note ? icon('check') : ''}</button>
     </div>`}
-    <h2>Anything else?</h2>
-    <div class="rail products">${['cola','sprite','curly','pie','fries'].map(id => card(id)).join('')}</div>
-  </div>` + (empty ? '' : bar('Check out','checkout') + `<button class="promo-strip" data-page="extras">
+    ${state.cartShop==='pizza' ? '<h2>Anything else?</h2><button class="pizza-cart-more" data-page="pizza-store">Browse Pizza menu '+forward+'</button>' : '<h2>Anything else?</h2><div class="rail products">'+['cola','sprite','curly','pie','fries'].map(id => card(id)).join('')+'</div>'}
+  </div>` + (empty ? '' : bar('Check out','checkout') + `<button class="promo-strip" data-page="${state.cartShop==='pizza'?'pizza-store':'extras'}">
     <img src="assets/voucher.svg" alt=""><strong>${cartPromotion()}</strong>
     <span>Add item</span></button>`);
 }
@@ -495,7 +511,7 @@ function checkoutPage() {
   const voucher = saving();
   return heading('Check out', '<div class="options">' + modes() + '</div>') + `<div class="flow-scroll">
     <section class="address">
-      <button ${delivery ? 'data-field="address"' : 'disabled'}>${icon('pin')}<span>${delivery ? escapeText(state.address) : storeName}</span>${delivery ? forward : ''}</button>
+      <button ${delivery ? 'data-field="address"' : 'disabled'}>${icon('pin')}<span>${delivery ? escapeText(state.address) : activeShopName()}</span>${delivery ? forward : ''}</button>
       <div class="arrival">${icon('clock')}<span>Est. arrival ${arrival}</span></div>
       ${delivery ? '<button class="instructions" data-field="instructions"><span>' + (escapeText(state.instructions) || 'Delivery instructions') + '</span>' + icon('edit') + '</button>' : ''}
     </section>
@@ -507,7 +523,7 @@ function checkoutPage() {
       <button class="payment" data-action="payment"><strong>Payment method</strong>${forward}</button>
       <button class="card-number" data-action="payment">${cardLogo()}${escapeText(state.payment)}<span class="selected-card"></span></button>
     </section>
-    <section><strong>${storeName}</strong>${lines(state.cart)}</section>
+    <section><strong>${activeShopName()}</strong>${lines(state.cart)}</section>
   </div>` + checkoutFooter();
 }
 function escapeText(text) {
@@ -516,7 +532,7 @@ function escapeText(text) {
   return node.innerHTML;
 }
 function reviewPage() {
-  draftOrder = {items: structuredClone(state.cart), mode: state.mode, address: state.address, payment: state.payment,
+  draftOrder = {name:activeShopName(), shop:state.cartShop, items: structuredClone(state.cart), mode: state.mode, address: state.address, payment: state.payment,
     total: payAmount(), saved: discount(), instructions: state.instructions, note: state.note};
   return status() + `<div class="flow-scroll review">
     <div class="saved">
@@ -526,7 +542,7 @@ function reviewPage() {
     </div>
     <section><h2>Placing order…</h2>
       <div><strong>${state.mode === 'Delivery' ? 'Address' : 'Pickup'}</strong>
-        <p>${state.mode === 'Delivery' ? escapeText(state.address) : storeName}</p>
+        <p>${state.mode === 'Delivery' ? escapeText(state.address) : activeShopName()}</p>
         ${state.mode === 'Delivery' && state.instructions ? '<p>' + escapeText(state.instructions) + '</p>' : ''}
       </div>
       <div><strong>Est.arrival</strong><p>${arrival}</p></div>
@@ -556,7 +572,7 @@ function searchPage() {
   return heading('Search') + '<input class="search" type="search" placeholder="Search" aria-label="Search"><div class="flow-scroll results"></div>';
 }
 function search(query = '') {
-  $('.results').innerHTML = Object.keys(catalog).filter(id => catalog[id][0].toLowerCase().includes(query.trim().toLowerCase())).map(id => row(id)).join('');
+  $('.results').innerHTML = Object.keys(catalog).filter(id => id!=='pizzaDeal').filter(id => catalog[id][0].toLowerCase().includes(query.trim().toLowerCase())).map(id => row(id)).join('');
 }
 function categoryPage() {
   return heading('Menu') + '<div class="flow-scroll profile">' + categories.map(b => `<button data-section="${b.dataset.section}">${b.textContent} ${forward}</button>`).join('') + '</div>';
@@ -636,8 +652,16 @@ function showPage(route, editingItem = null, direction = 1) {
   clearInterval(countdown);
   page = route;
   updateBrowserChrome(route);
+  if(route==='store')selectCartShop('burger');
+  if(route==='pizza-store'||route==='pizza-grid') {
+    selectCartShop('pizza');
+    panel.close(); if(extras.open)extras.close(); if($('.meal').open)hideMeal();
+    $('.home').hidden=false; $('.store').hidden=true; selectTab('home');
+    showPizza(route,editingItem);return;
+  }
+  if(typeof hidePizza==='function')hidePizza();
   const showStore = ['store', 'meal', 'search', 'categories', 'extras'].includes(route) ||
-    (['cart','checkout','review'].includes(route) && history.state?.fromStore);
+    (['cart','checkout','review'].includes(route) && history.state?.fromStore && state.cartShop!=='pizza');
   $('.home').hidden = showStore;
   $('.store').hidden = !showStore;
   if (showStore) updateNav();
@@ -683,6 +707,7 @@ function enterScreen(screen, direction = 1) {
   playMotion(screen, [{opacity: .86, translate: (direction * 12)+'px 0'}, {opacity: 1, translate: 'none'}], 260, screenMotion);
 }
 function openPage(route, replace = false, editingItem = null) {
+  if(route==='extras'&&state.cartShop==='pizza')route='pizza-store';
   if (route === page) return;
   if (tabRoutes.includes(route) && tabRoutes.includes(page)) replace = true;
   if (route === 'store' && page === 'cart' && history.state?.fromStore) return closePage();
@@ -693,7 +718,7 @@ function openPage(route, replace = false, editingItem = null) {
   }
   if (route === 'extras' && (!page || tabRoutes.includes(page))) openPage('store');
   if (!tabRoutes.includes(route)) scrollPositions.delete(route);
-  const fromStore = page === 'store' || page === 'extras' || (panel.open && history.state?.fromStore);
+  const fromStore = page === 'store' || page === 'extras' || page === 'pizza-store' || page === 'pizza-grid' || (panel.open && history.state?.fromStore);
   history[replace ? 'replaceState' : 'pushState']({route, fromStore}, '', '#' + route);
   showPage(route, editingItem);
 }
@@ -780,13 +805,15 @@ document.addEventListener('click', event => {
   } else if (data.plus) changeLine(data.plus, 1);
   else if (data.minus) changeLine(data.minus, -1);
   else if (data.edit) {
-    openPage('meal', false, state.cart[data.edit]);
+    const item=state.cart[data.edit];
+    openPage(item?.id==='pizzaDeal'?'pizza-grid':'meal', false, item);
   } else if (data.field) chooseField(data.field);
   else if (data.toggle) {
     state[data.toggle] = !state[data.toggle];
     button.setAttribute('aria-pressed', state[data.toggle]);
     updateStore();
   } else if (data.reorder) {
+    selectCartShop(state.orders[data.reorder].shop || 'burger');
     for (const item of state.orders[data.reorder].items) addProduct(structuredClone(item));
     state.voucher = false;
     updateStore();
