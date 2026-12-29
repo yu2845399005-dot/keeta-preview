@@ -477,7 +477,7 @@ function updateCart() {
       const template=document.createElement('template');
       template.innerHTML=lines([item],true);
       row=template.content.firstElementChild;
-      scroll.insertBefore(row,after);
+      (after?.parentElement||scroll).insertBefore(row,after);
       expandCartRow(row);
     }else restoreCartRow(row);
     row.querySelector('[data-minus]').dataset.minus=index;
@@ -533,13 +533,13 @@ function cartPage() {
   const empty = !count();
   const clear = empty ? '' : '<button class="clear" aria-label="Clear cart" data-action="clear">' + icon('trash') + '</button>';
   return heading(activeShopName(), clear) + `<div class="flow-scroll">
-    ${empty ? '<div class="empty">Cart is empty<button data-page="'+(state.cartShop==='pizza'?'pizza-store':'store')+'">Add item</button></div>' : lines(state.cart, true)}
+    ${empty ? '<div class="empty">Cart is empty<button data-page="'+(state.cartShop==='pizza'?'pizza-store':'store')+'">Add item</button></div>' : '<div class="cart-items-panel">'+lines(state.cart, true)}
     ${empty ? '' : `<div class="preferences">
       <button data-toggle="utensils" aria-pressed="${state.utensils}">${icon('cutlery')}<span>Include cutlery</span><i class="preference-switch" aria-hidden="true"></i></button>
       <button data-toggle="unavailable" aria-pressed="${state.unavailable}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h13M3 15.5a8 8 0 0 1 16-1.5M2 15.5h13M11 7.5V5.5M9.5 5.5h3M17 17l4 4M21 17l-4 4"/></svg><span>When unavailable</span><small class="availability-value">${state.unavailable?'Replace':'Refund'}</small>${forward}</button>
       <button data-field="note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 5.5 4h11L19 9.5M3 10c0 2.5 3.2 3.5 5 1.5 1.8 2 4.9 1 5-1.5 1 2 4 2.5 5.5.5M5 12v7h7M14 17l5-5 3 3-5 5-4 1z"/></svg><span>Note to restaurant</span>${state.note ? icon('check') : forward}</button>
-    </div>`}
-    ${'<h2>Anything else?</h2><div class="rail products">'+(state.cartShop==='pizza'?pizzaIds:['cola','sprite','curly','pie','fries']).map(id=>card(id)).join('')+'</div>'}
+    </div></div>`}
+    ${empty?'':'<div class="cart-recs-panel"><h2>Anything else?</h2><div class="rail products">'+(state.cartShop==='pizza'?pizzaIds:['cola','sprite','curly','pie','fries']).map(id=>card(id)).join('')+'</div></div>'}
   </div>` + (empty ? '' : bar('Check out','checkout') + `<button class="promo-strip" data-page="extras">
     <img src="assets/voucher.svg" alt=""><strong>${cartPromotion()}</strong>
     <span class="add">Add items <img src="assets/up.svg" alt=""></span></button>`);
