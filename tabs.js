@@ -231,7 +231,7 @@ function deliveredPage(order, progress, logo, index) {
     <div class="delivered-hero">
       <div class="map-actions"><button aria-label="Back" data-back>${icon('chevron')}</button>
         <button aria-label="Order assistance" data-action="trackingHelp">${trackingIcon('help')}</button></div>
-      <img class="delivered-art" src="assets/track-delivered.svg" alt="">
+      <img class="delivered-art" src="assets/track-delivered.png" alt="">
       <h2>${progress.early ? 'Order arrived<br>early!' : 'Order<br>completed'}</h2>
       <button class="delivered-promise" data-action="trackingPromise">${icon('checkout-promise')}<span>${onTime} ${forward}</span></button>
     </div>
@@ -246,7 +246,7 @@ function deliveredPage(order, progress, logo, index) {
     <div class="tracking-info delivered-info">
       <h3>Common issues</h3>
       <div class="assistance-actions"><button data-action="reportItem">Report Item Issue</button></div>
-      <div class="tracking-courier"><img src="assets/track-avatar.png" alt="">
+      <div class="tracking-courier"><img src="assets/track-courier.png" alt="">
         <div><strong>Hassan</strong><small>Motorcycle · 5645ABB</small></div>
         <button class="contact-icon" data-action="courierInfo" aria-label="Courier information">⋮</button>
         <button class="contact-icon" data-action="callCourier" aria-label="Call courier">${trackingIcon('call')}</button>
@@ -484,7 +484,7 @@ function basketPage() {
         <button class="basket-checkout" data-page="checkout">Check out</button></div>
     </section>`;
   }).join('')||'<section class="basket-store"><div class="empty">Cart is empty<button data-page="store">Add item</button></div></section>';
-  return status() + `<header class="basket-title"><button aria-label="Back" data-page="home">${icon('chevron')}</button><h1>Cart</h1></header><div class="flow-scroll basket-feed">${cards}</div>`;
+  return status() + `<header class="basket-title"><button aria-label="Back" data-page="home">${icon('nav-back')}</button><h1>Cart</h1></header><div class="flow-scroll basket-feed">${cards}</div>`;
 }
 function profilePage() {
   const rows = [

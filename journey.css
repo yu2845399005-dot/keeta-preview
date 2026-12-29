@@ -22,6 +22,21 @@
   background-color: rgb(255 255 255 / var(--nav-opacity, 0));
 }
 .store-nav { height: var(--nav); }
+.store-nav .actions {
+  margin-top: 0;
+  height: calc(88 * var(--u));
+}
+.store-nav .actions > button:first-child,
+.flow-title > button:first-child,
+.basket-title > button:first-child {
+  flex: 0 0 calc(64 * var(--u));
+  width: calc(64 * var(--u));
+  margin-inline: calc(-14 * var(--u));
+}
+.store-nav .actions > button:first-child { margin-right: calc(-18 * var(--u)); }
+.store-nav .actions > button:first-child img,
+.flow-title > button:first-child .icon,
+.basket-title > button:first-child .icon { width: calc(36 * var(--u)); }
 .store-nav .actions button {
   pointer-events: auto;
   display: grid;
@@ -253,15 +268,22 @@ button:focus-visible { outline: 2px solid #9b7300; outline-offset: 2px; }
   min-height: calc(88 * var(--u));
   font-size: var(--title);
 }
-.flow-title > strong { font-size: var(--title); font-weight: 700; line-height: 1.25; }
+.flow-title > strong {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--round);
+  font-weight: 700;
+  line-height: 1.25;
+}
 .flow-title > button {
   display: grid;
   place-items: center;
   width: calc(52 * var(--u));
   height: calc(64 * var(--u));
 }
-.flow-title > .clear { margin-left: auto; }
-.flow-title > button:first-child .icon { width: calc(48 * var(--u)); }
+.flow-title > .clear { margin-left: auto; flex: none; }
 .flow-title > .clear .icon { width: calc(44 * var(--u)); }
 .icon { width: var(--round); display: block; }
 .forward { display: inline-flex; align-items: center; }
@@ -463,8 +485,7 @@ button:focus-visible { outline: 2px solid #9b7300; outline-offset: 2px; }
 .extras .menu-row .dish { position: static; }
 .extras .menu-row .dish::after { right: 0; }
 .checkout-page .flow-title { background: white; }
-.checkout-page .flow-title > strong { font-size: var(--round); }
-.checkout-page .flow-title > button:first-child { width: var(--round); }
+.checkout-page .flow-title .options { flex: none; width: calc(320 * var(--u)); }
 .address button, .payment, .summary > *, .journey .profile button, .order-actions {
   display: flex;
   align-items: center;

@@ -606,7 +606,7 @@ function bar(title, action, value = total()) {
     <button data-action="${action}">${title}</button></div></div>`;
 }
 function heading(title, extra = '') {
-  return `${status()}<header class="flow-title"><button aria-label="Back" data-back>${icon('chevron')}</button>
+  return `${status()}<header class="flow-title"><button aria-label="Back" data-back>${icon('nav-back')}</button>
     <strong>${title}</strong>${extra}</header>`;
 }
 function storePromotion(){

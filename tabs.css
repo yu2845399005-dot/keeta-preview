@@ -153,10 +153,9 @@
 /* Global cart — standalone store cards */
 .tab-panel.basket { background: #f0f1f5; }
 .basket .status, .basket-title { background: #fff; }
-.basket-title { display: flex; align-items: center; min-height: calc(90 * var(--u)); padding: 0 var(--gutter); gap: calc(7 * var(--u)); }
-.basket-title button { display: grid; place-items: center; min-width: calc(42 * var(--u)); min-height: calc(72 * var(--u)); margin-left: calc(-12 * var(--u)); }
-.basket-title button .icon { width: calc(34 * var(--u)); }
-.basket-title h1 { font-size: calc(38 * var(--u)); font-weight: 700; line-height: 1.2; }
+.basket-title { display: flex; align-items: center; min-height: calc(88 * var(--u)); padding: 0 var(--gutter); gap: calc(12 * var(--u)); }
+.basket-title button { display: grid; place-items: center; min-height: calc(64 * var(--u)); }
+.basket-title h1 { font-size: var(--round); font-weight: 700; line-height: 1.25; }
 .basket .basket-feed { background: #f0f1f5; }
 .basket .basket-feed .basket-store { padding: calc(23 * var(--u)) var(--gutter) calc(38 * var(--u)); margin: 0 0 calc(20 * var(--u)); border-radius: var(--round); }
 .basket .basket-feed .basket-store:first-child { border-radius: 0 0 var(--round) var(--round); }
@@ -502,7 +501,7 @@
   background:linear-gradient(#faf9eb calc(1040 * var(--u)),#fff calc(1450 * var(--u)));
 }
 .delivered-hero {
-  height:calc(622 * var(--u));
+  height:calc(560 * var(--u));
   position:relative;
   padding:calc(112 * var(--u)) var(--round) 0;
 }
@@ -517,9 +516,9 @@
 .delivered-art {
   position:absolute;
   right:0;
-  top:calc(58 * var(--u));
-  width:calc(550 * var(--u));
-  height:calc(708 * var(--u));
+  top:calc(102 * var(--u));
+  width:calc(448 * var(--u));
+  height:auto;
   object-fit:contain;
   object-position:right top;
   pointer-events:none;
@@ -530,7 +529,7 @@
   align-items:flex-start;
   gap:calc(8 * var(--u));
   text-align:left;
-  width:calc(282 * var(--u));
+  width:calc(258 * var(--u));
   margin-top:var(--small);
   font-size:var(--small);
   line-height:calc(32 * var(--u));
