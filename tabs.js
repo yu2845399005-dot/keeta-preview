@@ -49,9 +49,11 @@ function orderProgress(order, now = Date.now()) {
   const remaining = done ? 0 : stageDuration - elapsed % stageDuration;
   const seconds = Math.ceil(remaining / 1000);
   const eta = order.placedAt ? order.eta || order.placedAt + stageDuration * (stages.length - 1) : 0;
+  const completedAt = eta ? order.placedAt + stageDuration * (stages.length - 1) - (order.skippedTime || 0) : 0;
   return {stage, done, pickup, label: stages[stage], remaining, elapsed,
+    early: completedAt > 0 && completedAt < eta - 60000,
     timer: Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'),
-    arrival: arrivalWindow(eta), completedAt: eta ? orderClock(eta - (order.skippedTime || 0)) : order.date};
+    arrival: arrivalWindow(eta), completedAt: completedAt ? orderClock(completedAt) : order.date};
 }
 function orderCard(order, index) {
   const sample = !order.items;
@@ -181,15 +183,87 @@ function deliveryTracking(order, progress, logo) {
     </div>
   </div>`;
 }
+function deliveredSummary(order, progress, logo) {
+  const amount = value => kd(value, order.market);
+  const count = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  const photos = order.items.flatMap(item => Array(Math.min(item.quantity, 4)).fill(picture(item.id))).slice(0, 4);
+  const items = order.items.map(item => `<div class="delivered-item">
+    ${picture(item.id)}<div>${catalog[item.id][0]}${item.description ? '<small>' + escapeText(item.description) + '</small>' : ''}</div>
+    <small>× ${item.quantity}</small></div>`).join('');
+  const bill = order.bill;
+  const row = (title, value, style = '') => `<p class="${style}"><span>${title}</span><span>${value}</span></p>`;
+  const deduction = (title, value) => value ? row(title, '−' + amount(value), 'deduction') : '';
+  const prices = bill ? row('Item total', amount(bill.items + (bill.promotions || 0))) +
+    deduction('Discount', bill.promotions) + deduction('Voucher', bill.voucher) + deduction('Visa discount', bill.visa) +
+    deduction('Club discount', bill.club) + row('Delivery fee', '<s>' + amount(1000) + '</s> <b>Free</b>') +
+    (bill.fee ? row(bill.club ? 'Club fee' : 'Voucher pack', amount(bill.fee)) : '') : '';
+  const number = order.number || String(order.placedAt || '');
+  const details = `<div class="delivered-detail">${items}
+    <div class="delivered-prices">${prices}${row('Total paid', amount(order.total), 'paid')}</div>
+    <div class="delivered-meta">
+      ${number ? row('Order No.', '<button data-action="copyOrderNumber" aria-label="Copy order number">' + number.match(/.{1,4}/g).join(' ') + ' ⧉</button>') : ''}
+      ${row('Order time', order.date)}${row('Payment time', order.date)}
+      ${row('Payment method', escapeText(order.payment || '') + ' ' + amount(order.total))}
+      ${order.placedAt ? row('Expected time', progress.arrival) : ''}
+    </div>
+  </div>`;
+  const single = order.items[0];
+  const preview = count === 1 ? `<div class="delivered-item single-item">${picture(single.id)}
+    <div>1 × ${catalog[single.id][0]}${single.description ? '<small>' + escapeText(single.description) + '</small>' : ''}</div></div>`
+    : `<div class="delivered-photos">${photos.join('')}<span>${count}<small>items</small></span></div>`;
+  return `<div class="delivered-products">
+    <div class="delivered-merchant"><img src="${logo}" alt="">
+      <button data-action="togglePriceSummary">${order.name} ${forward}</button>
+      <button class="contact-icon" data-action="chatStore" aria-label="Chat with restaurant">${trackingIcon('chat')}</button>
+    </div>
+    <div class="delivered-preview">${preview}</div>
+    <div class="delivered-detail-container" hidden>${details}</div>
+    <button class="price-summary" data-action="togglePriceSummary" aria-expanded="false">
+      <span>Price summary ${forward}</span><strong>${amount(order.total)}</strong>
+    </button>
+  </div>`;
+}
+function deliveredPage(order, progress, logo, index) {
+  const deadline = progress.arrival.split(' – ')[1];
+  const onTime = order.placedAt ? 'Arrived ' + (progress.completedAt === deadline ? 'by ' : 'before ') + deadline + ' as promised' : 'Delivered as promised';
+  const choices = [1, 3, 5, 'Others'];
+  return status() + `<div class="flow-scroll tracking-feed delivered-feed" data-stage="${progress.stage}">
+    <div class="delivered-hero">
+      <div class="map-actions"><button aria-label="Back" data-back>${icon('chevron')}</button>
+        <button aria-label="Order assistance" data-action="trackingHelp">${trackingIcon('help')}</button></div>
+      <img class="delivered-art" src="assets/track-delivered.png" alt="">
+      <h2>${progress.early ? 'Order arrived<br>early!' : 'Order<br>completed'}</h2>
+      <button class="delivered-promise" data-action="trackingPromise">${icon('checkout-promise')}<span>${onTime} ${forward}</span></button>
+    </div>
+    <div class="delivered-card">
+      ${deliveredSummary(order, progress, logo)}
+      <div class="delivered-rating">
+        <strong>How was the food?</strong>
+        <div>${[1,2,3,4,5].map(n => `<button aria-label="${n} stars" data-rating="${n}" data-order="${index}" aria-pressed="${n <= (order.rating || 0)}">${trackingIcon('rating')}</button>`).join('')}</div>
+        <button class="order-again" data-reorder="${index}">Order again</button>
+      </div>
+    </div>
+    <div class="tracking-info delivered-info">
+      <h3>Common issues</h3>
+      <div class="assistance-actions"><button data-action="reportItem">Report Item Issue</button></div>
+      <div class="tracking-courier"><img src="assets/track-avatar.png" alt="">
+        <div><strong>Hassan</strong><small>Motorcycle · 5645ABB</small></div>
+        <button class="contact-icon" data-action="courierInfo" aria-label="Courier information">⋮</button>
+        <button class="contact-icon" data-action="callCourier" aria-label="Call courier">${trackingIcon('call')}</button>
+        <button class="contact-icon" data-action="chatCourier" aria-label="Chat with courier">${trackingIcon('chat')}</button>
+      </div>
+      <div class="courier-tips">${choices.map(value => `<button data-action="courierTip" data-tip="${value}">${typeof value === 'number' ? currency(order.market) + ' ' + value : value}</button>`).join('')}</div>
+      <div class="tracking-address">${icon('checkout-pin')}<div><strong>To Home</strong><p>${escapeText(order.address || '')}</p></div></div>
+    </div>
+  </div>`;
+}
 function trackingPage() {
   const index = history.state.orderIndex;
   const order = state.orders[index];
   const progress = orderProgress(order);
   const {stage, done, pickup, label, timer, arrival, completedAt} = progress;
   const logo = order.shop === 'pizza' ? pizzaArt.logo : previewAsset('assets/home/biryani.png');
-  if (!pickup && !done) return deliveryTracking(order, progress, logo);
-  const showCourier = !pickup;
-  const address = pickup ? order.name : order.address;
+  if (!pickup) return done ? deliveredPage(order, progress, logo, index) : deliveryTracking(order, progress, logo);
   return heading('Order details') + `<div class="flow-scroll tracking-feed" data-stage="${stage}" data-complete="${done}">
     <section class="tracking-status">
       ${done ? '<small>' + completedAt + '</small>' : ''}
@@ -197,15 +271,12 @@ function trackingPage() {
       ${done ? `<div class="tracking-rating">How was the food?
         <div>${[1,2,3,4,5].map(n => `<button aria-label="${n} stars" data-rating="${n}" data-order="${index}" aria-pressed="${n <= (order.rating || 0)}">${icon('star')}</button>`).join('')}</div>
       </div><button class="track-button" data-reorder="${index}">Order again</button>` : `
-        <p>${pickup ? 'Estimated pickup' : 'Estimated arrival'} <strong>${arrival}</strong></p>
+        <p>Estimated pickup <strong>${arrival}</strong></p>
         <div class="stage-control"><span class="stage-timer">${timer}</span><button data-action="nextStage">Next stage ${forward}</button></div>`}
     </section>
-    ${showCourier ? `<section class="tracking-courier"><img src="assets/track-courier.png" alt="">
-      <div><strong>Hassan</strong><p>Motorcycle · 5645ABB</p></div></section>` : ''}
     <section class="tracking-address">
-      <strong>${pickup ? 'Pickup' : 'Deliver to Home'}</strong>
-      <p>${escapeText(address || order.name)}</p>
-      ${!pickup && order.instructions ? '<small>' + escapeText(order.instructions) + '</small>' : ''}
+      <strong>Pickup</strong>
+      <p>${escapeText(order.name)}</p>
     </section>
     <section class="tracking-items">
       <div class="tracking-merchant"><img src="${logo}" alt=""><strong>${order.name}</strong><strong>${kd(order.total, order.market)}</strong></div>
@@ -222,7 +293,7 @@ function trackingDialog(title, body, field, save) {
   dialog.innerHTML = `<form method="dialog"><strong>${title}</strong>${body}
     ${field ? '<textarea aria-label="' + title + '" maxlength="240" autofocus></textarea>' : ''}
     <div><button value="cancel">${save ? 'Cancel' : 'Done'}</button>
-    ${save ? '<button value="save">' + (field ? 'Save' : 'Next stage') + '</button>' : ''}</div></form>`;
+    ${save ? '<button value="save">' + (field?.button || (field ? 'Save' : 'Next stage')) + '</button>' : ''}</div></form>`;
   const input = dialog.querySelector('textarea');
   if (input) input.value = field.value || '';
   dialog.addEventListener('close', () => {
@@ -252,7 +323,51 @@ function demoChat(target) {
   });
 }
 const trackingActions = {
+  togglePriceSummary() {
+    const toggle = panel.querySelector('.price-summary');
+    const expanded = toggle.getAttribute('aria-expanded') !== 'true';
+    toggle.setAttribute('aria-expanded', String(expanded));
+    panel.querySelector('.delivered-preview').hidden = expanded;
+    panel.querySelector('.delivered-detail-container').hidden = !expanded;
+    if (expanded) playMotion(panel.querySelector('.delivered-detail'), [{opacity:.4},{opacity:1}], 220);
+    panel.querySelector('.delivered-products').scrollIntoView({block:'nearest'});
+  },
+  async copyOrderNumber() {
+    const order = currentOrder();
+    const number = order.number || String(order.placedAt);
+    try {
+      await navigator.clipboard.writeText(number);
+      trackingDialog('Order number copied', '<p>' + number + '</p>');
+    } catch {
+      trackingDialog('Order number', '<p>' + number + '</p>');
+    }
+  },
+  reportItem() {
+    const order = currentOrder();
+    trackingDialog('Report Item Issue', order.items.map(item => '<p>' + catalog[item.id][0] + '</p>').join(''),
+      {value:order.issue, button:'Submit'}, value => {
+        if (!value) return;
+        order.issue = value;
+        updateStore();
+        trackingDialog('Issue recorded', '<p>Demo · ' + escapeText(value) + '</p>');
+      });
+  },
+  courierTip(button) {
+    const order = currentOrder();
+    const choice = button.dataset.tip;
+    const label = currency(order.market);
+    const value = choice === 'Others' ? '' : choice;
+    trackingDialog('Tip Hassan', '<p>Demo · ' + label + '</p>', {value, button:'Confirm'}, input => {
+      const tip = Number(input);
+      if (!(tip > 0 && Number.isFinite(tip))) return;
+      trackingDialog('Tip confirmed', '<p>Demo · ' + label + ' ' + tip + '</p>');
+    });
+  },
   trackingHelp() {
+    if (orderProgress(currentOrder()).done) {
+      trackingDialog('Order assistance', '<p>Report an item issue or contact your courier below the order summary.</p>');
+      return;
+    }
     trackingDialog('Order assistance', '<p>Use Edit address or Send reminders below the map.</p>', null, advanceTracking);
   },
   centerMap() {
@@ -301,9 +416,11 @@ function refreshTracking() {
   const progress = orderProgress(order);
   const feed = panel.querySelector('.tracking-feed');
   if (Number(feed.dataset.stage) !== progress.stage) {
-    const billOpen = feed.querySelector('.tracking-bill').open;
+    const billOpen = feed.querySelector('.tracking-bill')?.open;
     render(true);
-    panel.querySelector('.tracking-bill').open = billOpen;
+    const bill = panel.querySelector('.tracking-bill');
+    if (bill) bill.open = billOpen;
+    if (progress.done) panel.querySelector('.tracking-feed').scrollTop = 0;
     if (progress.done) clearInterval(trackingTimer);
   }
   const timer = panel.querySelector('.stage-timer');

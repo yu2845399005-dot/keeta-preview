@@ -692,12 +692,16 @@ function filterExtras(index) {
 }
 setupExtras();
 const summaryValue=(amount,negative=false)=> (negative?'−':'')+'<small>'+currency()+'</small> <span>'+money(amount)+'</span>';
-function summary() {
+function itemPrices() {
   const items = state.cart.map(item => {
     const listPrice = item.id === 'meal' ? item.unit + 500 : catalog[item.id][2] || item.unit;
     return {label: item.quantity + ' × ' + catalog[item.id][0], amount: listPrice * item.quantity,
       saving: (listPrice - item.unit) * item.quantity};
   });
+  return items;
+}
+function summary() {
+  const items = itemPrices();
   const original = items.reduce((sum, item) => sum + item.amount, 0);
   const breakdown = (label, amount, negative = false) =>
     `<p><span>${escapeText(label)}</span><span>${summaryValue(amount, negative)}</span></p>`;
@@ -832,7 +836,8 @@ function escapeText(text) {
 function reviewPage() {
   draftOrder = {name:activeShopName(), shop:state.cartShop, items: structuredClone(state.cart), mode: state.mode, address: state.address, payment: state.payment,
     total: payAmount(), saved: discount(), market: region, eta: estimatedEnd(), bill: {
-      items: total(), voucher: storeDiscount(), visa: visaSaving(), club: clubExtra(), fee: offerFee()
+      items: total(), promotions: itemPrices().reduce((sum, item) => sum + item.saving, 0),
+      voucher: storeDiscount(), visa: visaSaving(), club: clubExtra(), fee: offerFee()
     }, instructions: state.mode === 'Delivery' ? deliveryInstructions() : '',
     recipient: state.mode === 'Delivery' ? recipient() : '', note: state.note};
   return status() + `<div class="flow-scroll review">
@@ -862,6 +867,7 @@ function checkoutOrder() {
   clearInterval(countdown);
   const placedAt = Date.now();
   state.orders.unshift({...draftOrder, placedAt, market: region, date: new Date(placedAt).toLocaleString('en-GB'),
+    number: String(placedAt) + String(Math.floor(10000 + Math.random() * 90000)),
     code: String(1000 + Math.floor(Math.random() * 9000))});
   state.skipVisa = false;
   draftOrder = null;
@@ -1190,7 +1196,7 @@ document.addEventListener('click', event => {
   else if ('back' in data) closePage();
   else if (data.product) add(data.product);
   else if (data.remove) changeLine(state.cart.findIndex(item => item.id === data.remove), -1);
-  else if (data.action) actions[data.action]();
+  else if (data.action) actions[data.action](button);
   else if (data.section) {
     if (panel.open) closePage();
     jump(data.section);
