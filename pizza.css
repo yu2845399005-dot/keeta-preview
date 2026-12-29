@@ -135,3 +135,22 @@
 .crust-tile small { font-size:calc(22 * var(--u)); color:#999999; font-weight:300; }
 .crust-actions button { font-size:calc(28 * var(--u)); font-weight:500; }
 @media (hover:none) and (pointer:coarse),(display-mode:standalone) { .double-nav-title { top:calc(12 * var(--u) + var(--top)); } }
+
+/* Grid assets are exported with white, pre-rounded corners. Darken compositing
+   fills those corners with the matching photo backdrop without scaling the food. */
+.pizza-double .double-drink .pizza-tile-image,
+.pizza-double .double-side-image { background:#f1f1f1; isolation:isolate; }
+.pizza-double .double-drink .pizza-tile-image > .photo,
+.pizza-double .double-side-image > .photo { display:block; border-radius:0; mix-blend-mode:darken; background:transparent; }
+.pizza-double .double-drink .pizza-tile-image { border-radius:0; }
+.pizza-double .double-drink { border-radius:calc(24 * var(--u)); border:calc(1 * var(--u)) solid #e6e6e6; }
+.pizza-double .double-drink:has([data-open=true]) { border-color:#000; box-shadow:none; }
+.pizza-double .double-drink-counter { top:calc(12 * var(--u)); right:calc(12 * var(--u)); width:calc(48 * var(--u)); height:calc(48 * var(--u)); border-radius:calc(16 * var(--u)); background:#ffffffe6; transition:width .28s cubic-bezier(.22,.8,.25,1),border-radius .28s,box-shadow .22s; }
+.pizza-double .double-drink-counter[data-open=true] { width:calc(136 * var(--u)); border-radius:99px; background:#fff; }
+.pizza-double .double-drink-counter button { width:calc(48 * var(--u)); height:calc(48 * var(--u)); }
+.pizza-double .double-drink-counter img { width:calc(38 * var(--u)); height:calc(38 * var(--u)); }
+.pizza-double .double-drink-counter[data-open=true] button:last-child { background:var(--keeta-yellow,#ffe420); border-radius:50%; }
+.pizza-double .double-side-check { display:grid; place-items:center; right:calc(12 * var(--u)); bottom:calc(12 * var(--u)); width:calc(48 * var(--u)); height:calc(48 * var(--u)); border:0; border-radius:calc(16 * var(--u)); background:#ffffffe6 url("assets/increase.svg") center / calc(38 * var(--u)) no-repeat; }
+.pizza-double .double-side[aria-checked=true] .double-side-check { background:var(--keeta-yellow,#ffe420) url("assets/minus.svg") center / calc(38 * var(--u)) no-repeat; }
+.pizza-double .double-side[aria-checked=true] .double-side-check::after { content:none; }
+@media (prefers-reduced-motion:reduce) { .pizza-double .double-drink-counter,.pizza-double .double-side-check { transition:none; } }
