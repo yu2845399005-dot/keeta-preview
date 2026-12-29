@@ -15,13 +15,13 @@ const categoryPages = [
 ];
 const brands = [
   ['McDonald','mcdonald',20], ['HEYTEA','heytea',20],
-  ["Let’s Pizza spaghetti barbecue",'pizza-hut',15], ['SATAY KING','satay',15]
+  [pizzaShopName,'pizza',20], ['SATAY KING','satay',15]
 ];
 const restaurants = [
   {name:storeName, photo:'cover.png', rating:4.8, reviews:'500+', time:'15-30', cuisine:'Lanches',
     top:true, offer:'30% off KD 2.000'},
-  {name:"Hardee's SEFARAT", photo:'home/hardees-card.png', rating:4.8, reviews:'1000+', time:'10-25',
-    distance:1.9, cuisine:'Lanches', rank:'#9 Steak'},
+  {name:pizzaShopName, photo:'pizza', rating:4.8, reviews:'500+', time:'20-35',
+    distance:1.9, cuisine:'Pizza', offer:'25% off selected pizzas'},
   {name:'Joe and The Juice Ramada', photo:'home/juice-card.png', rating:4.5, reviews:'500+', time:'30-40',
     distance:3.6, cuisine:'Cafeteria', offer:'15% off', selection:'25% off select'},
   {name:'Turkey restaurant,Najma', photo:'home/turkey-card.png', rating:4.2, reviews:'1000+', time:'35-40',
@@ -92,20 +92,21 @@ for (const rail of [categoryRail, $('.banners')]) {
   }, true);
 }
 brandRail.innerHTML = brands.map(([name,image,time]) =>
-  `<button data-brand="${name}"><img src="${previewAsset(`assets/home/${image}.png`)}" alt="">
+  `<button data-brand="${name}"><img src="${image==='pizza' ? pizzaArt.logo : previewAsset(`assets/home/${image}.png`)}" alt="">
     <span><strong>${name}</strong><small><b>Free</b> · ${time} min</small></span></button>`
 ).join('');
 
 function restaurantCard(shop) {
   const isBurger = shop.name === storeName;
-  const logo = isBurger ? '<img src="assets/home/biryani.png.webp" alt="">' : '';
+  const isPizza = shop.name === pizzaShopName;
+  const logo = isBurger ? '<img src="assets/home/biryani.png.webp" alt="">' : isPizza ? '<img src="'+pizzaArt.logo+'" alt="">' : '';
   const fee = shop.fee ? `<img src="assets/home/delivery-fee.png" alt="SAR">${shop.fee}` : '<b>Free</b>';
   const offer = shop.offer ? `<span class="restaurant-offers">
     <em>${shop.selection || isBurger ? '<img src="assets/home/offer-ticket.png" alt="">' : ''}${shop.offer}
       ${shop.selection ? '<img src="assets/home/currency.png" alt="SAR">60' : ''}</em>
     ${shop.selection ? '<em>' + shop.selection + '</em>' : ''}</span>` : '';
-  return `<button class="restaurant" ${isBurger ? 'data-page="store"' : 'data-preview'}>
-    <span class="restaurant-photo"><img src="${previewAsset(`assets/${shop.photo}`)}" alt="">${logo}</span>
+  return `<button class="restaurant" ${isBurger ? 'data-page="store"' : isPizza ? 'data-pizza-shop data-page="pizza-store"' : 'data-preview'}>
+    <span class="restaurant-photo"><img src="${isPizza ? pizzaArt.hero : previewAsset(`assets/${shop.photo}`)}" alt="">${logo}</span>
     <span class="restaurant-info"><strong>${shop.name}</strong>
       <span><img class="rating-star" src="assets/star.svg" alt="Rating"><b>${shop.rating}</b> (${shop.reviews})
         ${shop.top ? ' · <img src="assets/home/top-badge.png" alt=""><b>TOP</b>' : ''}</span>
@@ -165,7 +166,7 @@ function chooseHomeFilter(button, key, options) {
 }
 for (const button of [cuisineButton, sortButton]) button.dataset.label = button.textContent.trim();
 sortButton.onclick = () => chooseHomeFilter(sortButton, 'sort', ['Recommended','Rating','Delivery time']);
-cuisineButton.onclick = () => chooseHomeFilter(cuisineButton, 'cuisine', ['All cuisines','Lanches','Cafeteria','Turkish']);
+cuisineButton.onclick = () => chooseHomeFilter(cuisineButton, 'cuisine', ['All cuisines','Lanches','Pizza','Cafeteria','Turkish']);
 for (const button of $$('[data-fast], [data-rated]')) {
   button.onclick = () => {
     button.ariaPressed = button.ariaPressed !== 'true';
@@ -188,7 +189,9 @@ $('.home-categories').onclick = event => {
   }
 };
 brandRail.onclick = event => {
-  if (event.target.closest('button')) toast('Restaurant unavailable in this demo');
+  const b=event.target.closest('button');
+  if(b?.dataset.brand===pizzaShopName)openPage('pizza-store');
+  else if(b)toast('Restaurant unavailable in this demo');
 };
 restaurantList.onclick = event => {
   if (event.target.closest('[data-preview]')) toast('Restaurant unavailable in this demo');
