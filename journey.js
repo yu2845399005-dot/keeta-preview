@@ -53,6 +53,11 @@ document.addEventListener('keydown', event => {
 const feedbackMotion = new WeakMap();
 const screenMotion = new WeakMap();
 const easeUi = 'cubic-bezier(.22,.8,.25,1)';
+// Fetch and decode the celebration asset before the first interaction.
+const voucherRibbonAsset = new Image();
+voucherRibbonAsset.src = 'assets/voucher/ribbons.png';
+voucherRibbonAsset.decode?.().catch(() => {});
+let voucherCelebrationVersion = 0;
 function playMotion(element, frames, duration, map = feedbackMotion) {
   if (!element || reducedMotion.matches || !element.getClientRects().length || !element.animate) return;
   map.get(element)?.cancel();
@@ -450,28 +455,29 @@ function checkoutFooter() {
     <span class="voucher-mark-wrap" aria-hidden="true"><img class="voucher-mark offer-mark" src="assets/voucher/offer.png" alt=""><img class="voucher-mark applied-mark" src="assets/voucher/celebrate.png" alt=""></span>
     <strong aria-live="polite">${label}</strong>
     <button data-action="${voucher ? 'voucher' : 'extras'}"><span class="voucher-action-label">${applied ? 'Undo' : voucher ? 'Apply' : 'Add item'}</span></button>
+    <img class="voucher-ribbons" src="assets/voucher/ribbons.png" alt="" aria-hidden="true" style="opacity:0" decoding="async">
   </div>`;
 }
-function celebrateVoucher() {
+async function celebrateVoucher() {
   if (reducedMotion.matches) return;
   const strip = panel.querySelector('.promo-strip');
   if (!strip?.classList.contains('applied')) return;
-  strip.querySelectorAll('.voucher-ribbons').forEach(node => node.remove());
-  const ribbons = document.createElement('img');
-  ribbons.className = 'voucher-ribbons';
-  ribbons.src = 'assets/voucher/ribbons.png';
-  ribbons.alt = '';
-  strip.append(ribbons);
-  const effect = ribbons.animate([
+  const ribbons = strip.querySelector('.voucher-ribbons');
+  if (!ribbons) return;
+  const version = ++voucherCelebrationVersion;
+  ribbons.getAnimations().forEach(animation => animation.cancel());
+  playMotion(strip.querySelector('.voucher-mark-wrap'), [
+    {scale: .92}, {scale: 1.06, offset: .45}, {scale: 1}
+  ], 300);
+  // The first click on a cold cache must not run the animation while the PNG is still loading.
+  try { if (ribbons.decode) await ribbons.decode(); } catch (_) { return; }
+  if (version !== voucherCelebrationVersion || !ribbons.isConnected || !strip.classList.contains('applied')) return;
+  ribbons.animate([
     {opacity: 0, transform: 'translateY(14%) scale(.97)'},
     {opacity: .86, transform: 'translateY(0) scale(1)', offset: .28},
     {opacity: .74, transform: 'translateY(-4%)', offset: .60},
     {opacity: 0, transform: 'translateY(-8%)'}
   ], {duration: 720, easing: easeUi});
-  effect.onfinish = effect.oncancel = () => ribbons.remove();
-  playMotion(strip.querySelector('.voucher-mark-wrap'), [
-    {scale: .92}, {scale: 1.06, offset: .45}, {scale: 1}
-  ], 300);
 }
 function checkoutPage() {
   const delivery = state.mode === 'Delivery';
@@ -570,7 +576,10 @@ function patchCheckout(target, updated) {
   const nextStrip = updated.querySelector('.promo-strip');
   const applied = nextStrip.classList.contains('applied');
   strip.classList.toggle('applied', applied);
-  if (!applied) strip.querySelectorAll('.voucher-ribbons').forEach(node=>node.remove());
+  if (!applied) {
+    voucherCelebrationVersion++;
+    strip.querySelector('.voucher-ribbons')?.getAnimations().forEach(animation => animation.cancel());
+  }
   setMotionContent(strip.querySelector('strong'), nextStrip.querySelector('strong').innerHTML, true);
   target.querySelector('.pay-voucher-indicator').classList.toggle('is-active', applied);
   for (const selector of ['.voucher-info button', '.promo-strip button']) {
