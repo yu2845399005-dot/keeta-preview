@@ -878,8 +878,15 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
 .cart .line-controls .counter button { width:calc(58 * var(--u)); height:calc(60 * var(--u)); }
 .cart .line-controls .counter span { font-size:calc(24 * var(--u)); font-weight:500; }
 .cart .line-controls > button { position:absolute; top:100%; left:0; width:100%; color:#666666; font-size:calc(24 * var(--u)); font-weight:300; padding:calc(8 * var(--u)) 0; }
-.cart .preferences { position:relative; display:grid; gap:0; padding:calc(12 * var(--u)) calc(24 * var(--u)); border-radius:calc(32 * var(--u)); background:#f8f8fa; margin:var(--gutter) var(--gutter) calc(50 * var(--u)); border:0; }
-.cart .preferences::after { content:""; position:absolute; left:calc(-1 * var(--gutter)); right:calc(-1 * var(--gutter)); bottom:calc(-48 * var(--u)); height:calc(20 * var(--u)); background:#f0f1f5; }
+.cart .preferences { position:relative; display:grid; gap:0; padding:calc(12 * var(--u)) calc(24 * var(--u)); border-radius:calc(32 * var(--u)); background:#f8f8fa; margin:var(--gutter) var(--gutter) 0; border:0; }
+.cart .flow-scroll:has(.cart-items-panel) { display:flex; flex-direction:column; background:#f0f1f5; padding-bottom:0; }
+.cart .cart-items-panel { flex:none; padding-bottom:var(--gutter); background:#fff; border-radius:0 0 var(--round) var(--round); }
+.cart .cart-recs-panel { flex:1 0 auto; margin-top:calc(20 * var(--u)); padding:calc(40 * var(--u)) 0 calc(194 * var(--u)); border-radius:var(--round) var(--round) 0 0; background:#fff; min-width:0; }
+.cart .cart-recs-panel h2 { margin:0 var(--gutter) calc(24 * var(--u)); font-size:calc(32 * var(--u)); line-height:1.25; font-weight:600; }
+.cart .cart-recs-panel .products article { width:calc(184 * var(--u)); }
+.cart .cart-recs-panel .products article:not(:has(s)) .price { color:#000; }
+.cart .cart-recs-panel .products .inline-counter[data-open=false] { top:calc(124 * var(--u)); right:calc(12 * var(--u)); }
+.cart .cart-recs-panel .products .inline-counter[data-open=true] { top:calc(118 * var(--u)); right:calc(10 * var(--u)); }
 .cart .preferences button { display:flex; align-items:center; gap:calc(12 * var(--u)); width:100%; min-height:calc(72 * var(--u)); padding:0 calc(4 * var(--u)); text-align:left; background:transparent; border:none; box-shadow:none; color:#666666; font-family:"Readex Pro",sans-serif; font-size:calc(24 * var(--u)); font-weight:300; line-height:normal; letter-spacing:0; border-radius:0; }
 .cart .preferences button + button { border-top:0; }
 .cart .preferences button > span:not(.forward) { flex:1; }
