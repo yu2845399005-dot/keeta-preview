@@ -42,6 +42,35 @@ const content = $('.content');
 const panel = $('.journey');
 const extras = $('.extras');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const feedbackMotion = new WeakMap();
+const screenMotion = new WeakMap();
+const easeUi = 'cubic-bezier(.22,.8,.25,1)';
+function playMotion(element, frames, duration, map = feedbackMotion) {
+  if (!element || reducedMotion.matches || !element.getClientRects().length || !element.animate) return;
+  map.get(element)?.cancel();
+  const animation = element.animate(frames, {duration, easing: easeUi});
+  map.set(element, animation);
+  return animation;
+}
+// State is updated immediately; only the visual arrival of the new value is eased.
+function setMotionContent(element, value, html = false) {
+  if (!element || element[html ? 'innerHTML' : 'textContent'] === String(value)) return false;
+  element[html ? 'innerHTML' : 'textContent'] = value;
+  playMotion(element, [{opacity: .42, translate: '0 3px'}, {opacity: 1, translate: 'none'}], 190);
+  return true;
+}
+function replaceSectionSmooth(old, next) {
+  if (old.isEqualNode(next)) return;
+  const previousHeight = old.getBoundingClientRect().height;
+  old.replaceWith(next);
+  const height = next.getBoundingClientRect().height;
+  if (!reducedMotion.matches && Math.abs(previousHeight-height) > 1) {
+    next.style.overflow = 'clip';
+    const animation = playMotion(next, [{height: previousHeight+'px', opacity: .86}, {height: height+'px', opacity: 1}], 260);
+    if (animation) animation.finished.catch(()=>{}).finally(()=>{next.style.removeProperty('overflow');});
+    else next.style.removeProperty('overflow');
+  } else playMotion(next, [{opacity: .76}, {opacity: 1}], 180);
+}
 const scrollPositions = new Map();
 const cartButton = $('.store .checkout');
 const categories = $$('.categories [data-section]');
@@ -165,16 +194,16 @@ function updateStore() {
   if (!saving()) state.voucher = false;
   sessionStorage.setItem('keeta-demo', JSON.stringify(state));
   cartButton.setAttribute('aria-label', 'Cart (' + count() + ')');
-  $('.store .total span').textContent = money(total());
-  $('.store .quantity span').textContent = count();
+  setMotionContent($('.store .total span'), money(total()));
+  setMotionContent($('.store .quantity span'), count());
   const progressLabel = total() >= 3000 ? '30% off coupon unlocked!' :
     `Add KD ${Number(money(3000 - total()))} to save <em>KD 2</em>`;
   for (const label of $$('.saving strong')) {
-    if (label.innerHTML !== progressLabel) label.innerHTML = progressLabel;
+    setMotionContent(label, progressLabel, true);
   }
   if (extras.open) {
-    extras.querySelector('.total span').textContent = money(total());
-    extras.querySelector('.quantity span').textContent = count();
+    setMotionContent(extras.querySelector('.total span'), money(total()));
+    setMotionContent(extras.querySelector('.quantity span'), count());
     extras.querySelector('.checkout').disabled = !count();
   }
   document.documentElement.style.setProperty('--progress', Math.min(100, total() / 3000 * 100) + '%');
@@ -229,7 +258,37 @@ function updateCart() {
     const key = active?.hasAttribute('data-plus') ? 'plus' : active?.hasAttribute('data-minus') ? 'minus' : null;
     const index = key ? active.dataset[key] : null;
     const product = active?.closest('.basket-line')?.dataset.item;
+    const basketRows = [...tabPanel.querySelectorAll('.basket-line')];
+    const sameRows = basketRows.length === state.cart.length && basketRows.length > 0 &&
+      basketRows.every((row, i) => row.dataset.item === state.cart[i].id &&
+        (row.querySelector('.muted')?.textContent || '') === (state.cart[i].description || ''));
+    if (sameRows) {
+      const template = document.createElement('template');
+      template.innerHTML = basketPage();
+      const updatedRows = [...template.content.querySelectorAll('.basket-line')];
+      basketRows.forEach((row, i) => {
+        setMotionContent(row.querySelector('.counter span'), updatedRows[i].querySelector('.counter span').textContent);
+        setMotionContent(row.querySelector('.basket-price'), updatedRows[i].querySelector('.basket-price').innerHTML, true);
+      });
+      for (const selector of ['.basket-store-total strong', '.basket-store-total small']) {
+        setMotionContent(tabPanel.querySelector(selector), template.content.querySelector(selector).textContent);
+      }
+      return;
+    }
+    const oldRects = new Map(basketRows.map(row => [row.dataset.item + '|' + (row.querySelector('.muted')?.textContent || ''), row.getBoundingClientRect()]));
+    const footer = tabPanel.querySelector('.basket-store-total');
+    const footerTop = footer?.getBoundingClientRect().top;
     render();
+    for (const row of tabPanel.querySelectorAll('.basket-line')) {
+      const previous = oldRects.get(row.dataset.item + '|' + (row.querySelector('.muted')?.textContent || ''));
+      const shift = previous ? previous.top - row.getBoundingClientRect().top : 6;
+      if (Math.abs(shift) > 1) playMotion(row, [{translate: '0 '+shift+'px', opacity: previous ? 1 : .55}, {translate:'none', opacity:1}], 260);
+    }
+    const nextFooter = tabPanel.querySelector('.basket-store-total');
+    if (nextFooter && footerTop != null) {
+      const shift = footerTop - nextFooter.getBoundingClientRect().top;
+      if (Math.abs(shift)>1) playMotion(nextFooter, [{translate:'0 '+shift+'px'}, {translate:'none'}], 260);
+    }
     if (key && index != null) {
       const next = tabPanel.querySelector(`[data-${key}="${index}"]`);
       if (next?.closest('.basket-line')?.dataset.item === product) next.focus({preventScroll: true});
@@ -256,12 +315,12 @@ function updateCart() {
     row.querySelector('[data-plus]').dataset.plus = index;
     const edit = row.querySelector('[data-edit]');
     if (edit) edit.dataset.edit = index;
-    row.querySelector('.counter span').textContent = item.quantity;
-    row.querySelector('.line-price').textContent = kd(item.unit * item.quantity);
+    setMotionContent(row.querySelector('.counter span'), item.quantity);
+    setMotionContent(row.querySelector('.line-price'), kd(item.unit * item.quantity));
   });
   rows.slice(state.cart.length).forEach(row => row.remove());
-  target.querySelector('.flow-total .total').innerHTML = '<small>KD</small>' + money(total());
-  target.querySelector('.promo-strip strong').textContent = cartPromotion();
+  setMotionContent(target.querySelector('.flow-total .total'), '<small>KD</small>' + money(total()), true);
+  setMotionContent(target.querySelector('.promo-strip strong'), cartPromotion());
 }
 function lines(cart, editable = false) {
   return cart.map((item, index) => `<div class="line" data-item="${item.id}">
@@ -354,11 +413,12 @@ function summary() {
     return sum + listPrice * item.quantity;
   }, 0);
   const promotions = original - total();
-  return `<section class="summary"><strong>Order total <span>${kd(payAmount())}</span></strong>
-    <p>Items fee <span>${kd(original)}</span></p>
-    ${promotions ? '<p>Promotions <em>−' + kd(promotions) + '</em></p>' : ''}
-    ${discount() ? '<p>Voucher <em>−' + kd(discount()) + '</em></p>' : ''}
-    ${state.mode === 'Delivery' ? '<p>Delivery Fee <span class="free"><s>KD 1.000</s> Free</span></p>' : ''}
+  const reveal = (key, label, value, visible) => `<div class="summary-reveal${visible ? ' is-active' : ''}" data-summary-row="${key}" aria-hidden="${!visible}"><div class="summary-reveal-clip"><p>${label}${value}</p></div></div>`;
+  return `<section class="summary"><strong>Order total <span class="summary-total" aria-live="polite">${kd(payAmount())}</span></strong>
+    <p class="summary-item">Items fee <span class="summary-items-value">${kd(original)}</span></p>
+    ${reveal('promotions','Promotions','<em>−'+kd(promotions)+'</em>', Boolean(promotions))}
+    ${reveal('voucher','Voucher','<em>−'+kd(discount())+'</em>', Boolean(discount()))}
+    ${reveal('delivery','Delivery Fee','<span class="free"><s>KD 1.000</s> Free</span>',state.mode === 'Delivery')}
   </section>`;
 }
 const cardLogo = () => icon(state.payment.startsWith('Visa') ? 'visa' : 'mastercard');
@@ -372,36 +432,38 @@ function checkoutFooter() {
   return `<div class="flow-bar">
     <div class="flow-total">
       <span class="total">
-        ${applied ? '<img src="assets/voucher/applied.png" alt="">' : ''}
-        <small>KD</small>${money(payAmount())}
+        <span class="pay-voucher-indicator${applied ? ' is-active' : ''}" aria-hidden="true"><img src="assets/voucher/applied.png" alt=""></span>
+        <small>KD</small><span class="pay-value">${money(payAmount())}</span>
       </span>
       <button data-action="pay">Pay</button>
     </div>
   </div>
   <div class="promo-strip${applied ? ' applied' : ''}">
-    <img class="voucher-mark" src="${previewAsset(`assets/voucher/${applied ? 'celebrate' : 'offer'}.png`)}" alt="">
+    <span class="voucher-mark-wrap" aria-hidden="true"><img class="voucher-mark offer-mark" src="assets/voucher/offer.png" alt=""><img class="voucher-mark applied-mark" src="assets/voucher/celebrate.png" alt=""></span>
     <strong aria-live="polite">${label}</strong>
-    <button data-action="${voucher ? 'voucher' : 'extras'}">${applied ? 'Undo' : voucher ? 'Apply' : 'Add item'}</button>
+    <button data-action="${voucher ? 'voucher' : 'extras'}"><span class="voucher-action-label">${applied ? 'Undo' : voucher ? 'Apply' : 'Add item'}</span></button>
   </div>`;
 }
 function celebrateVoucher() {
   if (reducedMotion.matches) return;
   const strip = panel.querySelector('.promo-strip');
+  if (!strip?.classList.contains('applied')) return;
+  strip.querySelectorAll('.voucher-ribbons').forEach(node => node.remove());
   const ribbons = document.createElement('img');
   ribbons.className = 'voucher-ribbons';
-  ribbons.src = previewAsset('assets/voucher/ribbons.png');
+  ribbons.src = 'assets/voucher/ribbons.png';
   ribbons.alt = '';
   strip.append(ribbons);
   const effect = ribbons.animate([
-    {opacity: 0, transform: 'translateY(30%) scale(.86)'},
-    {opacity: 1, transform: 'translateY(0) scale(1)', offset: .3},
-    {opacity: 1, transform: 'translateY(-6%)', offset: .56},
-    {opacity: 0, transform: 'translateY(36%)'}
-  ], {duration: 1050, easing: 'ease-out'});
-  effect.onfinish = () => ribbons.remove();
-  strip.querySelector('.voucher-mark').animate([
-    {transform:'scale(.7) rotate(-12deg)'}, {transform:'scale(1.18) rotate(5deg)'}, {transform:'none'}
-  ], {duration: 360, easing: 'ease-out'});
+    {opacity: 0, transform: 'translateY(14%) scale(.97)'},
+    {opacity: .86, transform: 'translateY(0) scale(1)', offset: .28},
+    {opacity: .74, transform: 'translateY(-4%)', offset: .60},
+    {opacity: 0, transform: 'translateY(-8%)'}
+  ], {duration: 720, easing: easeUi});
+  effect.onfinish = effect.oncancel = () => ribbons.remove();
+  playMotion(strip.querySelector('.voucher-mark-wrap'), [
+    {scale: .92}, {scale: 1.06, offset: .45}, {scale: 1}
+  ], 300);
 }
 function checkoutPage() {
   const delivery = state.mode === 'Delivery';
@@ -413,7 +475,7 @@ function checkoutPage() {
       ${delivery ? '<button class="instructions" data-field="instructions"><span>' + (escapeText(state.instructions) || 'Delivery instructions') + '</span>' + icon('edit') + '</button>' : ''}
     </section>
     <section class="voucher-info"><button data-action="${voucher ? 'voucher' : 'extras'}">
-      ${icon('voucher')}${discount() ? '30% off voucher applied' : '30% off voucher'}${forward}
+      ${icon('voucher')}<span class="voucher-info-label">${discount() ? '30% off voucher applied' : '30% off voucher'}</span>${forward}
     </button></section>
     ${summary()}
     <section class="payment-method">
@@ -433,7 +495,7 @@ function reviewPage() {
     total: payAmount(), saved: discount(), instructions: state.instructions, note: state.note};
   return status() + `<div class="flow-scroll review">
     <div class="saved">
-      <img src="assets/payment-cards.png.webp" alt="">
+      <img src="assets/payment-cards.png" alt="">
       <h2>${discount() ? '<em>' + kd(discount()) + '</em><br>Saved' : kd(payAmount())}</h2>
       <p>${discount() ? 'Best voucher applied' : 'Order total'}</p>
     </div>
@@ -476,6 +538,37 @@ function categoryPage() {
 }
 const pages = {cart: cartPage, checkout: checkoutPage, review: reviewPage,
   orders: ordersPage, profile: profilePage, basket: basketPage, search: searchPage, categories: categoryPage};
+function patchCheckout(target, updated) {
+  for (const selector of ['.address', '.payment-method']) replaceSectionSmooth(target.querySelector(selector), updated.querySelector(selector));
+  // Keep the amount and controls mounted, so layout and focus remain stable on Apply/Undo.
+  for (const selector of ['.summary-total', '.summary-items-value', '.pay-value', '.voucher-info-label', '.voucher-action-label']) {
+    setMotionContent(target.querySelector(selector), updated.querySelector(selector).textContent);
+  }
+  for (const row of target.querySelectorAll('[data-summary-row]')) {
+    const next = updated.querySelector(`[data-summary-row="${row.dataset.summaryRow}"]`);
+    const visible = next.classList.contains('is-active');
+    const wasVisible = row.classList.contains('is-active');
+    if (visible) {
+      const prev = row.querySelector('p');
+      const fresh = next.querySelector('p');
+      if (wasVisible) setMotionContent(prev, fresh.innerHTML, true);
+      else prev.innerHTML = fresh.innerHTML;
+    }
+    // Keep the previous value visible while the row collapses; it is immediately hidden from assistive tech.
+    row.classList.toggle('is-active', visible);
+    row.setAttribute('aria-hidden', String(!visible));
+  }
+  const strip = target.querySelector('.promo-strip');
+  const nextStrip = updated.querySelector('.promo-strip');
+  const applied = nextStrip.classList.contains('applied');
+  strip.classList.toggle('applied', applied);
+  if (!applied) strip.querySelectorAll('.voucher-ribbons').forEach(node=>node.remove());
+  setMotionContent(strip.querySelector('strong'), nextStrip.querySelector('strong').innerHTML, true);
+  target.querySelector('.pay-voucher-indicator').classList.toggle('is-active', applied);
+  for (const selector of ['.voucher-info button', '.promo-strip button']) {
+    target.querySelector(selector).dataset.action = updated.querySelector(selector).dataset.action;
+  }
+}
 function render(reset = false) {
   const isTab = tabRoutes.includes(page);
   const target = isTab ? tabPanel : panel;
@@ -491,11 +584,7 @@ function render(reset = false) {
   if (!reset && page === 'checkout') {
     const updated = document.createElement('template');
     updated.innerHTML = markup;
-    for (const selector of ['.address', '.voucher-info', '.summary', '.payment-method', '.flow-bar', '.promo-strip']) {
-      const old = target.querySelector(selector);
-      const next = updated.content.querySelector(selector);
-      if (!old.isEqualNode(next)) old.replaceWith(next);
-    }
+    patchCheckout(target, updated.content);
   } else target.innerHTML = markup;
   setupStatus();
   if (page === 'search') {
@@ -509,7 +598,7 @@ function render(reset = false) {
   if (nextRail) nextRail.scrollLeft = horizontal;
   updateStore();
 }
-function showPage(route, editingItem = null) {
+function showPage(route, editingItem = null, direction = 1) {
   const previous = page;
   const previousView = tabRoutes.includes(previous) ? tabPanel : panel;
   const previousScroll = previousView.querySelector('.flow-scroll');
@@ -539,19 +628,18 @@ function showPage(route, editingItem = null) {
   if (!route || tabRoutes.includes(route) || route === 'store') {
     panel.close();
     if (route === 'store') {
-      if (!previous || tabRoutes.includes(previous)) enterScreen($('.store'));
+      if (!previous || tabRoutes.includes(previous)) enterScreen($('.store'), direction);
       return;
     }
     selectTab(route);
     if (route && route !== 'home') render(true);
-    else if (previous) enterScreen($('.home-feed'));
+    else if (previous) enterScreen($('.home-feed'), -1);
     return;
   }
   const changingPanel = panel.open && panel.getAttribute('aria-label') !== route;
   render(true);
   if (changingPanel && !reducedMotion.matches) {
-    panel.animate([{opacity: .65, transform: 'translateX(4%)'}, {opacity: 1, transform: 'none'}],
-      {duration: 230, easing: 'cubic-bezier(.22,.85,.23,1)'});
+    playMotion(panel, [{opacity: .84, translate: (direction * 18)+'px 0'}, {opacity: 1, translate: 'none'}], 260, screenMotion);
   }
   if (route === 'review') {
     let seconds = 5;
@@ -562,10 +650,8 @@ function showPage(route, editingItem = null) {
     }, 1000);
   }
 }
-function enterScreen(screen) {
-  if (reducedMotion.matches) return;
-  screen.animate([{opacity: .6, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}],
-    {duration: 230, easing: 'cubic-bezier(.22,.85,.23,1)'});
+function enterScreen(screen, direction = 1) {
+  playMotion(screen, [{opacity: .86, translate: (direction * 12)+'px 0'}, {opacity: 1, translate: 'none'}], 260, screenMotion);
 }
 function openPage(route, replace = false, editingItem = null) {
   if (route === page) return;
@@ -588,7 +674,7 @@ function closePage() {
 }
 window.addEventListener('popstate', () => {
   const route = history.state?.route;
-  showPage(!count() && ['checkout','review'].includes(route) ? 'orders' : route || '');
+  showPage(!count() && ['checkout','review'].includes(route) ? 'orders' : route || '', null, -1);
 });
 panel.addEventListener('cancel', event => {
   event.preventDefault();
@@ -632,7 +718,7 @@ const actions = {
   voucher() {
     state.voucher = !state.voucher;
     render();
-    if (state.voucher) celebrateVoucher();
+    if (page === 'checkout' && discount() > 0) celebrateVoucher();
   },
   payment() {
     state.payment = state.payment.startsWith('Visa') ? 'Mastercard •••• 4321' : 'Visa •••• 1224';
