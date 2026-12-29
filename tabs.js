@@ -82,7 +82,7 @@ function basketLine(item, index) {
         <div class="line-controls"><div class="counter">
           <button aria-label="Decrease" data-minus="${index}">${icon('minus')}</button><span>${item.quantity}</span>
           <button aria-label="Increase" data-plus="${index}">${icon('increase')}</button>
-        </div>${['meal','pizzaDeal','pizzaDouble','pizzaSingle'].includes(item.id) ? `<button class="basket-edit" data-edit="${index}">Edit</button>` : ''}</div>
+        </div>${specificationRoute(item.id) ? `<button class="basket-edit" data-edit="${index}">Edit</button>` : ''}</div>
       </div>
     </div>
   </div>`;

@@ -273,6 +273,14 @@ function price(id) {
   const [, unit, old] = catalog[id];
   return `<p class="price"><small>KD</small>${money(unit)}${old ? '<s>' + money(old) + '</s>' : ''}</p>`;
 }
+const pizzaIds=pizzaNames.map((_,i)=>'pizza'+i);
+function specificationRoute(id) {
+  if (id === 'meal') return 'meal';
+  if (id === 'pizzaDeal') return 'pizza-grid';
+  if (id === 'pizzaDouble') return 'pizza-double';
+  if (id === 'pizzaSingle' || pizzaIds.includes(id)) return 'pizza-single';
+  return null;
+}
 function card(id, offer = '') {
   return `<article><button data-product="${id}" class="product-card">
     <span class="dish">${picture(id)}${offer ? '<span class="discount">' + offer + '</span>' : ''}</span>
@@ -280,7 +288,7 @@ function card(id, offer = '') {
   </button>${inlineQuantity(id)}</article>`;
 }
 function inlineQuantity(id) {
-  return ['meal','pizzaDeal','pizzaDouble','pizzaSingle'].includes(id) ? '' : `<div class="inline-counter" data-counter="${id}" data-open="false">
+  return specificationRoute(id) ? '' : `<div class="inline-counter" data-counter="${id}" data-open="false">
     <button data-remove="${id}" aria-label="Decrease ${catalog[id][0]}" disabled tabindex="-1" aria-hidden="true">${icon('minus')}</button>
     <span aria-hidden="true"></span>
     <button data-product="${id}" aria-label="Add ${catalog[id][0]}">${icon('increase')}</button>
@@ -320,7 +328,6 @@ const burgerStoreSnapshot = {
   details: details
 };
 let configuredShop='burger';
-const pizzaIds=pizzaNames.map((_,i)=>'pizza'+i);
 function configureStore(shop) {
   if(configuredShop===shop)return;
   configuredShop=shop;
@@ -427,10 +434,8 @@ function addProduct(item, previous) {
   }
 }
 function add(id) {
-  if (id === 'meal') return openPage('meal');
-  if(id==='pizzaDeal')return openPage('pizza-grid');
-  if(id==='pizzaDouble')return openPage('pizza-double');
-  if(id==='pizzaSingle')return openPage('pizza-single');
+  const route = specificationRoute(id);
+  if (route) return openPage(route, false, null, id);
   addProduct({id, unit: catalog[id][1], quantity: 1});
   if (page === 'cart' || page === 'basket') updateCart();
 }
@@ -539,7 +544,7 @@ function lines(cart, editable = false) {
         <button aria-label="Decrease" data-minus="${index}">${icon('minus')}</button><span>${item.quantity}</span>
         <button aria-label="Increase" data-plus="${index}">${icon('increase')}</button>
       </div>
-      ${['meal','pizzaDeal','pizzaDouble','pizzaSingle'].includes(item.id) ? '<button data-edit="' + index + '">Edit</button>' : ''}
+      ${specificationRoute(item.id) ? '<button data-edit="' + index + '">Edit</button>' : ''}
     </div>` : '<span class="line-qty">' + icon('cross') + item.quantity + '</span>'}
   </div>`).join('');
 }
@@ -662,7 +667,13 @@ function summary() {
   },0);
   const promotions=original-total()+clubExtra(),club=clubSelected(),pack=packSelected();
   const clubBadge=promoTicket('club','summary-club');
-  const clubInfo='<button class="club-discount-info" data-action="clubInfo" aria-label="Club discount details">i</button>';
+  const clubInfo=`<button class="club-discount-info" data-action="clubInfo" aria-label="Club discount details">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <circle cx="12" cy="12" r="10"/>
+      <path d="M12 11v6" stroke-linecap="round"/>
+      <circle cx="12" cy="7.5" r="1.25" fill="currentColor" stroke="none"/>
+    </svg>
+  </button>`;
   const reveal=(key,label,value,visible)=>`<div class="summary-reveal${visible?' is-active':''}" data-summary-row="${key}" aria-hidden="${!visible}"><div class="summary-reveal-clip"><p><span>${label}</span>${value}</p></div></div>`;
   return `<section class="summary" data-club="${club}">
     <p class="summary-item">Subtotal <span class="summary-items-value">${summaryValue(original)}</span></p>
@@ -738,7 +749,10 @@ async function celebrateVoucher() {
     {opacity: 0, transform: 'translateY(-8%)'}
   ], {duration: 720, easing: easeUi});
 }
+const paymentCards = new Image();
+const paymentCardsSrc = 'assets/payment-cards.png';
 function checkoutPage() {
+  if (!paymentCards.src) paymentCards.src = paymentCardsSrc;
   const delivery = state.mode === 'Delivery';
   const voucher = saving();
   return heading('Check out', '<div class="options">' + modes() + '</div>') + `<div class="flow-scroll">
@@ -766,7 +780,7 @@ function reviewPage() {
     total: payAmount(), saved: discount(), instructions: state.instructions, note: state.note};
   return status() + `<div class="flow-scroll review">
     <div class="saved">
-      <img src="assets/payment-cards.png" alt="">
+      <img src="${paymentCardsSrc}" alt="">
       <h2>${discount() ? '<em>' + kd(discount()) + '</em><br>Saved' : kd(payAmount())}</h2>
       <p>${discount() ? 'Best voucher applied' : 'Order total'}</p>
     </div>
@@ -903,7 +917,7 @@ function showPage(route, editingItem = null, direction = 1) {
   if(route==='pizza-single') {
     panel.close();if(extras.open)extras.close();if($('.meal').open)hideMeal();
     $('.home').hidden=true;$('.store').hidden=false;updateStore();
-    showSinglePizza(editingItem);return;
+    showSinglePizza(editingItem, history.state?.pizzaId);return;
   }
   if(route==='pizza-double') {
     panel.close(); if(extras.open)extras.close(); if($('.meal').open)hideMeal();
@@ -964,7 +978,7 @@ function showPage(route, editingItem = null, direction = 1) {
 function enterScreen(screen, direction = 1) {
   playMotion(screen, [{opacity: .86, translate: (direction * 12)+'px 0'}, {opacity: 1, translate: 'none'}], 260, screenMotion);
 }
-function openPage(route, replace = false, editingItem = null) {
+function openPage(route, replace = false, editingItem = null, productId = editingItem?.id) {
   if(route==='extras'&&(!page||tabRoutes.includes(page))&&state.cartShop==='pizza')openPage('pizza-store');
   if (route === page) return;
   if (tabRoutes.includes(route) && tabRoutes.includes(page)) replace = true;
@@ -977,7 +991,9 @@ function openPage(route, replace = false, editingItem = null) {
   if (route === 'extras' && (!page || tabRoutes.includes(page))) openPage('store');
   if (!tabRoutes.includes(route)) scrollPositions.delete(route);
   const fromStore = page === 'store' || page === 'extras' || page === 'pizza-store' || page === 'pizza-grid' || page === 'pizza-double' || page === 'pizza-crust' || page === 'pizza-single' || (panel.open && history.state?.fromStore);
-  history[replace ? 'replaceState' : 'pushState']({route, fromStore}, '', '#' + route);
+  const entry = {route, fromStore};
+  if (route === 'pizza-single') entry.pizzaId = productId;
+  history[replace ? 'replaceState' : 'pushState'](entry, '', '#' + route);
   showPage(route, editingItem);
 }
 function closePage() {
@@ -1087,7 +1103,8 @@ document.addEventListener('click', event => {
   else if (data.minus) changeLine(data.minus, -1);
   else if (data.edit) {
     const item=state.cart[data.edit];
-    openPage(item?.id==='pizzaDeal'?'pizza-grid':item?.id==='pizzaDouble'?'pizza-double':item?.id==='pizzaSingle'?'pizza-single':'meal', false, item);
+    const route = specificationRoute(item?.id);
+    if (route) openPage(route, false, item);
   } else if (data.field) chooseField(data.field);
   else if (data.toggle) {
     state[data.toggle] = !state[data.toggle];

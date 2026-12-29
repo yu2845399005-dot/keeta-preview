@@ -227,20 +227,26 @@ doubleCrustFlow.addEventListener('click',e=>{
 });
 doubleCrustFlow.addEventListener('cancel',e=>{e.preventDefault();closePage();});
 
-/* Single pizza, from the Spicy Chicken Ranch specification. */
-const singleSizes=[['Small','10”',3300],['Medium','12”',5000],['Large','14”',7000]];
+/* Each single pizza has its own base price, with shared size upgrades. */
+const singleSizes=[['Small','10”',0],['Medium','12”',1700],['Large','14”',3700]];
 const singleCrusts=['Pan','Thin N Crispy'];
 const originalToppings=[['Sliced Mushrooms',200],['Grilled Chicken',350],['Fresh Cut Tomatoes',150],['Green Jalapeño Peppers',150],['Mozzarella Cheese',300],['Peri Peri Drizzle',200]];
 const ranchToppings=[['Sliced Jalapenos-S',500],['Grilled Chicken',500],['Fresh Cut Onions',500],['Mozzarella',500],['Tomatoes',500],['Mushrooms',500],['Fresh Garlic',500],['Pizza Sauce',500]];
 let singleConfig=null,singleEditing=null;
 const singleToppings=()=>singleConfig.original?originalToppings:ranchToppings;
 const singleToppingCount=()=>singleConfig.toppings.reduce((a,b)=>a+b,0);
-const singleUnit=()=>singleSizes[singleConfig.size][2]+singleConfig.toppings.reduce((sum,q,i)=>sum+q*singleToppings()[i][1],0);
+const sizePrice=index=>catalog[singleConfig.id][1]+singleSizes[index][2];
+const singleUnit=()=>sizePrice(singleConfig.size)+singleConfig.toppings.reduce((sum,q,i)=>sum+q*singleToppings()[i][1],0);
 function singleMarkup(){
- return '<div class="meal-nav"><div class="status"></div><button class="close-meal" data-back aria-label="Close"><img src="assets/pizza/close.svg" alt=""></button><span class="double-nav-title">'+catalog.pizzaSingle[0]+'</span></div>'+
- '<div class="meal-scroll"><div class="meal-hero single-hero"><img class="meal-image" src="assets/pizza/single.webp" alt="Spicy Chicken Ranch pizza"></div>'+
- '<section class="intro pizza-intro single-intro"><h2>Spicy Chicken Ranch</h2><p>Enjoy the best of both worlds with our Half &amp; Half Pizza, two flavors on one pizza, made just the way you like it.</p></section>'+
- '<section class="group pizza-choice-group single-group"><h3>Size</h3><div class="pizza-options" role="radiogroup" aria-label="Size">'+singleSizes.map(([name,dimension,price],i)=>'<button class="single-option single-size" data-single-size="'+i+'" role="radio" aria-checked="false"><span class="pizza-radio"></span><span class="single-size-art"><img src="assets/pizza/'+name.toLowerCase()+'.webp" alt="'+dimension+'"></span><span class="single-option-name">'+name+'</span><small class="single-option-price">'+kd(price)+'</small></button>').join('')+'</div></section>'+
+ const {id}=singleConfig;
+ const name=catalog[id][0];
+ const ranch=id==='pizzaSingle';
+ const photo=ranch?'assets/pizza/single.webp':'assets/pizza-light-'+pizzaIds.indexOf(id)+'.jpg';
+ const description=ranch?'Enjoy the best of both worlds with our Half &amp; Half Pizza, two flavors on one pizza, made just the way you like it.':'Freshly baked pizza';
+ return '<div class="meal-nav"><div class="status"></div><button class="close-meal" data-back aria-label="Close"><img src="assets/pizza/close.svg" alt=""></button><span class="double-nav-title">'+name+'</span></div>'+
+ '<div class="meal-scroll"><div class="meal-hero single-hero'+(ranch?'':' signature-hero')+'"><img class="meal-image" src="'+photo+'" alt="'+name+'"></div>'+
+ '<section class="intro pizza-intro single-intro"><h2>'+name+'</h2><p>'+description+'</p></section>'+
+ '<section class="group pizza-choice-group single-group"><h3>Size</h3><div class="pizza-options" role="radiogroup" aria-label="Size">'+singleSizes.map(([name,dimension],i)=>'<button class="single-option single-size" data-single-size="'+i+'" role="radio" aria-checked="false"><span class="pizza-radio"></span><span class="single-size-art"><img src="assets/pizza/'+name.toLowerCase()+'.webp" alt="'+dimension+'"></span><span class="single-option-name">'+name+'</span><small class="single-option-price">'+kd(sizePrice(i))+'</small></button>').join('')+'</div></section>'+
  '<section class="group pizza-choice-group single-group" data-single-crust-group><h3>Crust<span>Required</span></h3><p>Select 1</p><div class="pizza-options" role="radiogroup" aria-label="Crust">'+singleCrusts.map((name,i)=>'<button class="single-option single-crust" data-single-crust="'+i+'" role="radio" aria-checked="false"><span class="pizza-radio"></span>'+(i===0?'<small class="single-popular">Popular</small>':'')+'<span class="single-option-name">'+name+'</span></button>').join('')+'</div></section>'+
  '<section class="group pizza-choice-group single-group" data-single-toppings><h3>Toppings and Pizza Drizzle<span>Optional</span></h3><p>Select up to 10</p><div class="pizza-options">'+singleToppings().map(([name,price],i)=>'<article class="single-option single-topping"><div class="double-drink-counter single-counter" data-single-topping-count="'+i+'" data-open="false"><button data-single-topping="'+i+':-1" aria-label="Remove '+name+'" disabled><img src="assets/minus.svg" alt=""></button><span>0</span><button data-single-topping="'+i+':1" aria-label="Add '+name+'"><img src="assets/increase.svg" alt=""></button></div><span class="single-option-name">'+name+'</span><small class="single-option-price">+'+kd(price)+'</small></article>').join('')+'</div></section>'+
  '<section class="group double-request"><h3>Special request</h3><textarea aria-label="Special request" data-single-note maxlength="200" placeholder="We will notify the restaurant of your request. If it cannot be fulfilled, the order cannot be cancelled or refunded.">'+escapeText(singleConfig.note)+'</textarea><small class="double-note-count"></small></section></div>'+
@@ -263,12 +269,13 @@ function updateSinglePizza(){
  setMotionContent(pizzaFlow.querySelector('.meal-price .total span'),money(singleUnit()*q));setMotionContent(pizzaFlow.querySelector('[data-single-next] .next'),ready?'Add to cart':'Next');
  pizzaFlow.querySelector('.double-note-count').textContent=singleConfig.note.length+'/200';
 }
-function showSinglePizza(editing=null){
+function showSinglePizza(editing=null,id='pizzaSingle'){
+ if(specificationRoute(id)!=='pizza-single')id='pizzaSingle';
  closeDoubleCrust(true);
  pizzaFlow.classList.remove('pizza-double');pizzaFlow.classList.add('pizza-grid','pizza-single');
  const c=editing?.choices||[];singleEditing=editing;
  const original=!!editing&&c[2]?.length===originalToppings.length;
- singleConfig={original,size:Number.isInteger(c[0])&&singleSizes[c[0]]?c[0]:0,crust:Number.isInteger(c[1])&&singleCrusts[c[1]]?c[1]:-1,toppings:(original?originalToppings:ranchToppings).map((_,i)=>Math.max(0,Number(c[2]?.[i])||0)),note:typeof c[3]==='string'?c[3]:'',quantity:editing?.quantity||1};
+ singleConfig={id,original,size:Number.isInteger(c[0])&&singleSizes[c[0]]?c[0]:0,crust:Number.isInteger(c[1])&&singleCrusts[c[1]]?c[1]:-1,toppings:(original?originalToppings:ranchToppings).map((_,i)=>Math.max(0,Number(c[2]?.[i])||0)),note:typeof c[3]==='string'?c[3]:'',quantity:editing?.quantity||1};
  pizzaFlow.innerHTML=singleMarkup();revealPizzaHero();updateSinglePizza();setupStatus();
  if(!pizzaFlow.open){pizzaFlow.showModal();pizzaFlow.getBoundingClientRect();}
  pizzaFlow.classList.add('visible');
@@ -285,7 +292,7 @@ pizzaFlow.addEventListener('click',e=>{
   if(singleConfig.crust<0){pizzaFlow.querySelector('[data-single-crust-group]').scrollIntoView({behavior:reducedMotion.matches?'instant':'smooth',block:'start'});return;}
   const choices=[singleConfig.size,singleConfig.crust,singleConfig.toppings.slice(),singleConfig.note];
   const desc=[singleSizes[singleConfig.size][0]+' '+singleSizes[singleConfig.size][1],singleCrusts[singleConfig.crust],...singleToppings().flatMap(([name],i)=>singleConfig.toppings[i]?[name+(singleConfig.toppings[i]>1?' ×'+singleConfig.toppings[i]:'')]:[])].join(', ');
-  addProduct({id:'pizzaSingle',choices,description:desc,unit:singleUnit(),quantity:singleConfig.quantity},singleEditing);singleEditing=null;closePage();toast('Added to cart');return;
+  addProduct({id:singleConfig.id,choices,description:desc,unit:singleUnit(),quantity:singleConfig.quantity},singleEditing);singleEditing=null;closePage();toast('Added to cart');return;
  }else return;
  updateSinglePizza();
 });
