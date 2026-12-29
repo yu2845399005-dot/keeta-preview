@@ -310,7 +310,7 @@ function configureStore(shop) {
   const labels=isPizza?['Promo items','Picks for you','Signature pizzas']:burgerStoreSnapshot.categoryLabels;
   categories.forEach((b,i)=>{b.textContent=labels[i];b.classList.toggle('active',i===0)});
   if(isPizza){
-    const menu={promo:['pizzaDeal',...pizzaIds.slice(0,2)],picks:pizzaIds.slice(2),canteen:pizzaIds};
+    const menu={promo:['pizzaDeal',...pizzaIds.slice(0,3)],picks:pizzaIds.slice(2),canteen:pizzaIds};
     $('#catalog').innerHTML=categories.map(button=>{
       const key=button.dataset.section,items=menu[key];
       const list=key==='canteen'?items.map(id=>row(id,['Freshly baked pizza'])).join(''):'<div class="rail products '+key+'">'+items.map(id=>card(id,id==='pizzaDeal'?'25% off':'')).join('')+'</div>';
@@ -529,8 +529,8 @@ function cartPage() {
     ${empty ? '<div class="empty">Cart is empty<button data-page="'+(state.cartShop==='pizza'?'pizza-store':'store')+'">Add item</button></div>' : lines(state.cart, true)}
     ${empty ? '' : `<div class="preferences">
       <button data-toggle="utensils" aria-pressed="${state.utensils}">${icon('cutlery')}<span>Include cutlery</span><i class="preference-switch" aria-hidden="true"></i></button>
-      <button data-toggle="unavailable" aria-pressed="${state.unavailable}">${icon('stock')}<span>When unavailable</span><small class="availability-value">${state.unavailable?'Replace':'Refund'}</small>${forward}</button>
-      <button data-field="note">${icon('note')}<span>Note to restaurant</span>${state.note ? icon('check') : forward}</button>
+      <button data-toggle="unavailable" aria-pressed="${state.unavailable}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h18M5 16a7 7 0 0 1 14 0M12 9V7.5M10.5 7.5h3M2.5 19h19"/></svg><span>When unavailable</span><small class="availability-value">${state.unavailable?'Replace':'Refund'}</small>${forward}</button>
+      <button data-field="note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6M8 9h3m-3 4h2m-2 4h7M13 12l1-4 5-5 3 3-5 5-4 1z"/></svg><span>Note to restaurant</span>${state.note ? icon('check') : forward}</button>
     </div>`}
     ${'<h2>Anything else?</h2><div class="rail products">'+(state.cartShop==='pizza'?pizzaIds:['cola','sprite','curly','pie','fries']).map(id=>card(id)).join('')+'</div>'}
   </div>` + (empty ? '' : bar('Check out','checkout') + `<button class="promo-strip" data-page="extras">
