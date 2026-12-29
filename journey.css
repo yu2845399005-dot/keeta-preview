@@ -674,48 +674,61 @@ button:focus-visible { outline: 2px solid #9b7300; outline-offset: 2px; }
   border-radius: 1em;
 }
 .review.journey { background: linear-gradient(179deg, #f5f6fa, #fff); }
+.review.flow-scroll { padding-bottom: 0; }
 .review .saved {
   position: relative;
-  height: calc(435 * var(--u));
-  padding: calc(138 * var(--u)) 0 0 var(--round);
+  height: calc(644 * var(--u));
+  padding-top: calc(92 * var(--u));
+  text-align: center;
   font-size: var(--small);
   font-weight: 300;
-  line-height: calc(30 * var(--u));
+  line-height: calc(34 * var(--u));
 }
 .saved h2 {
   position: relative;
   margin: 0;
   font-size: calc(64 * var(--u));
-  line-height: calc(67 * var(--u));
+  font-weight: 700;
+  line-height: calc(90 * var(--u));
+  white-space: nowrap;
 }
-.saved p { position: relative; margin-top: calc(12 * var(--u)); }
+.saved h2 em { color: #f0390e; }
+.saved p { position: relative; margin: 0; }
 .saved img {
   position: absolute;
-  top: calc(14 * var(--u));
-  right: 0;
-  width: calc(384 * var(--u));
-  height: calc(464 * var(--u));
+  bottom: calc(-66 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(712 * var(--u));
+  height: calc(544 * var(--u));
   object-fit: contain;
+  mask-image: radial-gradient(ellipse 47% 49% at 55% 50%, black 77%, transparent 100%);
+  pointer-events: none;
 }
 .review section {
   position: relative;
   margin: 0 calc(36 * var(--u)) 0 calc(28 * var(--u));
-  padding: calc(56 * var(--u)) var(--gutter);
+  min-height: calc(678 * var(--u));
+  padding: calc(56 * var(--u)) var(--gutter) calc(34 * var(--u));
   box-shadow: 0 calc(4 * var(--u)) calc(20 * var(--u)) #00000008;
   display: flex;
   flex-direction: column;
-  gap: calc(48 * var(--u));
+  justify-content: space-between;
+  gap: calc(36 * var(--u));
 }
-.review section h2 { margin: 0; font-size: var(--round); font-weight: 600; line-height: calc(50 * var(--u)); }
+.review section h2 { margin: 0; font-size: var(--round); font-weight: 600; line-height: calc(56 * var(--u)); }
+.review section > div:first-of-type { max-width: calc(565 * var(--u)); }
+.review section > div { display: flex; flex-direction: column; gap: calc(8 * var(--u)); }
+.review section > div:last-child p + p { margin-top: calc(4 * var(--u)); }
 .review section strong { font-weight: 500; line-height: calc(39 * var(--u)); }
 .review section p {
-  margin-top: calc(8 * var(--u));
+  margin: 0;
   line-height: calc(38 * var(--u));
   font-weight: 300;
   color: #666;
   overflow-wrap: anywhere;
 }
-.review-payment { display: flex; align-items: center; gap: calc(14 * var(--u)); }
+.review-payment { display: flex; align-items: center; gap: calc(13 * var(--u)); }
 .review-payment .icon { height: calc(36 * var(--u)); object-fit: contain; }
 .review-payment .icon[src$="mastercard.svg"] { padding-inline: calc(5 * var(--u)); }
 .review-payment span:last-child { margin-left: calc(12 * var(--u)); }
@@ -728,13 +741,14 @@ button:focus-visible { outline: 2px solid #9b7300; outline-offset: 2px; }
   padding: var(--small) var(--gutter) calc(68 * var(--u));
   background: transparent;
 }
-.review.journey .confirm button { height: calc(106 * var(--u)); padding: 0; }
+.review.journey .confirm button { height: calc(96 * var(--u)); padding: 0; line-height: calc(45 * var(--u)); }
 .review.journey .confirm button:first-child { width: calc(211 * var(--u)); background: #f5f6fa; }
+.review.journey .confirm::after { background: var(--market-icon); }
 @media (max-height: 700px) {
   .review.journey .confirm { padding-bottom: calc(44 * var(--u)); }
-  .review .saved { height: calc(370 * var(--u)); padding-top: calc(100 * var(--u)); }
-  .saved img { height: calc(380 * var(--u)); }
-  .review section { gap: var(--gutter); padding-block: var(--gutter); }
+  .review .saved { height: calc(510 * var(--u)); padding-top: var(--round); }
+  .saved img { height: calc(430 * var(--u)); bottom: calc(-48 * var(--u)); }
+  .review section { min-height: 0; gap: var(--gutter); padding-block: var(--gutter); }
 }
 @media (display-mode: standalone) {
   .checkout-page .promo-strip::after, .review.journey .confirm::after { display: none; }

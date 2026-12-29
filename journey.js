@@ -866,16 +866,16 @@ function reviewPage() {
     recipient: state.mode === 'Delivery' ? recipient() : '', note: state.note};
   return status() + `<div class="flow-scroll review">
     <div class="saved">
-      ${$('#payment-artwork').innerHTML}
-      <h2>${discount() ? '<em>' + kd(discount()) + '</em><br>Saved' : kd(payAmount())}</h2>
-      <p>${discount() ? 'Best voucher applied' : 'Order total'}</p>
+      <img src="assets/confirmation-bag.png" alt="" width="712" height="544">
+      <h2>${draftOrder.saved ? 'Saved <em>' + kd(draftOrder.saved) + '</em>' : kd(draftOrder.total)}</h2>
+      <p>${draftOrder.saved ? 'Best voucher applied' : 'Order total'}</p>
     </div>
     <section><h2>Placing order…</h2>
       <div><strong>${state.mode === 'Delivery' ? 'Address' : 'Pickup'}</strong>
         <p>${state.mode === 'Delivery' ? escapeText(state.address) : activeShopName()}</p>
-        ${draftOrder.instructions ? '<p>' + escapeText(draftOrder.instructions) + '</p>' : ''}
+        ${state.mode === 'Delivery' && state.instructions ? '<p>' + escapeText(state.instructions) + '</p>' : ''}
       </div>
-      <div><strong>Est.arrival</strong><p>${arrivalWindow(draftOrder.eta)}</p></div>
+      <div><strong>Est.arrival</strong><p>${arrivalWindow(draftOrder.eta).replace('–', '-')}</p></div>
       <div><strong>Payment</strong>
         <p class="review-payment">${cardLogo()}<span>****${escapeText(state.payment.slice(-4))}</span><span>${kd(payAmount())}</span></p>
       </div>
