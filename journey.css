@@ -768,3 +768,51 @@ button:focus-visible { outline: 2px solid #9b7300; outline-offset: 2px; }
 .cart .flow-bar { position: relative; z-index: 2; margin-top: calc(-154 * var(--u)); background: transparent; pointer-events: none; }
 .cart .flow-total { pointer-events: auto; }
 @media (orientation: landscape) and (max-height: 540px) { .cart .flow-bar { margin-top: calc(-122 * var(--u)); } }
+
+/* Native-device preview and checkout alignment */
+html[data-input-mode="pointer"] button:focus-visible { outline: none; }
+.checkout-page .summary > strong,
+.checkout-page .summary > .summary-item,
+.checkout-page .summary .summary-reveal-clip > p {
+  display: grid; grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: baseline; justify-content: stretch; column-gap: var(--small);
+  width: 100%; text-align: left;
+}
+.checkout-page .summary > strong > span,
+.checkout-page .summary > .summary-item > span,
+.checkout-page .summary .summary-reveal-clip > p > :last-child {
+  justify-self: end; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.checkout-page .summary .summary-reveal-clip .free { display: inline-flex; align-items: baseline; gap: calc(8 * var(--u)); }
+.checkout-page .summary .summary-reveal-clip .free s { margin-right: 0; }
+@media (hover: none) and (pointer: coarse), (display-mode: standalone) {
+  /* Actual OS already supplies status bar and home gesture; keep simulations for desktop only. */
+  html, body { width:100%; height:100%; margin:0; overflow:hidden; overscroll-behavior:none; }
+  html .status { display: none !important; }
+  html .bottom-tabs::after, html .meal-bar::after, html .saving::after,
+  html .checkout-page .promo-strip::after, html .review.journey .confirm::after { display: none !important; }
+  .store { --nav: calc(88 * var(--u) + var(--top)); }
+  html .store-nav, html .meal-nav { height: calc(88 * var(--u) + var(--top)); }
+  .store .hero { padding-top: calc(76 * var(--u) + var(--top)); }
+  html .home-feed { background: linear-gradient(#ffe41e 0 calc(294 * var(--u) + var(--top)), white 0); }
+  html .home-body { padding-bottom: calc(154 * var(--u) + var(--bottom)); }
+  html .home .tab-panel .flow-scroll { padding-bottom: calc(154 * var(--u) + var(--bottom)); }
+  html .home .bottom-tabs { bottom: calc(var(--bottom) + 12 * var(--u)); height: calc(130 * var(--u)); }
+  html .meal .close-meal { top: calc(12 * var(--u) + var(--top)); }
+  html .meal-scroll { padding-bottom: calc(156 * var(--u) + var(--bottom)); scroll-padding-bottom: calc(156 * var(--u) + var(--bottom)); scroll-padding-top: calc(88 * var(--u) + var(--top)); }
+  html .meal-bar { padding-bottom: calc(18 * var(--u) + var(--bottom)); }
+  html .meal-image { height: auto; object-fit: contain; }
+  html .store .saving { padding-top: calc(22 * var(--u)); padding-bottom: calc(22 * var(--u) + var(--bottom)); }
+  html .extras .saving { padding-bottom: calc(20 * var(--u) + var(--bottom)); }
+  .journey:not(.extras) { padding-bottom: 0; }
+  .checkout-page .promo-strip { height: auto; min-height: calc(100 * var(--u) + var(--bottom)); padding-top: calc(18 * var(--u)); padding-bottom: calc(18 * var(--u) + var(--bottom)); }
+  .cart .promo-strip { padding-block: calc(24 * var(--u)) calc(24 * var(--u) + var(--bottom)); }
+  .cart:not(:has(.flow-bar)) .flow-scroll, .search.journey .flow-scroll, .categories.journey .flow-scroll { padding-bottom: calc(var(--round) + var(--bottom)); }
+  .review.journey .confirm { padding-bottom: calc(24 * var(--u) + var(--bottom)); }
+  .home-search input, input.search, .entry textarea { font-size: max(16px, var(--body, 16px)); }
+  .journey, .meal, .home, .store { height: 100dvh; max-height: 100dvh; }
+  .journey.extras { height: min(calc(1200 * var(--u) + var(--bottom)), 82dvh); }
+}
+@media (hover: none) and (pointer: coarse) and (max-width: 600px), (display-mode: standalone) and (max-width: 600px) {
+  html .home, html .store, html .meal, html .journey { width:100%; max-width:none; }
+}
