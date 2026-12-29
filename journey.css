@@ -818,3 +818,17 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
 @media (hover: none) and (pointer: coarse) and (max-width: 600px), (display-mode: standalone) and (max-width: 600px) {
   html .home, html .store, html .meal, html .journey { width:100%; max-width:none; }
 }
+
+/* Match the real mobile browser chrome to the screen and fill the bottom inset. */
+@media (hover: none) and (pointer: coarse), (display-mode: standalone) {
+  html, body { background-color: #fff; }
+  html[data-chrome="home"] { background-color: #ffe41e; }
+  html[data-chrome="home"] body {
+    background: linear-gradient(#ffe41e 0 18%, #fff 34%);
+  }
+  html .home .bottom-tabs {
+    bottom: 0;
+    height: calc(142 * var(--u) + var(--bottom));
+    padding-bottom: calc(var(--bottom) + 12 * var(--u));
+  }
+}
