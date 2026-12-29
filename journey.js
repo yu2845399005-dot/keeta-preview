@@ -943,7 +943,7 @@ function voucherInfo(){
  const rate = isGrill() ? '20%' : '30%';
  const label=packSelected()?kd(packBenefit())+' off voucher applied':regularDiscount()?rate+' off voucher applied':saving()?rate+' off voucher available':'No voucher available now';
  return `<section class="voucher-info" data-voucher-status="${club?'club':applied?'applied':'outline'}"><button data-action="voucherDetails">
- <span class="voucher-info-icon-stack" aria-hidden="true">${promoTicket('outline','info-icon-outline')}<img class="info-icon-applied" src="assets/checkout-voucher.svg" alt="">${promoTicket('club','info-icon-club')}</span><span class="voucher-info-label">${label}</span>${checkoutArrow}
+ <span class="voucher-info-icon-stack" aria-hidden="true">${promoTicket('outline','info-icon-outline')}<img class="info-icon-applied" src="assets/checkout-voucher.svg" alt=""><img class="info-icon-club" src="assets/voucher/club-ticket.svg" alt=""></span><span class="voucher-info-label">${label}</span>${checkoutArrow}
  </button>
  ${visaEligible() ? `<button class="visa-offer" data-action="visaOffer" aria-pressed="${!state.skipVisa}">
    ${icon('visa')}<span class="voucher-info-label">30% off Visa voucher ${state.skipVisa?'available':'applied'}</span>${checkoutArrow}
