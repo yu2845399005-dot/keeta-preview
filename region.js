@@ -69,6 +69,7 @@ function placeRegionSwitch() {
     host.append(regionSwitch);
   }
   regionSwitch.dataset.side = dock.side;
+  regionSwitch.classList.toggle('in-status-bar', host.classList.contains('checkout-page') && !dock.moved);
   regionSwitch.style.setProperty('--dock-y', dock.fraction * 100 + '%');
 }
 const regionObserver = new MutationObserver(placeRegionSwitch);
@@ -99,6 +100,7 @@ regionBall.addEventListener('pointermove', event => {
   regionSwitch.style.left = Math.max(margin,Math.min(bounds.width-size-margin,x))+'px';
   regionSwitch.style.top = Math.max(0,Math.min(bounds.height-size,y))+'px';
   dock.side = x + size/2 < bounds.width/2 ? 'left' : 'right';
+  dock.moved = true;
   dock.fraction = Math.min(1, Math.max(0,(y+size/2) / bounds.height));
 });
 let suppressTap = false;

@@ -178,7 +178,7 @@ const categories = $$('.categories [data-section]');
 const initialCart = [{id: 'classic', quantity: 1, unit: 2000}];
 const state = JSON.parse(sessionStorage.getItem('keeta-demo') || 'null') || {
   cart: initialCart, orders: [], mode: 'Delivery', favorite: false, voucher: false,
-  note: '', instructions: '', address: 'Mei Common Building, Namsan Street, Hong Kong',
+  note: '', instructions: '', address: 'Merit Commercial Building, Nannan Street, Hong Kong',
   utensils: false, unavailable: false, payment: 'Visa •••• 1224'
 };
 // The two merchants maintain independent carts; checkout uses the selected merchant.
@@ -689,10 +689,16 @@ function filterExtras(index) {
 setupExtras();
 const summaryValue=(amount,negative=false)=> (negative?'−':'')+'<small>'+currency()+'</small> <span>'+money(amount)+'</span>';
 function summary() {
-  const original=state.cart.reduce((sum,item)=>{
-    const listPrice=item.id==='meal'?item.unit+500:catalog[item.id][2]||item.unit;
-    return sum+listPrice*item.quantity;
-  },0);
+  const items = state.cart.map(item => {
+    const listPrice = item.id === 'meal' ? item.unit + 500 : catalog[item.id][2] || item.unit;
+    return {label: item.quantity + ' × ' + catalog[item.id][0], amount: listPrice * item.quantity,
+      saving: (listPrice - item.unit) * item.quantity};
+  });
+  const original = items.reduce((sum, item) => sum + item.amount, 0);
+  const breakdown = (label, amount, negative = false) =>
+    `<p><span>${escapeText(label)}</span><span>${summaryValue(amount, negative)}</span></p>`;
+  const expand = '<span class="fee-arrow" aria-hidden="true"></span>';
+  const promoDetails = items.filter(item => item.saving).map(item => breakdown(item.label, item.saving, true)).join('');
   const promotions=original-total()+clubExtra(),club=clubSelected(),pack=packSelected();
   const clubBadge=promoTicket('club','summary-club');
   const clubInfo=`<button class="club-discount-info" data-action="clubInfo" aria-label="Club discount details">
@@ -702,19 +708,29 @@ function summary() {
       <circle cx="12" cy="7.5" r="1.25" fill="currentColor" stroke="none"/>
     </svg>
   </button>`;
-  const reveal=(key,label,value,visible)=>`<div class="summary-reveal${visible?' is-active':''}" data-summary-row="${key}" aria-hidden="${!visible}"><div class="summary-reveal-clip"><p><span>${label}</span>${value}</p></div></div>`;
+  const reveal=(key,label,value,visible,details='')=>`<div class="summary-reveal${visible?' is-active':''}" data-summary-row="${key}" aria-hidden="${!visible}"><div class="summary-reveal-clip"><p><span>${label}</span>${value}</p>${details}</div></div>`;
+  const promoToggle = '<button data-action="promoBreakdown" aria-expanded="false">Promotions '+expand+'</button>';
   return `<section class="summary" data-club="${club}">
-    <p class="summary-item">Subtotal <span class="summary-items-value">${summaryValue(original)}</span></p>
-    ${reveal('promotions',club?'Discount '+clubBadge+clubInfo:'Item discount','<em>'+summaryValue(promotions,true)+'</em>',Boolean(promotions))}
+    <strong class="summary-total-row">Order total <span class="summary-total" aria-live="polite">${summaryValue(payAmount())}</span></strong>
+    <details class="fee-details">
+      <summary><span>Items fee ${expand}</span><span class="summary-items-value">${summaryValue(original)}</span></summary>
+      ${items.map(item => breakdown(item.label, item.amount)).join('')}
+    </details>
+    ${reveal('promotions',club?'Discount '+clubBadge+clubInfo:promoToggle,
+      '<em>'+summaryValue(promotions,true)+'</em>',Boolean(promotions),
+      club ? '' : '<div class="promo-breakdown" hidden>'+promoDetails+'</div>')}
     ${reveal('voucher','Voucher','<em>'+summaryValue(discount(),true)+'</em>',Boolean(discount()))}
     ${reveal('pack','Voucher pack','<span>'+summaryValue(packOffer.fee)+'</span>',pack)}
     ${reveal('delivery',club?'Free delivery '+clubBadge:'Delivery Fee',club?'<span class="free"><s>−'+kd(1000)+'</s></span>':'<span class="free"><s>'+kd(1000)+'</s> Free</span>',state.mode==='Delivery')}
     ${reveal('club','Club fee','<span>'+summaryValue(clubOffer.fee)+'</span>',club)}
-    <strong class="summary-total-row">Total <span class="summary-total" aria-live="polite">${summaryValue(payAmount())}</span></strong>
   </section>`;
 }
 const cardLogo = () => icon(state.payment.startsWith('Visa') ? 'visa' : 'mastercard');
-const arrival = '16:42 - 16:55';
+const arrivalEnd = '18:55';
+const arrival = '18:42 - ' + arrivalEnd;
+const deliveryInstructions = () => state.instructions || 'Hand it to me';
+const recipient = () => state.recipient ?? 'Lee +1 404 2324 2434';
+const checkoutArrow = '<img class="checkout-arrow" src="assets/checkout-arrow.svg" alt="">';
 function checkoutPromoMode(){
  if(clubSelected()||clubEligible()&&!voucherSuccessVisible)return 'club';
  if(packSelected()||packEligible())return 'pack';
@@ -753,7 +769,7 @@ function voucherInfo(){
  const applied=discount()>0,club=clubSelected();
  const label=packSelected()?kd(packBenefit())+' off voucher applied':regularDiscount()?'30% off voucher applied':saving()?'30% off voucher available':'No voucher available now';
  return `<section class="voucher-info" data-voucher-status="${club?'club':applied?'applied':'outline'}"><button data-action="voucherDetails">
- <span class="voucher-info-icon-stack" aria-hidden="true">${promoTicket('outline','info-icon-outline')}<img class="info-icon-applied" src="assets/voucher.svg" alt="">${promoTicket('club','info-icon-club')}</span><span class="voucher-info-label">${label}</span><span class="voucher-details">Details ${forward}</span>
+ <span class="voucher-info-icon-stack" aria-hidden="true">${promoTicket('outline','info-icon-outline')}<img class="info-icon-applied" src="assets/checkout-voucher.svg" alt="">${promoTicket('club','info-icon-club')}</span><span class="voucher-info-label">${label}</span>${checkoutArrow}
  </button></section>`;
 }
 async function celebrateVoucher() {
@@ -779,17 +795,22 @@ async function celebrateVoucher() {
 }
 function checkoutPage() {
   const delivery = state.mode === 'Delivery';
-  const voucher = saving();
   return heading('Check out', '<div class="options">' + modes() + '</div>') + `<div class="flow-scroll">
     <section class="address">
-      <button ${delivery ? 'data-field="address"' : 'disabled'}>${icon('pin')}<span>${delivery ? escapeText(state.address) : activeShopName()}</span>${delivery ? forward : ''}</button>
-      <div class="arrival">${icon('clock')}<span>Est. arrival ${arrival}</span></div>
-      ${delivery ? '<button class="instructions" data-field="instructions"><span>' + (escapeText(state.instructions) || 'Delivery instructions') + '</span>' + icon('edit') + '</button>' : ''}
+      <button ${delivery ? 'data-field="address"' : 'disabled'}>
+        ${icon('checkout-pin')}<span>${delivery ? escapeText(state.address) : activeShopName()}
+        ${delivery && recipient() ? '<small>' + escapeText(recipient()) + '</small>' : ''}</span>${delivery ? checkoutArrow : ''}
+      </button>
+      <div class="arrival">${icon('checkout-clock')}<div>Est. arrival ${arrival}
+        ${delivery ? `<small class="delivery-promise"><img src="assets/checkout-promise.svg" alt="">
+          <span>Get <b>${region === 'BR' ? kd(10000) : 'KD 10'}</b> voucher if later than ${arrivalEnd}</span></small>` : ''}
+      </div></div>
+      ${delivery ? `<button class="instructions" data-field="instructions"><span>Delivery instructions : ${escapeText(deliveryInstructions())}</span>${checkoutArrow}</button>` : ''}
     </section>
     ${voucherInfo()}
     ${summary()}
     <section class="payment-method">
-      <button class="payment" data-action="payment"><strong>Payment method</strong>${forward}</button>
+      <button class="payment" data-action="payment"><strong>Payment method</strong>${checkoutArrow}</button>
       <button class="card-number" data-action="payment">${cardLogo()}${escapeText(state.payment)}<span class="selected-card"></span></button>
     </section>
     <section><strong>${activeShopName()}</strong>${lines(state.cart)}</section>
@@ -802,7 +823,8 @@ function escapeText(text) {
 }
 function reviewPage() {
   draftOrder = {name:activeShopName(), shop:state.cartShop, items: structuredClone(state.cart), mode: state.mode, address: state.address, payment: state.payment,
-    total: payAmount(), saved: discount(), instructions: state.instructions, note: state.note};
+    total: payAmount(), saved: discount(), instructions: state.mode === 'Delivery' ? deliveryInstructions() : '',
+    recipient: state.mode === 'Delivery' ? recipient() : '', note: state.note};
   return status() + `<div class="flow-scroll review">
     <div class="saved">
       ${$('#payment-artwork').innerHTML}
@@ -812,7 +834,7 @@ function reviewPage() {
     <section><h2>Placing order…</h2>
       <div><strong>${state.mode === 'Delivery' ? 'Address' : 'Pickup'}</strong>
         <p>${state.mode === 'Delivery' ? escapeText(state.address) : activeShopName()}</p>
-        ${state.mode === 'Delivery' && state.instructions ? '<p>' + escapeText(state.instructions) + '</p>' : ''}
+        ${draftOrder.instructions ? '<p>' + escapeText(draftOrder.instructions) + '</p>' : ''}
       </div>
       <div><strong>Est.arrival</strong><p>${arrival}</p></div>
       <div><strong>Payment</strong>
@@ -854,7 +876,17 @@ function patchCheckout(target, updated) {
   for (const selector of ['.summary-total','.summary-items-value'])setMotionContent(target.querySelector(selector),updated.querySelector(selector).innerHTML,true);
   for (const selector of ['.pay-value','.voucher-info-label'])setMotionContent(target.querySelector(selector),updated.querySelector(selector).textContent);
   const oldSummary=target.querySelector('.summary'),newSummary=updated.querySelector('.summary');
+  const expanded = oldSummary.querySelector('.promo-breakdown:not([hidden])');
   oldSummary.dataset.club=newSummary.dataset.club;
+  for (const selector of ['.fee-details', '[data-summary-row="promotions"] .summary-reveal-clip']) {
+    const previous = oldSummary.querySelector(selector);
+    const fresh = newSummary.querySelector(selector);
+    if (previous.innerHTML !== fresh.innerHTML) previous.innerHTML = fresh.innerHTML;
+  }
+  if (expanded && oldSummary.querySelector('.promo-breakdown')) {
+    oldSummary.querySelector('.promo-breakdown').hidden = false;
+    oldSummary.querySelector('[data-action="promoBreakdown"]').setAttribute('aria-expanded', 'true');
+  }
   const oldInfo=target.querySelector('.voucher-info'),newInfo=updated.querySelector('.voucher-info');
   oldInfo.dataset.voucherStatus=newInfo.dataset.voucherStatus;
   for (const row of target.querySelectorAll('[data-summary-row]')) {
@@ -1045,13 +1077,16 @@ function chooseField(key) {
   const entry = document.createElement('dialog');
   entry.className = 'entry';
   entry.innerHTML = `<form method="dialog"><strong>${titles[key]}</strong><textarea autofocus maxlength="240"></textarea>
+    ${key === 'address' ? '<label>Recipient and phone<input maxlength="80"></label>' : ''}
     <div><button value="cancel">Cancel</button><button value="save">Done</button></div></form>`;
-  entry.querySelector('textarea').value = key === 'city' ? cityName() : state[key];
+  entry.querySelector('textarea').value = key === 'city' ? cityName() : key === 'instructions' ? deliveryInstructions() : state[key];
+  if (key === 'address') entry.querySelector('input').value = recipient();
   entry.addEventListener('close', () => {
     const value = entry.querySelector('textarea').value.trim();
     if (entry.returnValue === 'save' && (value || ['note','instructions'].includes(key))) {
       if (key === 'city') (state.cities ||= {})[region] = value;
       else state[key] = value;
+      if (key === 'address') state.recipient = entry.querySelector('input').value.trim();
       updateStore();
       if (panel.open) render();
     }
@@ -1061,6 +1096,11 @@ function chooseField(key) {
   entry.showModal();
 }
 const actions = {
+  promoBreakdown() {
+    const details = panel.querySelector('.promo-breakdown');
+    details.hidden = !details.hidden;
+    panel.querySelector('[data-action="promoBreakdown"]').setAttribute('aria-expanded', String(!details.hidden));
+  },
   clear() {
     state.cart = [];
     updateStore();
