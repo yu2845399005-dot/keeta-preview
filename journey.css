@@ -1039,3 +1039,35 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
 .checkout-page .flow-scroll { padding-bottom:calc(20 * var(--u)); }
 .checkout-page .flow-bar { margin-top:0; justify-content:flex-end; flex:none; padding:calc(10 * var(--u)) var(--gutter); background:linear-gradient(transparent,#ffffffeb); }
 .checkout-page .flow-bar::before { content:none; }
+
+/* Compact promotion typography and stable icon layers across payment states. */
+.store .saving,.extras .saving,.cart .promo-strip { gap:calc(12 * var(--u)); padding-inline:var(--gutter); transition:background-color .34s ease,gap .32s cubic-bezier(.22,.85,.25,1); }
+.store .saving strong,.extras .saving strong,.cart .promo-strip strong { font-size:calc(24 * var(--u)); line-height:calc(32 * var(--u)); font-weight:500; letter-spacing:0; }
+.store .saving .add,.extras .saving .add,.cart .promo-strip .add { font-size:calc(22 * var(--u)); line-height:calc(30 * var(--u)); font-weight:400; gap:calc(8 * var(--u)); }
+.store .saving .add img { width:calc(10 * var(--u)); height:calc(20 * var(--u)); }
+.store .saving-icon,.extras .saving-icon { width:calc(48 * var(--u)); max-width:calc(48 * var(--u)); height:calc(32 * var(--u)); flex:0 0 calc(48 * var(--u)); min-width:0; overflow:hidden; transition:opacity .26s,transform .34s cubic-bezier(.22,.85,.25,1),width .34s,max-width .34s,flex-basis .34s; }
+.store .saving-icon .promo-ticket,.extras .saving-icon .promo-ticket,.cart .promo-strip > .promo-ticket { width:calc(48 * var(--u)); height:calc(30 * var(--u)); }
+.store .saving .add,.extras .saving .add { max-width:calc(150 * var(--u)); overflow:hidden; transition:opacity .25s,transform .34s cubic-bezier(.22,.85,.25,1),max-width .34s; }
+.store .saving[data-unlocked=true],.extras .saving[data-unlocked=true] { gap:0; }
+.store .saving[data-unlocked=true] .saving-icon,.extras .saving[data-unlocked=true] .saving-icon { display:grid; opacity:0; transform:scale(.8); width:0; max-width:0; flex:0 0 0; }
+.store .saving[data-unlocked=true] .add,.extras .saving[data-unlocked=true] .add { display:flex; opacity:0; transform:translateX(calc(12 * var(--u))); max-width:0; }
+.store .saving[data-unlocked=true] strong,.extras .saving[data-unlocked=true] strong { text-align:center; }
+.store .saving::before,.extras .saving::before { transition:width .42s cubic-bezier(.22,.85,.25,1),background-color .25s; }
+.checkout-page .promo-strip .voucher-mark-wrap { display:grid; place-items:center; margin:0; width:calc(48 * var(--u)); height:calc(36 * var(--u)); flex:none; }
+.checkout-page .promo-strip .promo-mark { grid-area:1 / 1; width:100%; height:100%; display:grid; place-items:center; margin:0; opacity:0; transform:translateY(calc(3 * var(--u))) scale(.82); transition:opacity .27s ease,transform .38s cubic-bezier(.22,.85,.25,1); pointer-events:none; }
+.checkout-page .promo-strip .promo-mark svg { width:calc(48 * var(--u)); height:calc(30 * var(--u)); }
+.checkout-page .promo-strip .promo-mark-applied svg { width:calc(34 * var(--u)); height:calc(34 * var(--u)); }
+.checkout-page .promo-strip[data-promo-mode="available"] .promo-mark-offer,.checkout-page .promo-strip[data-promo-mode="short"] .promo-mark-offer,.checkout-page .promo-strip[data-promo-mode="club"] .promo-mark-club,.checkout-page .promo-strip[data-promo-mode="pack"] .promo-mark-pack,.checkout-page .promo-strip[data-promo-mode="applied"] .promo-mark-applied { opacity:1; transform:none; }
+.checkout-page .promo-strip { gap:calc(14 * var(--u)); transition:background-color .38s cubic-bezier(.22,.85,.25,1),color .28s ease; }
+.checkout-page .promo-strip strong { font-size:calc(24 * var(--u)); font-weight:500; line-height:calc(32 * var(--u)); }
+.checkout-page .promo-strip:not(.applied) button,.checkout-page .promo-strip.applied button { min-width:calc(132 * var(--u)); width:calc(132 * var(--u)); transition:background-color .3s,color .28s,width .35s cubic-bezier(.22,.85,.25,1),min-width .35s; }
+.checkout-page .promo-strip[data-promo-mode="club"] button,.checkout-page .promo-strip[data-promo-mode="pack"] button { width:calc(154 * var(--u)); min-width:calc(154 * var(--u)); }
+.checkout-page .promo-strip[data-promo-mode="club"] .voucher-action-label,.checkout-page .promo-strip[data-promo-mode="pack"] .voucher-action-label { justify-content:flex-end; font-size:calc(22 * var(--u)); font-weight:500; }
+.checkout-page .promo-strip .upsell-radio { display:block; width:calc(30 * var(--u)); height:calc(30 * var(--u)); transition:background-color .22s,border-color .22s,transform .25s cubic-bezier(.22,.85,.25,1); }
+.checkout-page .voucher-info .voucher-info-icon-stack { position:relative; display:grid; width:calc(34 * var(--u)); height:calc(28 * var(--u)); flex:none; margin:0; place-items:center; }
+.checkout-page .voucher-info .voucher-info-icon-stack svg { grid-area:1 / 1; width:calc(34 * var(--u)); height:calc(28 * var(--u)); opacity:0; transform:scale(.82); transition:opacity .27s,transform .34s cubic-bezier(.22,.85,.25,1); }
+.checkout-page .voucher-info[data-voucher-status="outline"] .info-icon-outline,.checkout-page .voucher-info[data-voucher-status="applied"] .info-icon-applied,.checkout-page .voucher-info[data-voucher-status="club"] .info-icon-club { opacity:1; transform:none; }
+.checkout-page .voucher-info .voucher-info-label { font-size:calc(26 * var(--u)); line-height:calc(34 * var(--u)); font-weight:500; }
+.checkout-page .voucher-info .voucher-details { font-size:calc(24 * var(--u)); color:#222; font-weight:300; }
+.voucher-details-sheet p { font-size:calc(28 * var(--u)); font-weight:300; line-height:1.4; margin:var(--gutter) 0; }
+@media(prefers-reduced-motion:reduce){.store .saving *,.extras .saving *,.checkout-page .promo-strip .promo-mark,.checkout-page .voucher-info .voucher-info-icon-stack svg{transition:none;}}
