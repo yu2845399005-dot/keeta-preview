@@ -730,7 +730,7 @@ function summary() {
     ${reveal('club','Club fee','<span>'+summaryValue(clubOffer.fee)+'</span>',club)}
   </section>`;
 }
-const cardLogo = () => icon(state.payment.startsWith('Visa') ? 'visa' : 'mastercard');
+const cardLogo = (payment = state.payment) => icon(payment.startsWith('Visa') ? 'visa' : 'mastercard');
 const estimatedEnd = () => Date.now() + stageDuration * (state.mode === 'Pickup' ? 2 : 3);
 const deliveryInstructions = () => state.instructions || 'Hand it to me';
 const recipient = () => state.recipient ?? 'Lee +1 404 2324 2434';
@@ -1123,6 +1123,7 @@ function chooseField(key) {
   entry.showModal();
 }
 const actions = {
+  ...trackingActions,
   visaOffer() {
     state.skipVisa = !state.skipVisa;
     render();

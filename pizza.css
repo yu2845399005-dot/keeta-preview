@@ -108,18 +108,8 @@
 .pizza-single .single-group > p { margin:calc(4 * var(--u)) 0 calc(20 * var(--u)); color:#666; font-size:calc(24 * var(--u)); font-weight:300; }
 .pizza-single .pizza-options { gap:calc(18 * var(--u)); }
 .pizza-single .single-option { position:relative; min-width:0; display:flex; flex-direction:column; justify-content:flex-end; text-align:left; overflow:hidden; background:#fff; border:calc(1 * var(--u)) solid #e6e6e6; border-radius:calc(32 * var(--u)); transition:border-color .2s,box-shadow .2s; }
-.pizza-single .single-option::after {
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:1;
-  border-radius:inherit;
-  border:calc(3 * var(--u)) solid transparent;
-  transition:border-color .16s;
-  pointer-events:none;
-}
-.pizza-single .single-option[aria-checked=true],.pizza-single .single-option:has([data-open=true]) { border-color:transparent; }
-.pizza-single .single-option[aria-checked=true]::after,.pizza-single .single-option:has([data-open=true])::after { border-color:#111; }
+.pizza-single .single-option[aria-checked=true],.pizza-single .single-option:has([data-open=true]) { border-color:#111; }
+.pizza-flow :is(.single-topping,.double-count-card):has(.double-drink-counter button:last-child:enabled) { cursor:pointer; }
 .pizza-single .single-option-price { font-size:calc(24 * var(--u)); font-weight:300; line-height:calc(32 * var(--u)); color:#999; padding:calc(6 * var(--u)) calc(16 * var(--u)) calc(16 * var(--u)); }
 .pizza-single .single-option-name { font-size:calc(24 * var(--u)); line-height:calc(32 * var(--u)); font-weight:300; display:block; padding:0 calc(16 * var(--u)); }
 .pizza-single .single-counter { z-index:2; top:calc(16 * var(--u)); right:calc(16 * var(--u)); width:calc(32 * var(--u)); height:calc(32 * var(--u)); background:white; border-radius:99px; border:calc(2 * var(--u)) solid #c2c2c2; color:#c2c2c2; }
@@ -213,7 +203,8 @@
   inset:0;
   opacity:0;
   transform:scale(.85);
-  background:white url("assets/pizza/selected.svg") center / contain no-repeat;
+  border-radius:50%;
+  background:url("assets/pizza/selected.svg") center / contain no-repeat;
   transition:opacity .15s,transform .18s;
 }
 [aria-checked=true] .pizza-radio::after { opacity:1; transform:none; }
@@ -295,5 +286,5 @@
   .pizza-flow .meal-scroll { padding-bottom:calc(148 * var(--u) + var(--bottom)); }
 }
 @media (prefers-reduced-motion:reduce) {
-  .pizza-radio::after,.pizza-crust,.pizza-flow,.crust-tile,.pizza-single .single-option::after,.pizza-flow :is(.single-hero,.double-hero,.store-deal-hero) .meal-image { transition:none; }
+  .pizza-radio::after,.pizza-crust,.pizza-flow,.crust-tile,.pizza-flow :is(.single-hero,.double-hero,.store-deal-hero) .meal-image { transition:none; }
 }

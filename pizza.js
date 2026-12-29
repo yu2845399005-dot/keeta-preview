@@ -184,8 +184,13 @@ function saveDoubleDeal(){
  addProduct({id:doubleDealId,choices,description:desc,unit:doubleUnit(),quantity:doubleConfig.quantity},doubleEditing);
  doubleEditing=null;closePage();toast('Added to cart');
 }
+function pizzaChoiceButton(target) {
+  const button = target.closest('button');
+  if (button || target.closest('.double-drink-counter')) return button;
+  return target.closest('.single-topping, .double-count-card')?.querySelector('.double-drink-counter button:last-child:enabled');
+}
 pizzaFlow.addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b||!pizzaFlow.classList.contains("visible")||!pizzaFlow.classList.contains('pizza-double'))return;const d=b.dataset;
+ const b=pizzaChoiceButton(e.target);if(!b||!pizzaFlow.classList.contains("visible")||!pizzaFlow.classList.contains('pizza-double'))return;const d=b.dataset;
  if('doublePizza' in d){
   const [group,pizza]=d.doublePizza.split(':').map(Number),previous=doubleConfig.pizzas[group];
   doublePending={group,pizza,wasEmpty:!previous};
@@ -300,7 +305,7 @@ function showSinglePizza(editing=null,id='pizzaSingle'){
  const scroll=pizzaFlow.querySelector('.meal-scroll'),nav=pizzaFlow.querySelector('.meal-nav');fadeNavigation(nav,0);scroll.addEventListener('scroll',()=>fadeNavigation(nav,scroll.scrollTop),{passive:true});
 }
 pizzaFlow.addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b||!pizzaFlow.classList.contains('visible')||!pizzaFlow.classList.contains('pizza-single'))return;const d=b.dataset;
+ const b=pizzaChoiceButton(e.target);if(!b||!pizzaFlow.classList.contains('visible')||!pizzaFlow.classList.contains('pizza-single'))return;const d=b.dataset;
  if('singleSize' in d){singleConfig.size=Number(d.singleSize);}
  else if('singleCrust' in d){singleConfig.crust=Number(d.singleCrust);}
  else if('singleTopping' in d){

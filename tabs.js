@@ -48,10 +48,10 @@ function orderProgress(order, now = Date.now()) {
   const done = stage === stages.length - 1;
   const remaining = done ? 0 : stageDuration - elapsed % stageDuration;
   const seconds = Math.ceil(remaining / 1000);
-  const eta = order.placedAt ? (order.eta || order.placedAt + stageDuration * (stages.length - 1)) - (order.skippedTime || 0) : 0;
+  const eta = order.placedAt ? order.eta || order.placedAt + stageDuration * (stages.length - 1) : 0;
   return {stage, done, pickup, label: stages[stage], remaining, elapsed,
     timer: Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'),
-    arrival: arrivalWindow(eta), completedAt: eta ? orderClock(eta) : order.date};
+    arrival: arrivalWindow(eta), completedAt: eta ? orderClock(eta - (order.skippedTime || 0)) : order.date};
 }
 function orderCard(order, index) {
   const sample = !order.items;
@@ -109,23 +109,88 @@ function trackingBill(order) {
     <small>${order.date}</small>
   </details>`;
 }
+const trackingIcon = name => icon('track-' + name);
+const stageSymbols = [
+  'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v17l-3-2-3 2-3-2-3 2-3-2-3 2z M7 7v2h10V7z M7 12v2h7v-2z',
+  'M3 11h18l-1 6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z M1 10V8h22v2z M7 6 5 2h2l2 4z M13 6l-2-4h2l2 4z',
+  'M2 6h7v7H2z M12 7h5l2 7h2v3h-4l-2-6h-2l-2 6H7v-3h3z M8 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M22 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  'M2 9 12 2l10 7v11q0 2-2 2H4q-2 0-2-2z M11 13v6h2v-6z'
+];
+function deliveryTracking(order, progress, logo) {
+  const {stage, arrival, remaining} = progress;
+  const heading = ['Confirming order', 'Heading to restaurant', 'Heading to you'][stage];
+  const minutes = Math.ceil(remaining / 60000);
+  const amount = currency(order.market) + ' 10';
+  const deadline = arrival.split(' – ')[1];
+  const count = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  const chat = (action, name) => `<button class="contact-icon" data-action="${action}" aria-label="Chat with ${name}">${trackingIcon('chat')}</button>`;
+  const photos = order.items.flatMap(item => Array(Math.min(item.quantity, 4)).fill(picture(item.id))).slice(0, 4);
+  return status() + `<div class="flow-scroll tracking-feed delivery-feed" data-stage="${stage}">
+    <div class="delivery-map">
+      <div class="map-actions">
+        <button aria-label="Back" data-back>${icon('chevron')}</button>
+        <button aria-label="Order assistance" data-action="trackingHelp">${trackingIcon('help')}</button>
+      </div>
+      ${stage < 2 ? '<img class="map-store" src="assets/track-shop.svg" alt="">' : '<img class="map-house" src="assets/track-house.png" alt="">'}
+      <div class="map-position">
+        <button class="map-caption" data-action="nextStage" aria-label="${heading} · Next stage">
+          ${stage ? '' : '<img src="' + logo + '" alt="">'}
+          <span><strong>${heading}</strong>${stage ? '<small>Arrives in <b class="stage-minutes">' + minutes + '</b> min</small>' : ''}</span>
+        </button>
+        ${stage ? '<img class="map-rider" src="assets/track-courier.png" alt="">' : ''}
+      </div>
+      <button class="map-center" data-action="centerMap" aria-label="Center map"><span></span></button>
+    </div>
+    <section class="arrival-card">
+      <div class="arrival-heading"><div><strong>${arrival}</strong><small>Estimated arrival</small></div>
+        ${stage ? '<button class="code-pill" data-action="showCode" aria-label="Delivery code ' + order.code + '">' + order.code + '</button>' : ''}
+      </div>
+      <button class="delivery-progress" data-action="nextStage" aria-label="${heading} · Next stage">
+        ${stageSymbols.map((path, i) => `<span class="${i <= stage ? 'reached' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="white" fill-rule="evenodd" d="${path}"/></svg></span>`).join('')}
+      </button>
+      <button class="tracking-promise" data-action="trackingPromise">
+        ${icon('checkout-promise')}<span>Get a <b>${amount}</b> voucher if delivered after ${deadline}</span>${forward}
+      </button>
+    </section>
+    <div class="tracking-info">
+      <h3>Order assistance</h3>
+      <div class="assistance-actions">
+        <button data-action="editOrderAddress">Edit address</button>
+        <button data-action="remindOrder">Send reminders</button>
+      </div>
+      ${stage ? `<div class="tracking-courier"><img src="assets/track-courier.png" alt="">
+        <div><strong>Hassan</strong><small>Motorcycle · 5645ABB</small></div>
+        <button class="contact-icon" data-action="courierInfo" aria-label="Courier information">⋮</button>
+        <button class="contact-icon" data-action="callCourier" aria-label="Call courier">${trackingIcon('call')}</button>
+        ${chat('chatCourier','courier')}
+      </div>` : ''}
+      <div class="tracking-merchant"><img src="${logo}" alt="">
+        <button data-action="showItems">${order.name} ${forward}</button>
+        ${chat('chatStore','restaurant')}
+      </div>
+      <button class="tracking-photos" data-action="showItems" aria-label="View order items">
+        ${photos.join('')}<span>${count}<small>${count === 1 ? 'item' : 'items'}</small></span>
+      </button>
+      <div class="tracking-address">${icon('checkout-pin')}<div><strong>To Home</strong>
+        <p>${escapeText(order.address)}</p>
+        <button data-action="editOrderInstructions">${escapeText(order.instructions || 'Add delivery instructions')} ${forward}</button></div>
+        <button class="contact-icon" data-action="editOrderAddress" aria-label="Edit address">${trackingIcon('edit')}</button>
+      </div>
+      <div class="tracking-payment">${cardLogo(order.payment)}<div>${escapeText(order.payment)} · ${kd(order.total, order.market)}<small>${order.date}</small></div></div>
+      ${trackingBill(order)}
+    </div>
+  </div>`;
+}
 function trackingPage() {
   const index = history.state.orderIndex;
   const order = state.orders[index];
-  const {stage, done, pickup, label, timer, arrival, completedAt} = orderProgress(order);
+  const progress = orderProgress(order);
+  const {stage, done, pickup, label, timer, arrival, completedAt} = progress;
   const logo = order.shop === 'pizza' ? pizzaArt.logo : previewAsset('assets/home/biryani.png');
-  const showCourier = !pickup && stage > 0;
+  if (!pickup && !done) return deliveryTracking(order, progress, logo);
+  const showCourier = !pickup;
   const address = pickup ? order.name : order.address;
-  const code = !pickup && !done ? `<section class="delivery-code">
-    <div><strong>Delivery code</strong><p>Please show the delivery code when receiving your order to help keep it safe.</p></div>
-    <strong>${order.code}</strong></section>` : '';
-  const map = pickup || done ? '' : `<div class="delivery-map" aria-hidden="true">
-    <img class="map-store" src="${logo}" alt="">
-    <img class="map-house" src="assets/track-house.png" alt="">
-    ${showCourier ? '<img class="map-rider" src="assets/track-courier.png" alt="">' : ''}
-  </div>`;
   return heading('Order details') + `<div class="flow-scroll tracking-feed" data-stage="${stage}" data-complete="${done}">
-    ${map}
     <section class="tracking-status">
       ${done ? '<small>' + completedAt + '</small>' : ''}
       <h2 aria-live="polite">${label}</h2>
@@ -133,10 +198,8 @@ function trackingPage() {
         <div>${[1,2,3,4,5].map(n => `<button aria-label="${n} stars" data-rating="${n}" data-order="${index}" aria-pressed="${n <= (order.rating || 0)}">${icon('star')}</button>`).join('')}</div>
       </div><button class="track-button" data-reorder="${index}">Order again</button>` : `
         <p>${pickup ? 'Estimated pickup' : 'Estimated arrival'} <strong>${arrival}</strong></p>
-        ${pickup ? '' : '<span class="on-time">On time</span>'}
         <div class="stage-control"><span class="stage-timer">${timer}</span><button data-action="nextStage">Next stage ${forward}</button></div>`}
     </section>
-    ${code}
     ${showCourier ? `<section class="tracking-courier"><img src="assets/track-courier.png" alt="">
       <div><strong>Hassan</strong><p>Motorcycle · 5645ABB</p></div></section>` : ''}
     <section class="tracking-address">
@@ -152,6 +215,75 @@ function trackingPage() {
     </section>
   </div>`;
 }
+const currentOrder = () => state.orders[history.state.orderIndex];
+function trackingDialog(title, body, field, save) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'entry tracking-dialog';
+  dialog.innerHTML = `<form method="dialog"><strong>${title}</strong>${body}
+    ${field ? '<textarea aria-label="' + title + '" maxlength="240" autofocus></textarea>' : ''}
+    <div><button value="cancel">${save ? 'Cancel' : 'Done'}</button>
+    ${save ? '<button value="save">' + (field ? 'Save' : 'Next stage') + '</button>' : ''}</div></form>`;
+  const input = dialog.querySelector('textarea');
+  if (input) input.value = field.value || '';
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    if (dialog.returnValue === 'save' && page === 'tracking') save(input?.value.trim());
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+}
+function editOrderField(field, title) {
+  const order = currentOrder();
+  trackingDialog(title, '', {value:order[field]}, value => {
+    if (orderProgress(order).done || (!value && field === 'address')) return;
+    order[field] = value;
+    updateStore();
+    render(true);
+  });
+}
+function demoChat(target) {
+  const order = currentOrder();
+  const messages = (order.messages?.[target] || []).map(text => '<p>' + escapeText(text) + '</p>').join('');
+  trackingDialog(target + ' · Demo chat', messages, {value:''}, value => {
+    if (!value) return;
+    ((order.messages ||= {})[target] ||= []).push(value);
+    updateStore();
+    demoChat(target);
+  });
+}
+const trackingActions = {
+  trackingHelp() {
+    trackingDialog('Order assistance', '<p>Use Edit address or Send reminders below the map.</p>', null, advanceTracking);
+  },
+  centerMap() {
+    panel.querySelector('.tracking-feed').scrollTo({top:0, behavior:reducedMotion.matches ? 'instant' : 'smooth'});
+    playMotion(panel.querySelector('.map-position'), [{scale:1},{scale:1.08},{scale:1}], 360);
+  },
+  showCode() {
+    trackingDialog('Delivery code', '<h2>' + currentOrder().code + '</h2><p>Show this code when receiving your order.</p>');
+  },
+  trackingPromise() {
+    const order = currentOrder();
+    const deadline = orderProgress(order).arrival.split(' – ')[1];
+    trackingDialog('On-time Promise', '<p>Get a ' + currency(order.market) + ' 10 voucher if delivered after ' + deadline + '.</p>');
+  },
+  editOrderAddress() { editOrderField('address', 'Edit address'); },
+  editOrderInstructions() { editOrderField('instructions', 'Delivery instructions'); },
+  remindOrder() {
+    const order = currentOrder();
+    order.remindedAt = Date.now();
+    updateStore();
+    trackingDialog('Reminder sent', '<p>Demo · ' + (orderProgress(order).stage ? 'Courier' : 'Restaurant') + ' reminded at ' + orderClock(order.remindedAt) + '.</p>');
+  },
+  chatCourier() { demoChat('Hassan'); },
+  chatStore() { demoChat(currentOrder().name); },
+  courierInfo() { trackingDialog('Hassan', '<p>Motorcycle · 5645ABB</p>'); },
+  callCourier() { trackingDialog('Hassan', '<p>Demo call · 5645ABB</p>'); },
+  showItems() {
+    const order = currentOrder();
+    trackingDialog(order.name, order.items.map(item => '<p>' + item.quantity + ' × ' + catalog[item.id][0] + '</p>').join('') + trackingBill(order));
+  }
+};
 function refreshTracking() {
   if (page === 'orders') {
     let active = false;
@@ -176,10 +308,13 @@ function refreshTracking() {
   }
   const timer = panel.querySelector('.stage-timer');
   if (timer) timer.textContent = progress.timer;
-  const rider = panel.querySelector('.map-rider');
-  if (rider) {
+  const delivery = panel.querySelector('.delivery-feed');
+  if (delivery) {
     const fraction = (progress.elapsed % stageDuration) / stageDuration;
-    rider.style.setProperty('--travel', String(fraction));
+    delivery.style.setProperty('--travel', String(fraction));
+    delivery.style.setProperty('--progress', String((progress.stage + fraction) / 3));
+    const minutes = delivery.querySelector('.stage-minutes');
+    if (minutes) minutes.textContent = Math.ceil(progress.remaining / 60000);
   }
 }
 function startTracking() {
