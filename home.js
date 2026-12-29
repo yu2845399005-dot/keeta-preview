@@ -1,0 +1,196 @@
+const homeFeed = $('.home-feed');
+const restaurantList = $('.restaurant-list');
+const homeSearch = $('.home-search input');
+const homeCategories = [
+  ['Vouchers','vouchers'], ['Pizza','pizza'], ['Japonesa','japanese'], ['Lanches','snacks'],
+  ['Chinese','chinese'], ['Brasileira','brazilian'], ['Sweets','sweets'], ['Cafeteria','coffee'],
+  ['Ice Cream','ice-cream'], ['Saudável','healthy']
+];
+const categoryPages = [
+  homeCategories,
+  [['Steak','steak'], ['Cake','cake'], ['Chocolate','chocolate'], ['Burgers','snacks'], ['Noodles','chinese'],
+    ['Fries','fries.png'], ['Cola','cola.png'], ['Sprite','sprite.png'], ['Orange','orange.png'], ['Apple Pie','pie.png']],
+  [['Curry','extras/curry.png'], ['Brisket','extras/brisket.png'], ['Soup','extras/soup.png'], ['Curly Fries','curly.png'], ['Meals','meal.jpg'],
+    ['Coffee','coffee'], ['Salads','healthy'], ['Sushi','japanese'], ['Desserts','sweets'], ['Vouchers','vouchers']]
+];
+const brands = [
+  ['McDonald','mcdonald',20], ['HEYTEA','heytea',20],
+  ["Let’s Pizza spaghetti barbecue",'pizza-hut',15], ['SATAY KING','satay',15]
+];
+const restaurants = [
+  {name:storeName, photo:'cover.png', rating:4.8, reviews:'500+', time:'15-30', cuisine:'Lanches',
+    top:true, offer:'30% off KD 2.000'},
+  {name:"Hardee's SEFARAT", photo:'home/hardees-card.png', rating:4.8, reviews:'1000+', time:'10-25',
+    distance:1.9, cuisine:'Lanches', rank:'#9 Steak'},
+  {name:'Joe and The Juice Ramada', photo:'home/juice-card.png', rating:4.5, reviews:'500+', time:'30-40',
+    distance:3.6, cuisine:'Cafeteria', offer:'15% off', selection:'25% off select'},
+  {name:'Turkey restaurant,Najma', photo:'home/turkey-card.png', rating:4.2, reviews:'1000+', time:'35-40',
+    distance:5.6, cuisine:'Turkish', fee:6, offer:'Up to 50% off items'}
+];
+const cuisineButton = $('[data-cuisine]');
+const sortButton = $('[data-sort]');
+const brandButton = $('.brand-heading button');
+const brandRail = $('.brands');
+const homeFilter = {cuisine:'', sort:''};
+
+let previousOffset = 0;
+let scrollDirection = 0;
+let travel = 0;
+homeFeed.addEventListener('scroll', () => {
+  const offset = Math.max(0, homeFeed.scrollTop);
+  const delta = offset - previousOffset;
+  previousOffset = offset;
+  const fade = Math.min(1, offset / (homeFeed.clientWidth * .12));
+  homeFeed.style.setProperty('--header-opacity', fade);
+  if (!delta) return;
+  if (Math.sign(delta) !== scrollDirection) travel = 0;
+  scrollDirection = Math.sign(delta);
+  travel += Math.abs(delta);
+  if (offset < homeFeed.clientWidth * .18 || (delta < 0 && travel >= 4)) {
+    homeFeed.classList.remove('compact');
+  } else if (delta > 0 && offset > homeFeed.clientWidth * .4 && travel >= 12) {
+    homeFeed.classList.add('compact');
+  }
+}, {passive: true});
+const categoryRail = $('.category-pages');
+categoryRail.innerHTML = categoryPages.map(items => `<div class="category-grid">${items.map(([name, image]) =>
+  `<button data-category="${name}"><span><img src="${previewAsset(`assets/${image.includes('.') ? image : 'home/' + image + '.png'}`)}" alt=""></span>${name}</button>`
+).join('')}</div>`).join('');
+categoryRail.addEventListener('scroll', () => {
+  const range = categoryRail.scrollWidth - categoryRail.clientWidth;
+  $('.category-progress').style.setProperty('--offset', range ? categoryRail.scrollLeft / range : 0);
+}, {passive: true});
+// Touch uses native scrolling. Mouse dragging supports the desktop preview.
+for (const rail of [categoryRail, $('.banners')]) {
+  let start = null;
+  let dragging = false;
+  rail.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    start = {x: event.clientX, left: rail.scrollLeft};
+    dragging = false;
+  });
+  rail.addEventListener('pointermove', event => {
+    if (!start || !event.buttons) return;
+    const delta = event.clientX - start.x;
+    if (!dragging && Math.abs(delta) < 6) return;
+    if (!dragging) {
+      dragging = true;
+      rail.setPointerCapture(event.pointerId);
+      rail.classList.add('dragging');
+    }
+    rail.scrollLeft = start.left - delta;
+  });
+  function finishDrag() {
+    start = null;
+    rail.classList.remove('dragging');
+  }
+  rail.addEventListener('pointerup', finishDrag);
+  rail.addEventListener('pointercancel', finishDrag);
+  rail.addEventListener('click', event => {
+    if (dragging && event.detail) event.stopPropagation();
+    dragging = false;
+  }, true);
+}
+brandRail.innerHTML = brands.map(([name,image,time]) =>
+  `<button data-brand="${name}"><img src="${previewAsset(`assets/home/${image}.png`)}" alt="">
+    <span><strong>${name}</strong><small><b>Free</b> · ${time} min</small></span></button>`
+).join('');
+
+function restaurantCard(shop) {
+  const isBurger = shop.name === storeName;
+  const logo = isBurger ? '<img src="assets/home/biryani.png.webp" alt="">' : '';
+  const fee = shop.fee ? `<img src="assets/home/delivery-fee.png" alt="SAR">${shop.fee}` : '<b>Free</b>';
+  const offer = shop.offer ? `<span class="restaurant-offers">
+    <em>${shop.selection || isBurger ? '<img src="assets/home/offer-ticket.png" alt="">' : ''}${shop.offer}
+      ${shop.selection ? '<img src="assets/home/currency.png" alt="SAR">60' : ''}</em>
+    ${shop.selection ? '<em>' + shop.selection + '</em>' : ''}</span>` : '';
+  return `<button class="restaurant" ${isBurger ? 'data-page="store"' : 'data-preview'}>
+    <span class="restaurant-photo"><img src="${previewAsset(`assets/${shop.photo}`)}" alt="">${logo}</span>
+    <span class="restaurant-info"><strong>${shop.name}</strong>
+      <span><img class="rating-star" src="assets/star.svg" alt="Rating"><b>${shop.rating}</b> (${shop.reviews})
+        ${shop.top ? ' · <img src="assets/home/top-badge.png" alt=""><b>TOP</b>' : ''}</span>
+      ${shop.rank ? '<span><img src="assets/home/rank.png" alt="">' + shop.rank + ' <img class="rank-arrow" src="assets/chevron.svg" alt=""></span>' : ''}
+      <span>${fee} · ${shop.time}min${shop.distance ? ' · ' + shop.distance + 'km' : ''}</span>
+      ${offer}
+    </span></button>`;
+}
+
+function displayRestaurants() {
+  const query = homeSearch.value.toLowerCase().trim();
+  const matchesMenu = Object.values(catalog).some(item => item[0].toLowerCase().includes(query));
+  const filtered = restaurants.filter(shop => {
+    if (homeFilter.cuisine && homeFilter.cuisine !== shop.cuisine) return false;
+    if ($('[data-fast]').ariaPressed === 'true' && Number(shop.time.split('-')[1]) > 30) return false;
+    if ($('[data-rated]').ariaPressed === 'true' && shop.rating < 4) return false;
+    return shop.name.toLowerCase().includes(query) || (shop.name === storeName && matchesMenu);
+  });
+  if (homeFilter.sort === 'Rating') filtered.sort((a,b) => b.rating - a.rating);
+  if (homeFilter.sort === 'Delivery time') filtered.sort((a,b) => parseInt(a.time) - parseInt(b.time));
+  const previous = [...restaurantList.children];
+  const cards = filtered.map(shop => {
+    const existing = previous.find(card => card.dataset.shop === shop.name);
+    if (existing) return existing;
+    const template = document.createElement('template');
+    template.innerHTML = restaurantCard(shop);
+    const card = template.content.firstElementChild;
+    card.dataset.shop = shop.name;
+    return card;
+  });
+  if (cards.length !== previous.length || cards.some((card, i) => card !== previous[i])) {
+    restaurantList.replaceChildren(...cards);
+    if (!cards.length) restaurantList.innerHTML = '<p>No restaurants found</p>';
+    if (!reducedMotion.matches && previous.length) {
+      restaurantList.animate([{opacity: .65}, {opacity: 1}], {duration: 180, easing: 'ease-out'});
+    }
+  }
+  $('.home-body').classList.toggle('searching', Boolean(query));
+  if (query && homeFeed.scrollTop) homeFeed.scrollTop = 0;
+}
+function chooseHomeFilter(button, key, options) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'entry home-choice';
+  dialog.innerHTML = `<form method="dialog">${options.map(name =>
+    `<button value="${name}">${name}</button>`).join('')}</form>`;
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue) {
+      homeFilter[key] = dialog.returnValue === options[0] ? '' : dialog.returnValue;
+      button.firstChild.textContent = homeFilter[key] || button.dataset.label;
+      button.setAttribute('aria-pressed', Boolean(homeFilter[key]));
+      displayRestaurants();
+    }
+    dialog.remove();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+}
+for (const button of [cuisineButton, sortButton]) button.dataset.label = button.textContent.trim();
+sortButton.onclick = () => chooseHomeFilter(sortButton, 'sort', ['Recommended','Rating','Delivery time']);
+cuisineButton.onclick = () => chooseHomeFilter(cuisineButton, 'cuisine', ['All cuisines','Lanches','Cafeteria','Turkish']);
+for (const button of $$('[data-fast], [data-rated]')) {
+  button.onclick = () => {
+    button.ariaPressed = button.ariaPressed !== 'true';
+    displayRestaurants();
+  };
+}
+homeSearch.addEventListener('input', displayRestaurants);
+brandButton.onclick = () => {
+  const expanded = brandRail.classList.toggle('expanded');
+  brandButton.ariaExpanded = expanded;
+  brandButton.firstChild.textContent = expanded ? 'View Less' : 'View More';
+};
+$('.home-categories').onclick = event => {
+  const category = event.target.closest('button')?.dataset.category;
+  if (category === 'Vouchers') openPage('extras');
+  else if (['Lanches','Burgers','Meals','Curry','Brisket','Soup'].includes(category)) openPage('store');
+  else if (category) {
+    homeSearch.value = category;
+    displayRestaurants();
+  }
+};
+brandRail.onclick = event => {
+  if (event.target.closest('button')) toast('Restaurant unavailable in this demo');
+};
+restaurantList.onclick = event => {
+  if (event.target.closest('[data-preview]')) toast('Restaurant unavailable in this demo');
+};
+displayRestaurants();
