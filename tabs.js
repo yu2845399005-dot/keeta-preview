@@ -220,25 +220,29 @@ function deliveredSummary(order, progress, logo) {
     <div class="delivered-preview">${preview}</div>
     <div class="delivered-detail-container" hidden>${details}</div>
     <button class="price-summary" data-action="togglePriceSummary" aria-expanded="false">
-      <span>Price summary ${forward}</span><strong>${amount(order.total)}</strong>
+      <span>Price summary ${forward}</span><strong>${order.market === 'BR' ? 'R$' + money(order.total, order.market) : amount(order.total)}</strong>
     </button>
   </div>`;
 }
 function deliveredPage(order, progress, logo, index) {
   const deadline = progress.arrival.split(' – ')[1];
   const onTime = order.placedAt ? 'Arrived ' + (progress.completedAt === deadline ? 'by ' : 'before ') + deadline : 'Delivered';
+  const brazil = order.market === 'BR';
   const choices = [1, 3, 5, 'Others'];
-  return status() + `<div class="flow-scroll tracking-feed delivered-feed" data-stage="${progress.stage}">
+  return status() + `<div class="flow-scroll tracking-feed delivered-feed" data-market="${order.market}" data-stage="${progress.stage}">
     <div class="delivered-hero">
       <div class="map-actions"><button aria-label="Back" data-back>${icon('chevron')}</button>
         <button aria-label="Order assistance" data-action="trackingHelp">${trackingIcon('help')}</button></div>
       <div class="delivered-art" aria-hidden="true">
-        <img src="assets/delivered-rider.png" alt="" width="573" height="984">
-        <img class="delivered-glove" src="assets/delivered-glove.png" alt="">
-        <img class="delivered-logo" src="assets/delivered-logo.svg" alt="">
+        ${brazil ? '<img src="assets/delivered-br.png" alt="" width="750" height="1180">' : `
+          <img src="assets/delivered-rider.png" alt="" width="573" height="984">
+          <img class="delivered-glove" src="assets/delivered-glove.png" alt="">
+          <img class="delivered-logo" src="assets/delivered-logo.svg" alt="">`}
       </div>
       <h2>${progress.early ? 'Order arrived<br>early!' : 'Order<br>completed'}</h2>
-      <button class="delivered-promise" data-action="trackingPromise">${icon('checkout-promise')}<span>${onTime}<br><span class="promise-end">as promised ${forward}</span></span></button>
+      <button class="delivered-promise" data-action="trackingPromise">
+        ${icon('checkout-promise')}<span>${onTime}${brazil ? ' as<br>' : '<br>'}<span class="promise-end">${brazil ? '' : 'as '}promised ${forward}</span></span>
+      </button>
     </div>
     <div class="delivered-card">
       ${deliveredSummary(order, progress, logo)}
@@ -257,7 +261,7 @@ function deliveredPage(order, progress, logo, index) {
         <button class="contact-icon" data-action="callCourier" aria-label="Call courier">${trackingIcon('call')}</button>
         <button class="contact-icon" data-action="chatCourier" aria-label="Chat with courier">${trackingIcon('chat')}</button>
       </div>
-      <div class="courier-tips">${choices.map(value => `<button data-action="courierTip" data-tip="${value}">${typeof value === 'number' ? currency(order.market) + ' ' + value : value}</button>`).join('')}</div>
+      <div class="courier-tips">${choices.map(value => `<button data-action="courierTip" data-tip="${value}">${typeof value === 'number' ? currency(order.market) + (brazil ? '' : ' ') + value : value}</button>`).join('')}</div>
       <div class="tracking-address">${icon('checkout-pin')}<div><strong>To Home</strong><p>${escapeText(order.address || '')}</p></div></div>
     </div>
   </div>`;
@@ -269,7 +273,8 @@ function trackingPage() {
   const {stage, done, pickup, label, timer, arrival, completedAt} = progress;
   const logo = merchantLogo(order.shop);
   if (!pickup && !done) {
-    for (const name of ['rider.png', 'glove.png', 'logo.svg']) {
+    const artwork = order.market === 'BR' ? ['br.png'] : ['rider.png', 'glove.png', 'logo.svg'];
+    for (const name of artwork) {
       const image = new Image();
       image.src = 'assets/delivered-' + name;
     }

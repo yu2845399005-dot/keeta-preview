@@ -687,4 +687,51 @@
 .delivered-info .tracking-courier { gap:calc(16 * var(--u)); }
 .delivered-info .tracking-courier > div { margin-left:calc(16 * var(--u)); }
 .delivered-info .contact-icon { width:calc(56 * var(--u)); }
+/* The Brazilian artwork includes the rider and bag in a single transparent layer. */
+.tracking.journey:has(.delivered-feed[data-market="BR"]),
+.tracking:has(.delivered-feed[data-market="BR"]) .status { background:#effcf6; }
+.tracking .delivered-feed[data-market="BR"] {
+  background:linear-gradient(#effcf6 calc(1151 * var(--u)), #fff calc(1710 * var(--u)));
+}
+.delivered-feed[data-market="BR"] .delivered-art {
+  top:calc(-22 * var(--u));
+  width:96%;
+  aspect-ratio:750 / 780;
+}
+.delivered-feed[data-market="BR"] .delivered-promise {
+  gap:calc(4 * var(--u));
+  width:calc(360 * var(--u));
+  font-weight:400;
+}
+.delivered-feed[data-market="BR"] .delivered-promise > img,
+.delivered-feed[data-market="BR"] .delivered-promise .forward img { width:var(--title); }
+.delivered-feed[data-market="BR"] .delivered-card {
+  border-radius:var(--round);
+  background:linear-gradient(169deg, #effcf6cc, #fff9);
+  box-shadow:0 calc(4 * var(--u)) calc(16 * var(--u)) #0000000a;
+}
+.delivered-feed[data-market="BR"] .delivered-rating {
+  padding-top:calc(64 * var(--u));
+  gap:0;
+}
+.delivered-feed[data-market="BR"] .order-again { margin-top:var(--small); }
+.delivered-feed[data-market="BR"] .delivered-rating > strong { line-height:calc(76 * var(--u)); }
+.delivered-feed[data-market="BR"] .price-summary { line-height:calc(39 * var(--u)); }
+.delivered-feed[data-market="BR"] .price-summary,
+.delivered-feed[data-market="BR"] .price-summary strong { font-weight:400; }
+.delivered-feed[data-market="BR"] .delivered-info { padding-top:calc(60 * var(--u)); }
+.delivered-feed[data-market="BR"] .assistance-actions button {
+  padding:calc(12 * var(--u)) var(--gutter);
+  min-height:calc(72 * var(--u));
+}
+.delivered-feed[data-market="BR"] .tracking-courier { margin-top:calc(56 * var(--u)); }
+.delivered-feed[data-market="BR"] .tracking-courier small { color:#666; }
+.delivered-feed[data-market="BR"] .tracking-address { margin-top:calc(48 * var(--u)); }
+@media (hover:none) and (pointer:coarse), (display-mode:standalone) {
+  .delivered-feed[data-market="BR"] .delivered-art { top:calc(66 * var(--u)); }
+  .delivered-feed[data-market="BR"] .delivered-hero {
+    height:calc(710 * var(--u));
+    padding-top:calc(190 * var(--u));
+  }
+}
 .tracking-dialog { max-height:84dvh; overflow-y:auto; }
