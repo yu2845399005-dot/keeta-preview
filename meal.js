@@ -46,7 +46,7 @@ meal.querySelector('.choices').innerHTML = groups.map(({title, items}, index) =>
     <label class="choice">
       ${image ? `<img src="${previewAsset(`assets/${image}.png`)}" alt="">` : ''}
       <span>${name}${popular ? '<small>Popular</small>' : ''}</span>
-      ${extra ? `<b>+R$${extra.toFixed(2)}</b>` : ''}
+      ${extra ? `<b>+KD ${money(extra*100)}</b>` : ''}
       <input type="radio" name="option-${index}" required>
     </label>
   `).join('');
