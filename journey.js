@@ -6,6 +6,7 @@ const storeName = 'Biryani Pot - Savour';
 $('.store-title').textContent = storeName;
 const catalog = {
   pizzaDeal: ['Triple Pizza Deal', 1500, 2000, 'pizzaDeal'],
+  ...Object.fromEntries(pizzaNames.map((name,i)=>['pizza'+i,[name,[1800,1500,1600,2100,1800,1500][i],0,'pizza'+i]])),
   meal: ['Steakhouse Burger Meal Large Size + Apple Pie', 1500, 2000, 'meal'],
   double: ['Double Cheeseburger', 3938, 4854, 'double'],
   chicken: ['Spicy Chicken Burger', 3750, 4854, 'chicken'],
@@ -59,6 +60,7 @@ const voucherRibbonAsset = new Image();
 voucherRibbonAsset.src = 'assets/voucher/ribbons.png';
 voucherRibbonAsset.decode?.().catch(() => {});
 let voucherCelebrationVersion = 0;
+let voucherStripTimer;
 function playMotion(element, frames, duration, map = feedbackMotion) {
   if (!element || reducedMotion.matches || !element.getClientRects().length || !element.animate) return;
   map.get(element)?.cancel();
@@ -97,6 +99,7 @@ const state = JSON.parse(sessionStorage.getItem('keeta-demo') || 'null') || {
 // The two merchants maintain independent carts; checkout uses the selected merchant.
 state.cartShop ||= 'burger';
 state.otherCart ||= [];
+for(const item of [...state.cart,...state.otherCart])if(item.id==='pizzaDeal'&&Array.isArray(item.choices))item.description=item.choices.map(i=>pizzaNames[i]).filter(Boolean).join(', ');
 const activeShopName = () => state.cartShop==='pizza' ? pizzaShopName : storeName;
 function selectCartShop(shop) {
   if(!shop || state.cartShop===shop)return;
@@ -113,9 +116,9 @@ const chromeMeta = document.querySelector('meta[name="theme-color"]');
 function updateBrowserChrome(route = page) {
   const isHome = !route || route === 'home';
   const scrolled = $('.home-feed').scrollTop > Math.max(10, $('.home-feed').clientWidth * .12);
-  const color = isHome && !scrolled ? '#ffe41e' : '#ffffff';
+  const color = isHome && !scrolled ? '#ffe420' : '#ffffff';
   if (chromeMeta?.content !== color) chromeMeta.content = color;
-  document.documentElement.dataset.chrome = color === '#ffe41e' ? 'home' : 'light';
+  document.documentElement.dataset.chrome = color === '#ffe420' ? 'home' : 'light';
 }
 $('.home-feed').addEventListener('scroll', () => updateBrowserChrome(), {passive:true});
 
@@ -158,6 +161,7 @@ if (navigator.getBattery) {
 const modes = () => ['Delivery', 'Pickup'].map(mode => `<button data-mode="${mode}" aria-pressed="${mode === state.mode}">${mode}</button>`).join('');
 function picture(id) {
   if(id==='pizzaDeal')return '<img class="photo" src="'+pizzaArt.hero+'" alt="">';
+  if(/^pizza[0-5]$/.test(id))return '<img class="photo" src="'+pizzaArt.items[Number(id.slice(-1))]+'" alt="">';
   const image = catalog[id][3];
   if (['double', 'chicken', 'bacon'].includes(image)) return `<span class="photo ${image}"></span>`;
   return `<img class="photo" src="${previewAsset(`assets/${image === 'meal' ? 'meal.jpg' : image + '.png'}`)}" alt="">`;
@@ -173,7 +177,7 @@ function card(id, offer = '') {
   </button>${inlineQuantity(id)}</article>`;
 }
 function inlineQuantity(id) {
-  return id === 'meal' ? '' : `<div class="inline-counter" data-counter="${id}" hidden>
+  return ['meal','pizzaDeal'].includes(id) ? '' : `<div class="inline-counter" data-counter="${id}" hidden>
     <button data-remove="${id}" aria-label="Decrease ${catalog[id][0]}">${icon('minus')}</button>
     <span></span>
     <button data-product="${id}" aria-label="Increase ${catalog[id][0]}">${icon('increase')}</button>
@@ -198,7 +202,53 @@ $('#catalog').innerHTML = categories.map(button => {
   return `<section id="${key}"><h2>${button.textContent}</h2>${list}</section>`;
 }).join('');
 $('.options').innerHTML = modes();
-const details = $('.details').innerHTML;
+let details = $('.details').innerHTML;
+// Configure the existing merchant screen for either store. All visual components are shared.
+const burgerStoreSnapshot = {
+  logo: $('.store .logo').getAttribute('src'),
+  headline: $('.store .identity h1').firstChild.textContent,
+  description: $('.store .identity p').innerHTML,
+  quote: $('.store .identity p:last-child').textContent,
+  photoBack: $('.store .photos img:first-child').getAttribute('src'),
+  photoFront: $('.store .photos img:last-child').getAttribute('src'),
+  offers: $('.store .offers').innerHTML,
+  categoryLabels: categories.map(b=>b.textContent),
+  catalog: $('#catalog').innerHTML,
+  details: details
+};
+let configuredShop='burger';
+const pizzaIds=pizzaNames.map((_,i)=>'pizza'+i);
+function configureStore(shop) {
+  if(configuredShop===shop)return;
+  configuredShop=shop;
+  const isPizza=shop==='pizza', store=$('.store');
+  store.classList.toggle('pizza-merchant',isPizza);
+  if(isPizza)store.style.setProperty('--pizza-cover','url("'+pizzaArt.hero+'")');
+  else store.style.removeProperty('--pizza-cover');
+  $('.store .logo').src=isPizza?pizzaArt.logo:burgerStoreSnapshot.logo;
+  $('.store .identity h1').firstChild.textContent=isPizza?pizzaShopName+' ':burgerStoreSnapshot.headline;
+  $('.store-title').textContent=isPizza?pizzaShopName:storeName;
+  $('.store .identity p').innerHTML=isPizza?'Pizza, Italian <span class="dot"></span> Min. KD 0.500':burgerStoreSnapshot.description;
+  $('.store .identity p:last-child').textContent=isPizza?'"Freshly baked, served hot!"':burgerStoreSnapshot.quote;
+  $('.store .photos img:first-child').src=isPizza?pizzaArt.items[1]:burgerStoreSnapshot.photoBack;
+  $('.store .photos img:last-child').src=isPizza?pizzaArt.items[0]:burgerStoreSnapshot.photoFront;
+  $('.store .offers').innerHTML=isPizza?burgerStoreSnapshot.offers.replace('30% off KD 2.000','25% off KD 2.000'):burgerStoreSnapshot.offers;
+  const labels=isPizza?['Promo items','Picks for you','Signature pizzas']:burgerStoreSnapshot.categoryLabels;
+  categories.forEach((b,i)=>{b.textContent=labels[i];b.classList.toggle('active',i===0)});
+  if(isPizza){
+    const menu={promo:['pizzaDeal',...pizzaIds.slice(0,2)],picks:pizzaIds.slice(2),canteen:pizzaIds};
+    $('#catalog').innerHTML=categories.map(button=>{
+      const key=button.dataset.section,items=menu[key];
+      const list=key==='canteen'?items.map(id=>row(id,['Freshly baked pizza'])).join(''):'<div class="rail products '+key+'">'+items.map(id=>card(id,id==='pizzaDeal'?'25% off':'')).join('')+'</div>';
+      return '<section id="'+key+'"><h2>'+button.textContent+'</h2>'+list+'</section>';
+    }).join('');
+  } else $('#catalog').innerHTML=burgerStoreSnapshot.catalog;
+  details=isPizza?burgerStoreSnapshot.details.replace('15-30min','20-35min'):burgerStoreSnapshot.details;
+  $('.details').dataset.mode='';
+  content.scrollTop=0;
+  setupExtras();
+}
+
 const storeNav = $('.store-nav');
 function fadeNavigation(nav, offset) {
   const distance = nav.offsetHeight * 0.55;
@@ -235,8 +285,7 @@ function updateStore() {
   cartButton.setAttribute('aria-label', 'Cart (' + count() + ')');
   setMotionContent($('.store .total span'), money(total()));
   setMotionContent($('.store .quantity span'), count());
-  const progressLabel = total() >= 3000 ? '30% off coupon unlocked!' :
-    `Add KD ${Number(money(3000 - total()))} to save <em>KD 2</em>`;
+  const progressLabel = cartPromotion();
   for (const label of $$('.saving strong')) {
     setMotionContent(label, progressLabel, true);
   }
@@ -361,7 +410,7 @@ function updateCart() {
   });
   rows.slice(state.cart.length).forEach(row => row.remove());
   setMotionContent(target.querySelector('.flow-total .total'), '<small>KD</small>' + money(total()), true);
-  setMotionContent(target.querySelector('.promo-strip strong'), cartPromotion());
+  setMotionContent(target.querySelector('.promo-strip strong'), cartPromotion(), true);
 }
 function lines(cart, editable = false) {
   return cart.map((item, index) => `<div class="line" data-item="${item.id}">
@@ -388,7 +437,10 @@ function heading(title, extra = '') {
     <strong>${title}</strong>${extra}</header>`;
 }
 function cartPromotion() {
-  return total() >= 3000 ? '30% off available at checkout' : 'Add KD ' + money(3000-total()) + ' to save KD 2';
+  const subtotal=total();
+  if(subtotal>=3000)return '30% off available at checkout';
+  if(subtotal>=2000)return '30% off available at checkout<small>Add KD '+money(3000-subtotal)+' to save an extra <em>KD 1.000</em></small>';
+  return 'Add KD '+money(2000-subtotal)+' to save <em>KD 1.000</em>';
 }
 function cartPage() {
   const empty = !count();
@@ -396,19 +448,19 @@ function cartPage() {
   return heading(activeShopName(), clear) + `<div class="flow-scroll">
     ${empty ? '<div class="empty">Cart is empty<button data-page="'+(state.cartShop==='pizza'?'pizza-store':'store')+'">Add item</button></div>' : lines(state.cart, true)}
     ${empty ? '' : `<div class="preferences">
-      <button data-toggle="utensils" aria-pressed="${state.utensils}">${icon('cutlery')}Include cutlery</button>
-      <button data-toggle="unavailable" aria-pressed="${state.unavailable}">${icon('stock')}If out of stock</button>
-      <button data-field="note">${icon('note')}Note to restaurant${state.note ? icon('check') : ''}</button>
+      <button data-toggle="utensils" aria-pressed="${state.utensils}">${icon('cutlery')}<span>Include cutlery</span><i class="preference-switch" aria-hidden="true"></i></button>
+      <button data-toggle="unavailable" aria-pressed="${state.unavailable}">${icon('stock')}<span>When unavailable</span><small class="availability-value">${state.unavailable?'Replace':'Refund'}</small>${forward}</button>
+      <button data-field="note">${icon('note')}<span>Note to restaurant</span>${state.note ? icon('check') : forward}</button>
     </div>`}
-    ${state.cartShop==='pizza' ? '<h2>Anything else?</h2><button class="pizza-cart-more" data-page="pizza-store">Browse Pizza menu '+forward+'</button>' : '<h2>Anything else?</h2><div class="rail products">'+['cola','sprite','curly','pie','fries'].map(id => card(id)).join('')+'</div>'}
-  </div>` + (empty ? '' : bar('Check out','checkout') + `<button class="promo-strip" data-page="${state.cartShop==='pizza'?'pizza-store':'extras'}">
+    ${'<h2>Anything else?</h2><div class="rail products">'+(state.cartShop==='pizza'?pizzaIds:['cola','sprite','curly','pie','fries']).map(id=>card(id)).join('')+'</div>'}
+  </div>` + (empty ? '' : bar('Check out','checkout') + `<button class="promo-strip" data-page="extras">
     <img src="assets/voucher.svg" alt=""><strong>${cartPromotion()}</strong>
-    <span>Add item</span></button>`);
+    <span class="add">Add items <img src="assets/up.svg" alt=""></span></button>`);
 }
 const extraIds = ['curry','brisket','burger','noodles','soup','fries','cola','pie','sprite','curly','orange','meal','classic','double','chicken','bacon'];
 function setupExtras() {
   const filters = ['Recommended', 'KWD 0 - KWD1', 'KWD 1 - KWD2', 'KWD 2+'];
-  const items = extraIds.map(id => {
+  const items = (state.cartShop==='pizza'?[...pizzaIds,'pizzaDeal']:extraIds).map(id => {
     const info = id === 'curry' ? ['Spicy Chili Oil Noodles, San Francisco'] : [];
     return row(id, info);
   });
@@ -572,7 +624,7 @@ function searchPage() {
   return heading('Search') + '<input class="search" type="search" placeholder="Search" aria-label="Search"><div class="flow-scroll results"></div>';
 }
 function search(query = '') {
-  $('.results').innerHTML = Object.keys(catalog).filter(id => id!=='pizzaDeal').filter(id => catalog[id][0].toLowerCase().includes(query.trim().toLowerCase())).map(id => row(id)).join('');
+  $('.results').innerHTML = Object.keys(catalog).filter(id => state.cartShop==='pizza'?id.startsWith('pizza'):!id.startsWith('pizza')).filter(id => catalog[id][0].toLowerCase().includes(query.trim().toLowerCase())).map(id => row(id)).join('');
 }
 function categoryPage() {
   return heading('Menu') + '<div class="flow-scroll profile">' + categories.map(b => `<button data-section="${b.dataset.section}">${b.textContent} ${forward}</button>`).join('') + '</div>';
@@ -603,6 +655,7 @@ function patchCheckout(target, updated) {
   const nextStrip = updated.querySelector('.promo-strip');
   const applied = nextStrip.classList.contains('applied');
   strip.classList.toggle('applied', applied);
+  if(!applied)strip.classList.remove('is-dismissed');
   if (!applied) {
     voucherCelebrationVersion++;
     strip.querySelector('.voucher-ribbons')?.getAnimations().forEach(animation => animation.cancel());
@@ -650,18 +703,22 @@ function showPage(route, editingItem = null, direction = 1) {
     scrollPositions.set(previous, {top: previousScroll.scrollTop, left: previousScroll.querySelector('.rail')?.scrollLeft});
   }
   clearInterval(countdown);
+  clearTimeout(voucherStripTimer);
   page = route;
   updateBrowserChrome(route);
-  if(route==='store')selectCartShop('burger');
-  if(route==='pizza-store'||route==='pizza-grid') {
-    selectCartShop('pizza');
+  if(route==='store'){selectCartShop('burger');configureStore('burger');}
+  if(route==='pizza-store'||route==='pizza-grid'){
+    selectCartShop('pizza');configureStore('pizza');
+  }
+  if(route==='pizza-grid') {
     panel.close(); if(extras.open)extras.close(); if($('.meal').open)hideMeal();
-    $('.home').hidden=false; $('.store').hidden=true; selectTab('home');
+    $('.home').hidden=true; $('.store').hidden=false; updateStore();
     showPizza(route,editingItem);return;
   }
   if(typeof hidePizza==='function')hidePizza();
-  const showStore = ['store', 'meal', 'search', 'categories', 'extras'].includes(route) ||
-    (['cart','checkout','review'].includes(route) && history.state?.fromStore && state.cartShop!=='pizza');
+  const showStore = ['store','pizza-store','meal','search','categories','extras'].includes(route) ||
+    (['cart','checkout','review'].includes(route) && history.state?.fromStore);
+  if(showStore)configureStore(state.cartShop);
   $('.home').hidden = showStore;
   $('.store').hidden = !showStore;
   if (showStore) updateNav();
@@ -678,9 +735,10 @@ function showPage(route, editingItem = null, direction = 1) {
   }
   if (extras.open) extras.close();
   if ($('.meal').open) hideMeal();
-  if (!route || tabRoutes.includes(route) || route === 'store') {
+  if (!route || tabRoutes.includes(route) || ['store','pizza-store'].includes(route)) {
     panel.close();
-    if (route === 'store') {
+    if (['store','pizza-store'].includes(route)) {
+      updateStore();
       if (!previous || tabRoutes.includes(previous)) enterScreen($('.store'), direction);
       return;
     }
@@ -707,7 +765,7 @@ function enterScreen(screen, direction = 1) {
   playMotion(screen, [{opacity: .86, translate: (direction * 12)+'px 0'}, {opacity: 1, translate: 'none'}], 260, screenMotion);
 }
 function openPage(route, replace = false, editingItem = null) {
-  if(route==='extras'&&state.cartShop==='pizza')route='pizza-store';
+  if(route==='extras'&&(!page||tabRoutes.includes(page))&&state.cartShop==='pizza')openPage('pizza-store');
   if (route === page) return;
   if (tabRoutes.includes(route) && tabRoutes.includes(page)) replace = true;
   if (route === 'store' && page === 'cart' && history.state?.fromStore) return closePage();
@@ -769,10 +827,14 @@ const actions = {
   checkout() { openPage('checkout'); },
   cart() { openPage('cart', true); },
   extras() { openPage('extras'); },
-  voucher() {
+  async voucher() {
+    clearTimeout(voucherStripTimer);
     state.voucher = !state.voucher;
     render();
-    if (page === 'checkout' && discount() > 0) celebrateVoucher();
+    if (page === 'checkout' && discount() > 0) {
+      await celebrateVoucher();
+      voucherStripTimer=setTimeout(()=>{if(page==='checkout'&&discount()>0)panel.querySelector('.promo-strip')?.classList.add('is-dismissed')},1800);
+    }
   },
   payment() {
     state.payment = state.payment.startsWith('Visa') ? 'Mastercard •••• 4321' : 'Visa •••• 1224';
@@ -811,6 +873,7 @@ document.addEventListener('click', event => {
   else if (data.toggle) {
     state[data.toggle] = !state[data.toggle];
     button.setAttribute('aria-pressed', state[data.toggle]);
+    if(data.toggle==='unavailable'&&button.querySelector('.availability-value'))setMotionContent(button.querySelector('.availability-value'),state.unavailable?'Replace':'Refund');
     updateStore();
   } else if (data.reorder) {
     selectCartShop(state.orders[data.reorder].shop || 'burger');
@@ -822,8 +885,8 @@ document.addEventListener('click', event => {
     state.favorite = !state.favorite;
     updateStore();
   } else if ('share' in data) {
-    if (navigator.share) navigator.share({title: storeName, text: storeName}).catch(() => {});
-    else navigator.clipboard?.writeText(storeName).then(() => toast(storeName));
+    if (navigator.share) navigator.share({title: activeShopName(), text: activeShopName()}).catch(() => {});
+    else navigator.clipboard?.writeText(activeShopName()).then(() => toast(activeShopName()));
   }
 });
 panel.addEventListener('input', event => {
