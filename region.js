@@ -28,6 +28,7 @@ function applyRegion() {
   }
   if (meal.open) updateMeal();
   refreshPizzaPrices();
+  if (coffeeFlow.open) refreshCoffee();
   if (page && pages[page] && page !== 'review') {
     // Keep the current cart, scroll position and voucher state across a switch.
     if (page === 'checkout') {
@@ -69,7 +70,7 @@ function placeRegionSwitch() {
     host.append(regionSwitch);
   }
   regionSwitch.dataset.side = dock.side;
-  regionSwitch.classList.toggle('in-status-bar', host.matches('.checkout-page, .tracking') && !dock.moved);
+  regionSwitch.classList.toggle('in-status-bar', host.matches('.checkout-page, .tracking, .coffee-flow') && !dock.moved);
   regionSwitch.style.setProperty('--dock-y', dock.fraction * 100 + '%');
 }
 const regionObserver = new MutationObserver(placeRegionSwitch);

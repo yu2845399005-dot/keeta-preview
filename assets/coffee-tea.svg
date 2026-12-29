@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <radialGradient id="bg"><stop stop-color="#27664a"/><stop offset="1" stop-color="#103d2e"/></radialGradient>
+    <linearGradient id="tea" x2="0" y2="1"><stop stop-color="#e3ed83"/><stop offset=".5" stop-color="#b5cf4b"/><stop offset="1" stop-color="#87aa29"/></linearGradient>
+    <linearGradient id="glass"><stop stop-color="#10351b" stop-opacity=".4"/><stop offset=".08" stop-color="white" stop-opacity=".6"/><stop offset=".19" stop-color="white" stop-opacity=".04"/><stop offset=".72" stop-color="white" stop-opacity="0"/><stop offset=".92" stop-color="white" stop-opacity=".45"/><stop offset="1" stop-color="#0f3f20" stop-opacity=".35"/></linearGradient>
+    <linearGradient id="ice" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#eff3cb" stop-opacity=".23"/></linearGradient>
+    <filter id="shadow"><feGaussianBlur stdDeviation="11"/></filter>
+    <path id="cube" d="M0 16 34 0 68 17 60 56 24 66 1 45Z" fill="url(#ice)" opacity=".7" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h600v600H0z"/>
+  <ellipse cx="307" cy="502" rx="117" ry="24" fill="#001c0e" opacity=".65" filter="url(#shadow)"/>
+  <path d="M184 150 223 477Q300 512 377 477L416 150Z" fill="url(#tea)"/>
+  <ellipse cx="300" cy="150" rx="116" ry="34" fill="#d5e67f"/>
+  <g transform="translate(249 268) rotate(-15)">
+    <circle r="69" fill="#ffd84c"/><circle r="61" fill="#fff7cf"/>
+    <circle r="54" fill="#ffe998"/><path d="M-54 0H54M0-54V54M-39-39 39 39M-39 39 39-39" stroke="#fff9d2" stroke-width="5"/>
+  </g>
+  <use href="#cube" transform="translate(215 177) rotate(-8)"/><use href="#cube" transform="translate(298 161) rotate(12)"/>
+  <use href="#cube" transform="translate(293 245) rotate(15)"/><use href="#cube" transform="translate(249 331) rotate(-4)"/>
+  <use href="#cube" transform="translate(319 320) rotate(16)"/><use href="#cube" transform="translate(253 404) rotate(-18)"/>
+  <path d="M184 150 223 477Q300 512 377 477L416 150Z" fill="url(#glass)" stroke="#f1fff1" stroke-width="4" stroke-opacity=".65"/>
+  <path d="M223 477Q300 512 377 477L378 493Q300 527 222 493Z" fill="#fff" fill-opacity=".52" stroke="#fff" stroke-width="2"/>
+  <ellipse cx="300" cy="148" rx="116" ry="34" fill="none" stroke="#fff" stroke-width="5" stroke-opacity=".74"/>
+  <path d="M310 142Q314 44 413 64Q387 144 310 142Z" fill="#3c8c37"/>
+  <path d="M309 141Q310 72 231 71Q232 139 309 141Z" fill="#6daf32"/>
+  <path d="M232 75 308 141 399 71" stroke="#c5e257" stroke-width="2" fill="none"/>
+</svg>

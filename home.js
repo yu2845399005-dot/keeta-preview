@@ -23,6 +23,8 @@ const restaurants = [
     top:true, offer:'30% off'},
   {name:pizzaShopName, photo:'pizza', rating:4.8, reviews:'500+', time:'20-35',
     distance:1.9, cuisine:'Pizza', offer:'25% off selected pizzas'},
+  {name:coffeeShopName, photo:'coffee-latte.png', rating:4.8, reviews:'500+', time:'10-20',
+    distance:1.2, cuisine:'Cafeteria', offer:'50% off selected drinks'},
   {name:'Joe and The Juice Ramada', photo:'home/juice-card.png', rating:4.5, reviews:'500+', time:'30-40',
     distance:3.6, cuisine:'Cafeteria', offer:'15% off', selection:'25% off select'},
   {name:'Turkey restaurant,Najma', photo:'home/turkey-card.png', rating:4.2, reviews:'1000+', time:'35-40',
@@ -100,13 +102,14 @@ brandRail.innerHTML = brands.map(([name,image,time]) =>
 function restaurantCard(shop) {
   const isBurger = shop.name === storeName;
   const isPizza = shop.name === pizzaShopName;
-  const logo = isBurger ? '<img src="assets/home/biryani.png.webp" alt="">' : isPizza ? '<img src="'+pizzaArt.logo+'" alt="">' : '';
+  const isCoffee = shop.name === coffeeShopName;
+  const logo = isCoffee ? '<img src="assets/coffee-logo.svg" alt="">' : isBurger ? '<img src="assets/home/biryani.png.webp" alt="">' : isPizza ? '<img src="'+pizzaArt.logo+'" alt="">' : '';
   const fee = shop.fee ? '<span data-delivery-fee></span>' : '<b>Free</b>';
   const offer = shop.offer ? `<span class="restaurant-offers">
     <em>${shop.selection || isBurger ? '<img src="assets/home/offer-ticket.png" alt="">' : ''}${shop.offer}
       ${isBurger ? '<span data-amount="2000"></span>' : ''}${shop.selection ? '<span data-offer-amount></span>' : ''}</em>
     ${shop.selection ? '<em>' + shop.selection + '</em>' : ''}</span>` : '';
-  return `<button class="restaurant" ${isBurger ? 'data-page="store"' : isPizza ? 'data-pizza-shop data-page="pizza-store"' : 'data-preview'}>
+  return `<button class="restaurant" ${isCoffee ? 'data-page="coffee-store"' : isBurger ? 'data-page="store"' : isPizza ? 'data-pizza-shop data-page="pizza-store"' : 'data-preview'}>
     <span class="restaurant-photo"><img src="${isPizza ? pizzaArt.hero : previewAsset(`assets/${shop.photo}`)}" alt="">${logo}</span>
     <span class="restaurant-info"><strong>${shop.name}</strong>
       <span><img class="rating-star" src="assets/home/rating-star.svg" alt="Rating"><b>${shop.rating}</b> (${shop.reviews})
@@ -146,11 +149,12 @@ function refreshHomeRegion() {
 
 function displayRestaurants() {
   const query = homeSearch.value.toLowerCase().trim();
-  const matchesMenu = Object.values(catalog).some(item => item[0].toLowerCase().includes(query));
+  const matchesMenu = Object.keys(catalog).some(id => !coffeeIds.includes(id) && catalog[id][0].toLowerCase().includes(query));
   const filtered = restaurants.filter(shop => {
     if (homeFilter.cuisine && homeFilter.cuisine !== shop.cuisine) return false;
     if ($('[data-fast]').ariaPressed === 'true' && Number(shop.time.split('-')[1]) > 30) return false;
     if ($('[data-rated]').ariaPressed === 'true' && shop.rating < 4) return false;
+    if (shop.name === coffeeShopName && (shop.cuisine.toLowerCase().includes(query) || 'coffee'.includes(query) || coffeeIds.some(id=>catalog[id][0].toLowerCase().includes(query)))) return true;
     return shop.name.toLowerCase().includes(query) || (shop.name === storeName && matchesMenu);
   });
   if (homeFilter.sort === 'Rating') filtered.sort((a,b) => b.rating - a.rating);
@@ -211,6 +215,7 @@ brandButton.onclick = () => {
 $('.home-categories').onclick = event => {
   const category = event.target.closest('button')?.dataset.category;
   if (category === 'Vouchers') openPage('extras');
+  else if (category === 'Coffee' || category === 'Cafeteria') openPage('coffee-store');
   else if (['Lanches','Burgers','Meals','Curry','Brisket','Soup'].includes(category)) openPage('store');
   else if (category) {
     homeSearch.value = category;

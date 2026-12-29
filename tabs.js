@@ -72,7 +72,7 @@ function orderCard(order, index) {
   return `<article class="order-card" data-order-index="${index}" data-stage="${progress?.stage ?? ''}">
     <div class="order-main">
       <div class="order-store">
-        <img src="${order.shop==='pizza' ? pizzaArt.logo : previewAsset(`assets/${sample ? 'tabs/' + order.logo + '.png' : 'home/biryani.png'}`)}" alt="">
+        <img src="${sample ? previewAsset('assets/tabs/' + order.logo + '.png') : merchantLogo(order.shop)}" alt="">
         <div><strong>${order.name || storeName} ${forward}</strong><span>${offer}</span></div>
         ${order.arrival ? '' : '<small>' + (active ? 'In progress' : progress?.pickup ? 'Picked up' : 'Delivered') + '</small>'}
         ${sample ? '' : '<button class="open-order" aria-label="View order" data-track="' + index + '"></button>'}
@@ -231,7 +231,7 @@ function deliveredPage(order, progress, logo, index) {
     <div class="delivered-hero">
       <div class="map-actions"><button aria-label="Back" data-back>${icon('chevron')}</button>
         <button aria-label="Order assistance" data-action="trackingHelp">${trackingIcon('help')}</button></div>
-      <img class="delivered-art" src="assets/track-delivered.png" alt="">
+      <img class="delivered-art" src="assets/track-delivered.svg" alt="">
       <h2>${progress.early ? 'Order arrived<br>early!' : 'Order<br>completed'}</h2>
       <button class="delivered-promise" data-action="trackingPromise">${icon('checkout-promise')}<span>${onTime} ${forward}</span></button>
     </div>
@@ -262,7 +262,7 @@ function trackingPage() {
   const order = state.orders[index];
   const progress = orderProgress(order);
   const {stage, done, pickup, label, timer, arrival, completedAt} = progress;
-  const logo = order.shop === 'pizza' ? pizzaArt.logo : previewAsset('assets/home/biryani.png');
+  const logo = merchantLogo(order.shop);
   if (!pickup) return done ? deliveredPage(order, progress, logo, index) : deliveryTracking(order, progress, logo);
   return heading('Order details') + `<div class="flow-scroll tracking-feed" data-stage="${stage}" data-complete="${done}">
     <section class="tracking-status">
@@ -448,7 +448,8 @@ function advanceTracking() {
 }
 
 function basketLine(item, index) {
-  const [name, , original] = catalog[item.id];
+  const [name, , listPrice] = catalog[item.id];
+  const original = coffeeIds.includes(item.id) ? coffeeListPrice(item) : listPrice;
   const hasOffer = original > item.unit;
   const originalTotal = original * item.quantity;
   const priceDetail = hasOffer ? `<span class="basket-offer">${Math.round((1 - item.unit / original) * 100)}% off</span><s>${kd(originalTotal)}</s>` : '';
@@ -466,16 +467,16 @@ function basketLine(item, index) {
   </div>`;
 }
 function basketPage() {
-  const carts=[{shop:state.cartShop,items:state.cart},{shop:state.cartShop==='pizza'?'burger':'pizza',items:state.otherCart}].filter(c=>c.items.length).sort((a,b)=>a.shop.localeCompare(b.shop));
+  const carts=Object.entries(state.carts).filter(([,items])=>items.length).map(([shop,items])=>({shop,items})).sort((a,b)=>a.shop.localeCompare(b.shop));
   const cards=carts.map(({shop,items})=>{
-    const isPizza=shop==='pizza',name=isPizza?pizzaShopName:storeName,route=isPizza?'pizza-store':'store';
+    const isPizza=shop==='pizza',name=merchantNames[shop],route=merchantRoutes[shop];
     const subtotal=items.reduce((n,item)=>n+item.unit*item.quantity,0);
-    const itemSavings=items.reduce((sum,item)=>sum+Math.max(0,(catalog[item.id][2]||0)-item.unit)*item.quantity,0);
+    const itemSavings=items.reduce((sum,item)=>sum+Math.max(0,(coffeeIds.includes(item.id)?coffeeListPrice(item):catalog[item.id][2]||0)-item.unit)*item.quantity,0);
     const benefits=[itemSavings?'Saved '+kd(itemSavings):'',state.mode==='Delivery'?'Free delivery':'Pickup'].filter(Boolean).join(' · ');
     return `<section class="basket-store" data-cart-shop="${shop}">
       <div class="basket-store-heading">
         <button class="basket-store-link" data-page="${route}"><strong>${name}</strong>${forward}</button>
-        <span class="basket-eta">${icon('promise')}${state.mode==='Delivery'?(isPizza?'20-35min':'15-30min'):'Pickup'}</span>
+        <span class="basket-eta">${icon('promise')}${state.mode==='Delivery'?(shop==='coffee'?'10-20min':isPizza?'20-35min':'15-30min'):'Pickup'}</span>
         <button class="basket-clear" aria-label="Clear store cart" data-action="clear">${icon('trash')}</button>
       </div>
       <div class="basket-items">${items.map(basketLine).join('')}</div>
