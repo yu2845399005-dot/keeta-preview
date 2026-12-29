@@ -263,7 +263,7 @@ if (navigator.getBattery) {
 const modes = () => ['Delivery', 'Pickup'].map(mode => `<button data-mode="${mode}" aria-pressed="${mode === state.mode}">${mode}</button>`).join('');
 function picture(id) {
   if(id==='pizzaDeal')return '<img class="photo" src="'+pizzaArt.hero+'" alt="">';
-  if(id==='pizzaDouble'||id==='pizzaSingle')return '<img class="photo" src="assets/pizza/'+(id==='pizzaDouble'?'double':'single')+'.webp" alt="">';
+  if(id==='pizzaDouble'||id==='pizzaSingle')return '<img class="photo" src="assets/pizza/'+(id==='pizzaDouble'?'double':'single')+'-menu.webp" alt="">';
   if(/^pizza[0-5]$/.test(id))return '<img class="photo" src="'+pizzaArt.items[Number(id.slice(-1))]+'" alt="">';
   const image = catalog[id][3];
   if (['double', 'chicken', 'bacon'].includes(image)) return `<span class="photo ${image}"></span>`;
