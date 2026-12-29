@@ -78,34 +78,38 @@ pizzaFlow.addEventListener('click',e=>{
 const doubleCrusts=[['Pan®',0],['Crunchy Thin Crust',0],['Handcrafted Sourdough',0],['Stuffed Crust',250],['Golden Crust™',350]];
 const doubleDrinks=['cola','sprite','orange'];
 const doubleSides=['fries','curly','pie'];
-const doubleBasePrice=2000;
+let doubleDealId='pizzaDouble';
+const dealPizzaCount=()=>doubleDealId==='pizzaDeal'?3:2;
+const dealNeedsDrinks=()=>doubleDealId==='pizzaDouble';
+const dealRoute=()=>doubleDealId==='pizzaDeal'?'pizza-grid':'pizza-double';
 let doubleConfig=null,doubleEditing=null,doublePending=null,doubleCrustDraft=-1,doubleAutoNext=-1,doubleCrustClose=0;
 const doubleCrustFlow=document.createElement('dialog');
 doubleCrustFlow.className='meal pizza-crust';
 doubleCrustFlow.setAttribute('aria-label','Choose pizza crust');
 document.body.append(doubleCrustFlow);
 function doubleNewConfig(item) {
-  const c=item?.choices||[];
-  return {pizzas:[Array.isArray(c[0])?c[0].slice():null,Array.isArray(c[1])?c[1].slice():null],
-    drinks:Array.isArray(c[2])?c[2].slice():doubleDrinks.map(()=>0),sides:Array.isArray(c[3])?c[3].slice():[],
-    note:typeof c[4]==='string'?c[4]:'',quantity:item?.quantity||1};
+  const c=item?.choices||[],n=dealPizzaCount(),legacy=doubleDealId==='pizzaDeal'&&c.length===3&&c.every(Number.isInteger);
+  return {pizzas:Array.from({length:n},(_,i)=>legacy?[c[i],0]:Array.isArray(c[i])?c[i].slice():null),
+    drinks:dealNeedsDrinks()?(Array.isArray(c[n])?c[n].slice():doubleDrinks.map(()=>0)):[],
+    sides:Array.isArray(c[n+1])?c[n+1].slice():[],
+    note:typeof c[n+2]==='string'?c[n+2]:'',quantity:item?.quantity||1};
 }
 function doubleDrinkCount(){return doubleConfig.drinks.reduce((n,q)=>n+q,0);}
-function doubleUnit(){return doubleBasePrice+doubleConfig.pizzas.reduce((n,p)=>n+(p?doubleCrusts[p[1]][1]:0),0)+doubleConfig.sides.reduce((n,i)=>n+catalog[doubleSides[i]][1],0);}
-function doubleRequired(){return [!doubleConfig.pizzas[0],!doubleConfig.pizzas[1],doubleDrinkCount()!==2];}
+function doubleUnit(){return catalog[doubleDealId][1]+doubleConfig.pizzas.reduce((n,p)=>n+(p?doubleCrusts[p[1]][1]:0),0)+doubleConfig.sides.reduce((n,i)=>n+catalog[doubleSides[i]][1],0);}
+function doubleRequired(){return [...doubleConfig.pizzas.map(p=>!p),...(dealNeedsDrinks()?[doubleDrinkCount()!==2]:[])];}
 function doublePizzaGroup(group) {
-  return '<section class="group pizza-choice-group double-group" data-double-group="'+group+'"><h3>Choose '+(group===0?'1st':'2nd')+' pizza<span>Required</span></h3><p>Select 1</p><div class="pizza-options" role="radiogroup" aria-label="Choose '+(group===0?'first':'second')+' pizza">'+pizzaNames.map((name,i)=>
+  return '<section class="group pizza-choice-group double-group" data-double-group="'+group+'"><h3>Choose '+(['1st','2nd','3rd'][group])+' pizza<span>Required</span></h3><p>Select 1</p><div class="pizza-options" role="radiogroup" aria-label="Choose '+(['first','second','third'][group])+' pizza">'+pizzaNames.map((name,i)=>
     '<button class="pizza-tile double-pizza-tile" data-double-pizza="'+group+':'+i+'" role="radio" aria-checked="false" aria-label="'+name+'"><span class="pizza-tile-image"><img src="'+pizzaArt.items[i]+'" alt=""><span class="pizza-radio"></span>'+(i<3?'<small class="pizza-popular">Popular</small>':'')+'</span><span class="pizza-tile-name">'+name+'<small class="double-crust-value"></small></span></button>').join('')+'</div></section>';
 }
 function doubleDrinkGroup(){
-  return '<section class="group pizza-choice-group double-group" data-double-group="2"><h3>Selected Drink x 2<span>Required</span></h3><p>Select 2</p><div class="pizza-options">'+doubleDrinks.map((id,i)=>
+  return '<section class="group pizza-choice-group double-group" data-double-group="2" data-double-drinks><h3>Selected Drink x 2<span>Required</span></h3><p>Select 2</p><div class="pizza-options">'+doubleDrinks.map((id,i)=>
     '<article class="double-drink"><div class="pizza-tile-image">'+picture(id)+'<div class="double-drink-counter" data-double-drink-count="'+i+'" data-open="false"><button data-double-drink="'+i+':-1" aria-label="Remove '+catalog[id][0]+'" disabled><img src="assets/minus.svg" alt=""></button><span>0</span><button data-double-drink="'+i+':1" aria-label="Add '+catalog[id][0]+'"><img src="assets/increase.svg" alt=""></button></div>'+(i<2?'<small class="pizza-popular">Popular</small>':'')+'</div><span class="pizza-tile-name">'+catalog[id][0]+'</span></article>').join('')+'</div></section>';
 }
 function doubleMarkup(){
- return '<div class="meal-nav"><div class="status"></div><button class="close-meal" data-back aria-label="Close"><img src="assets/close.svg" alt=""></button></div>'+
+ return '<div class="meal-nav"><div class="status"></div><button class="close-meal" data-back aria-label="Close"><img src="assets/close.svg" alt=""></button><span class="double-nav-title">'+catalog[doubleDealId][0]+'</span></div>'+
   '<div class="meal-scroll"><div class="meal-hero pizza-grid-hero"><img class="meal-image" src="'+pizzaArt.hero+'" alt="Two signature pizzas"></div>'+
-  '<section class="intro pizza-intro"><h2>Double Deal</h2><p>Not applicable to Half &amp; Half Pizza</p></section>'+
-  doublePizzaGroup(0)+doublePizzaGroup(1)+doubleDrinkGroup()+
+  '<section class="intro pizza-intro"><h2>'+catalog[doubleDealId][0]+'</h2><p>Not applicable to Half &amp; Half Pizza</p></section>'+
+  Array.from({length:dealPizzaCount()},(_,i)=>doublePizzaGroup(i)).join('')+(dealNeedsDrinks()?doubleDrinkGroup():'')+
   '<section class="group double-sides"><h3>Frequently ordered together</h3><div class="rail double-side-rail">'+doubleSides.map((id,i)=>'<button class="double-side" data-double-side="'+i+'" role="checkbox" aria-checked="false"><span class="double-side-image">'+picture(id)+'<i class="double-side-check"></i></span><strong><small>KD</small> '+money(catalog[id][1])+'</strong><span>'+catalog[id][0]+'</span></button>').join('')+'</div></section>'+
   '<section class="group double-request"><h3>Special request</h3><textarea aria-label="Special request" data-double-note maxlength="200" placeholder="We will notify the restaurant of your request.">'+escapeText(doubleConfig.note)+'</textarea><small class="double-note-count"></small></section></div>'+
   '<div class="meal-bar"><div class="stepper"><button aria-label="Decrease" data-double-qty="-1"><img src="assets/minus.svg" alt=""></button><output>1</output><button aria-label="Increase" data-double-qty="1"><img src="assets/increase.svg" alt=""></button></div><div class="meal-price"><div><div class="total"><small>KD</small><span>2.000</span></div><s>KD 2.500</s></div><button class="next" data-double-next>Next</button></div></div>';
@@ -116,7 +120,7 @@ function updateDoubleDeal(){
  pizzaFlow.querySelectorAll('[data-double-group]').forEach((group,i)=>{
   const done=!required[i];group.classList.toggle('ready',done);
   setMotionContent(group.querySelector('h3 span'),done?'Ready':'Required');
-  setMotionContent(group.querySelector('p'),done?'Done':i===2?'Select 2'+(doubleDrinkCount()?' · '+doubleDrinkCount()+'/2':''):'Select 1');
+  setMotionContent(group.querySelector('p'),done?'Done':group.hasAttribute('data-double-drinks')?'Select 2'+(doubleDrinkCount()?' · '+doubleDrinkCount()+'/2':''):'Select 1');
  });
  pizzaFlow.querySelectorAll('[data-double-pizza]').forEach(b=>{
   const [g,i]=b.dataset.doublePizza.split(':').map(Number),sel=doubleConfig.pizzas[g],on=!!sel&&sel[0]===i;
@@ -141,12 +145,13 @@ function updateDoubleDeal(){
  pizzaFlow.querySelector('.double-note-count').textContent=doubleConfig.note.length+'/200';
 }
 function doubleJump(group){let el=pizzaFlow.querySelector('[data-double-group="'+group+'"]');if(el)el.scrollIntoView({behavior:reducedMotion.matches?'instant':'smooth',block:'start'});}
-function showDoublePizza(editing=null){
- const already=pizzaFlow.open&&pizzaFlow.classList.contains('pizza-double');
+function showDoublePizza(editing=null,type=editing?.id||'pizzaDouble'){
+ const already=pizzaFlow.open&&pizzaFlow.classList.contains('pizza-double')&&doubleDealId===type;
+ doubleDealId=type;
  closeDoubleCrust(false);
  if(already&&!editing){
   updateDoubleDeal();
-  if(doubleAutoNext>=0){const g=doubleAutoNext;doubleAutoNext=-1;setTimeout(()=>{if(page==='pizza-double')doubleJump(g);},reducedMotion.matches?0:250);}
+  if(doubleAutoNext>=0){const g=doubleAutoNext;doubleAutoNext=-1;setTimeout(()=>{if(page===dealRoute())doubleJump(g);},reducedMotion.matches?0:250);}
   return;
  }
  doubleConfig=doubleNewConfig(editing);doubleEditing=editing;doublePending=null;doubleAutoNext=-1;
@@ -157,7 +162,7 @@ function showDoublePizza(editing=null){
  fadeNavigation(nav,0);scroll.addEventListener('scroll',()=>fadeNavigation(nav,scroll.scrollTop),{passive:true});
 }
 function showDoubleCrust(){
- if(!doublePending){openPage('pizza-double',true);return;}
+ if(!doublePending){openPage(dealRoute(),true);return;}
  clearTimeout(doubleCrustClose);
  const name=pizzaNames[doublePending.pizza];
  doubleCrustFlow.innerHTML='<div class="crust-status"><div class="status"></div></div><header class="crust-header"><button data-crust-close aria-label="Close crust selection"><img src="assets/close.svg" alt=""></button><strong>'+name+'</strong></header><div class="crust-scroll"><section class="crust-group"><h3>Crust<span>Required</span></h3><p>Select 1</p><div class="crust-options" role="radiogroup" aria-label="Crust">'+doubleCrusts.map(([label,extra],i)=>'<button class="crust-tile" data-crust-index="'+i+'" role="radio" aria-checked="false"><span class="pizza-radio"></span><span>'+label+'</span>'+(extra?'<small>+KD '+money(extra)+'</small>':'')+'</button>').join('')+'</div></section></div><footer class="crust-actions"><button data-crust-save>Save</button></footer>';
@@ -180,11 +185,10 @@ function closeDoubleCrust(immediate=false){
  doublePending=null;doubleCrustDraft=-1;
 }
 function saveDoubleDeal(){
- let [a,b]=doubleConfig.pizzas;
- const choices=[a.slice(),b.slice(),doubleConfig.drinks.slice(),doubleConfig.sides.slice().sort((a,b)=>a-b),doubleConfig.note];
+ const choices=[...doubleConfig.pizzas.map(p=>p.slice()),doubleConfig.drinks.slice(),doubleConfig.sides.slice().sort((a,b)=>a-b),doubleConfig.note];
  const drinks=doubleConfig.drinks.flatMap((n,i)=>n?[catalog[doubleDrinks[i]][0]+(n>1?' ×'+n:'')]:[]);
  const desc=[...doubleConfig.pizzas.map(([i,j])=>pizzaNames[i]+' · '+doubleCrusts[j][0]),...drinks,...doubleConfig.sides.map(i=>catalog[doubleSides[i]][0])].join(', ');
- addProduct({id:'pizzaDouble',choices,description:desc,unit:doubleUnit(),quantity:doubleConfig.quantity},doubleEditing);
+ addProduct({id:doubleDealId,choices,description:desc,unit:doubleUnit(),quantity:doubleConfig.quantity},doubleEditing);
  doubleEditing=null;closePage();toast('Added to cart');
 }
 pizzaFlow.addEventListener('click',e=>{
