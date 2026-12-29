@@ -860,16 +860,23 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
 .checkout-page .promo-strip.is-dismissed { height:0; min-height:0; padding-top:0; padding-bottom:0; opacity:0; pointer-events:none; overflow:hidden; }
 .checkout-page:has(.promo-strip.is-dismissed) .flow-bar { padding-bottom:calc(42 * var(--u)); }
 .checkout-page:has(.promo-strip.is-dismissed) .flow-bar::after { content:""; position:absolute; width:calc(268 * var(--u)); height:calc(10 * var(--u)); bottom:calc(16 * var(--u)); left:50%; transform:translateX(-50%); border-radius:99px; background:#161300; }
-.cart .preferences { display:grid; gap:0; padding:calc(12 * var(--u)) var(--gutter); border-radius:var(--round); background:#f5f6fa; margin:var(--gutter); border:0; }
-.cart .preferences button { display:flex; align-items:center; gap:calc(12 * var(--u)); width:100%; min-height:calc(72 * var(--u)); padding:0 calc(16 * var(--u)); text-align:left; background:transparent; border:none; box-shadow:none; font-size:calc(26 * var(--u)); border-radius:0; }
-.cart .preferences button + button { border-top:calc(1 * var(--u)) solid #e8e9ec; }
+.cart .line { border-bottom:0; }
+.cart .line > div:nth-child(2) > strong { font-size:calc(28 * var(--u)); font-weight:500; line-height:1.3; }
+.cart .line .muted { font-size:calc(24 * var(--u)); line-height:1.4; }
+.cart .line-controls { align-self:flex-end; }
+.cart .preferences { position:relative; display:grid; gap:0; padding:calc(12 * var(--u)) calc(24 * var(--u)); border-radius:calc(32 * var(--u)); background:#f8f8fa; margin:var(--gutter) var(--gutter) calc(50 * var(--u)); border:0; }
+.cart .preferences::after { content:""; position:absolute; left:calc(-1 * var(--gutter)); right:calc(-1 * var(--gutter)); bottom:calc(-48 * var(--u)); height:calc(20 * var(--u)); background:#f0f1f5; }
+.cart .preferences button { display:flex; align-items:center; gap:calc(12 * var(--u)); width:100%; min-height:calc(72 * var(--u)); padding:0 calc(4 * var(--u)); text-align:left; background:transparent; border:none; box-shadow:none; color:#666; font-size:calc(24 * var(--u)); font-weight:400; border-radius:0; }
+.cart .preferences button + button { border-top:0; }
 .cart .preferences button > span:not(.forward) { flex:1; }
+.cart .preferences button > .icon { width:calc(24 * var(--u)); height:calc(24 * var(--u)); opacity:.6; flex:none; }
 .cart .preferences button .forward { flex:none; margin-left:0; }
-.cart .preferences button small { font-size:calc(24 * var(--u)); color:#777; white-space:nowrap; }
-.preference-switch { position:relative; width:calc(74 * var(--u)); height:calc(44 * var(--u)); flex:none; border-radius:99px; background:#c2c2c2; transition:background .2s; }
-.preference-switch::before { content:""; position:absolute; width:calc(36 * var(--u)); height:calc(36 * var(--u)); border-radius:50%; background:#fff; left:calc(4 * var(--u)); top:calc(4 * var(--u)); transition:transform .2s; }
+.cart .preferences button .forward .icon { width:calc(16 * var(--u)); opacity:.42; }
+.cart .preferences button small { font-size:calc(24 * var(--u)); color:#666; font-weight:400; white-space:nowrap; }
+.preference-switch { position:relative; width:calc(68 * var(--u)); height:calc(40 * var(--u)); flex:none; border-radius:99px; background:#c2c2c2; transition:background .2s; }
+.preference-switch::before { content:""; position:absolute; width:calc(34 * var(--u)); height:calc(34 * var(--u)); border-radius:50%; background:#fff; left:calc(3 * var(--u)); top:calc(3 * var(--u)); transition:transform .2s; }
 [data-toggle="utensils"][aria-pressed=true] .preference-switch { background:var(--keeta-yellow); }
-[data-toggle="utensils"][aria-pressed=true] .preference-switch::before { transform:translateX(calc(30 * var(--u))); }
+[data-toggle="utensils"][aria-pressed=true] .preference-switch::before { transform:translateX(calc(28 * var(--u))); }
 .extras .menu-row .dish::after { background:#f0f1f5 url("assets/plus.svg") center / 82% no-repeat; border-radius:calc(18 * var(--u)); width:calc(52 * var(--u)); height:calc(52 * var(--u)); }
 .extras .row-wrap { min-height:calc(168 * var(--u)); }
 .extras .row-wrap:first-child { min-height:calc(195 * var(--u)); }
