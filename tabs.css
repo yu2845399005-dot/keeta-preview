@@ -497,8 +497,8 @@
 .tracking.journey:has(.delivered-feed),
 .tracking:has(.delivered-feed) .status { background:#faf9eb; }
 .tracking .delivered-feed {
-  padding:0 0 var(--round);
-  background:linear-gradient(#faf9eb calc(1040 * var(--u)),#fff calc(1450 * var(--u)));
+  padding:0;
+  background:#faf9eb;
 }
 .delivered-hero {
   height:calc(622 * var(--u));
@@ -668,7 +668,10 @@
   font-size:var(--body);
   font-weight:600;
 }
-.delivered-info { padding-top:calc(64 * var(--u)); background:none; }
+.delivered-info {
+  padding-top:calc(64 * var(--u));
+  padding-bottom:calc(2 * var(--round));
+}
 .delivered-info .assistance-actions { margin-bottom:0; }
 .courier-tips {
   display:flex;
@@ -691,7 +694,7 @@
 .tracking.journey:has(.delivered-feed[data-market="BR"]),
 .tracking:has(.delivered-feed[data-market="BR"]) .status { background:#effcf6; }
 .tracking .delivered-feed[data-market="BR"] {
-  background:linear-gradient(#effcf6 calc(1151 * var(--u)), #fff calc(1710 * var(--u)));
+  background:#effcf6;
 }
 .delivered-feed[data-market="BR"] .delivered-art {
   top:calc(-22 * var(--u));
