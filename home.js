@@ -21,6 +21,8 @@ const brands = [
 const restaurants = [
   {name:storeName, photo:'cover.png', rating:4.8, reviews:'500+', time:'15-30', cuisine:'Lanches',
     top:true, offer:'30% off'},
+  {name:grillName, photo:'grill/prawn.jpg', rating:4.8, reviews:'500+', time:'15-30',
+    distance:1.5, cuisine:'Indian', offer:'Save more with Club'},
   {name:pizzaShopName, photo:'pizza', rating:4.8, reviews:'500+', time:'20-35',
     distance:1.9, cuisine:'Pizza', offer:'25% off selected pizzas'},
   {name:coffeeShopName, photo:'coffee-latte.png', rating:4.8, reviews:'500+', time:'10-20',
@@ -103,13 +105,14 @@ function restaurantCard(shop) {
   const isBurger = shop.name === storeName;
   const isPizza = shop.name === pizzaShopName;
   const isCoffee = shop.name === coffeeShopName;
-  const logo = isCoffee ? '<img src="assets/coffee-logo.svg" alt="">' : isBurger ? '<img src="assets/home/biryani.png.webp" alt="">' : isPizza ? '<img src="'+pizzaArt.logo+'" alt="">' : '';
+  const isGrillShop = shop.name === grillName;
+  const logo = isGrillShop ? '<img src="'+merchantLogo('grill')+'" alt="">' : isCoffee ? '<img src="assets/coffee-logo.svg" alt="">' : isBurger ? '<img src="assets/home/biryani.png.webp" alt="">' : isPizza ? '<img src="'+pizzaArt.logo+'" alt="">' : '';
   const fee = shop.fee ? '<span data-delivery-fee></span>' : '<b>Free</b>';
-  const offer = shop.offer ? `<span class="restaurant-offers">
+  const offer = isGrillShop ? '<span class="restaurant-offers"><em class="club-listing"><img src="assets/grill/badge.svg" alt="">Save more with Club</em></span>' : shop.offer ? `<span class="restaurant-offers">
     <em>${shop.selection || isBurger ? '<img src="assets/home/offer-ticket.png" alt="">' : ''}${shop.offer}
       ${isBurger ? '<span data-amount="2000"></span>' : ''}${shop.selection ? '<span data-offer-amount></span>' : ''}</em>
     ${shop.selection ? '<em>' + shop.selection + '</em>' : ''}</span>` : '';
-  return `<button class="restaurant" ${isCoffee ? 'data-page="coffee-store"' : isBurger ? 'data-page="store"' : isPizza ? 'data-pizza-shop data-page="pizza-store"' : 'data-preview'}>
+  return `<button class="restaurant" ${isGrillShop ? 'data-page="grill-store"' : isCoffee ? 'data-page="coffee-store"' : isBurger ? 'data-page="store"' : isPizza ? 'data-pizza-shop data-page="pizza-store"' : 'data-preview'}>
     <span class="restaurant-photo"><img src="${isPizza ? pizzaArt.hero : previewAsset(`assets/${shop.photo}`)}" alt="">${logo}</span>
     <span class="restaurant-info"><strong>${shop.name}</strong>
       <span><img class="rating-star" src="assets/home/rating-star.svg" alt="Rating"><b>${shop.rating}</b> (${shop.reviews})
@@ -149,11 +152,12 @@ function refreshHomeRegion() {
 
 function displayRestaurants() {
   const query = homeSearch.value.toLowerCase().trim();
-  const matchesMenu = Object.keys(catalog).some(id => !coffeeIds.includes(id) && catalog[id][0].toLowerCase().includes(query));
+  const matchesMenu = Object.keys(catalog).some(id => !coffeeIds.includes(id) && !grillIds.includes(id) && catalog[id][0].toLowerCase().includes(query));
   const filtered = restaurants.filter(shop => {
     if (homeFilter.cuisine && homeFilter.cuisine !== shop.cuisine) return false;
     if ($('[data-fast]').ariaPressed === 'true' && Number(shop.time.split('-')[1]) > 30) return false;
     if ($('[data-rated]').ariaPressed === 'true' && shop.rating < 4) return false;
+    if (shop.name === grillName && ('indian grill club'.includes(query) || grillIds.some(id => catalog[id][0].toLowerCase().includes(query)))) return true;
     if (shop.name === coffeeShopName && (shop.cuisine.toLowerCase().includes(query) || 'coffee'.includes(query) || coffeeIds.some(id=>catalog[id][0].toLowerCase().includes(query)))) return true;
     return shop.name.toLowerCase().includes(query) || (shop.name === storeName && matchesMenu);
   });
@@ -199,7 +203,7 @@ function chooseHomeFilter(button, key, options) {
 }
 for (const button of [cuisineButton, sortButton]) button.dataset.label = button.textContent.trim();
 sortButton.onclick = () => chooseHomeFilter(sortButton, 'sort', ['Recommended','Rating','Delivery time']);
-cuisineButton.onclick = () => chooseHomeFilter(cuisineButton, 'cuisine', ['All cuisines','Lanches','Pizza','Cafeteria','Turkish']);
+cuisineButton.onclick = () => chooseHomeFilter(cuisineButton, 'cuisine', ['All cuisines','Lanches','Indian','Pizza','Cafeteria','Turkish']);
 for (const button of $$('[data-fast], [data-rated]')) {
   button.onclick = () => {
     button.ariaPressed = button.ariaPressed !== 'true';
@@ -216,7 +220,8 @@ $('.home-categories').onclick = event => {
   const category = event.target.closest('button')?.dataset.category;
   if (category === 'Vouchers') openPage('extras');
   else if (category === 'Coffee' || category === 'Cafeteria') openPage('coffee-store');
-  else if (['Lanches','Burgers','Meals','Curry','Brisket','Soup'].includes(category)) openPage('store');
+  else if (category === 'Curry') openPage('grill-store');
+  else if (['Lanches','Burgers','Meals','Brisket','Soup'].includes(category)) openPage('store');
   else if (category) {
     homeSearch.value = category;
     displayRestaurants();

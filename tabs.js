@@ -67,7 +67,8 @@ function orderCard(order, index) {
     : order.items.map(item => item.quantity + ' × ' + catalog[item.id][0]).join(', ');
   const photos = sample ? order.photos.map(photo => `<img src="${previewAsset(`assets/tabs/${photo}.png`)}" alt="">`)
     : order.items.slice(0, 3).map(item => picture(item.id));
-  const offer = order.closed ? 'Closed · Opens at 10:30 AM' :
+  const offer = order.shop === 'grill' ? 'Latest offer <em>20% off</em> ' + kd(1500, order.market) :
+    order.closed ? 'Closed · Opens at 10:30 AM' :
     'Latest Offer <em>' + (sample ? '40% off' : '30% off') + '</em> ' + kd(sample ? 2400 : 2000, order.market);
   return `<article class="order-card" data-order-index="${index}" data-stage="${progress?.stage ?? ''}">
     <div class="order-main">
@@ -106,7 +107,7 @@ function trackingBill(order) {
   return `<details class="tracking-bill">
     <summary>Bill summary ${forward}</summary>
     ${bill ? row('Items fee', bill.items) + row('Voucher', -bill.voucher) + row('Visa discount', -bill.visa)
-      + row('Club discount', -bill.club) + row(bill.club ? 'Club fee' : 'Voucher pack', bill.fee) : ''}
+      + row('Club discount', -bill.club) + (bill.fee ? row(bill.club ? 'Club fee' : 'Voucher pack', bill.fee) : '') : ''}
     <p><span>${escapeText(order.payment || '')}</span><strong>${amount(order.total)}</strong></p>
     <small>${order.date}</small>
   </details>`;
@@ -462,7 +463,9 @@ function basketLine(item, index) {
   const original = coffeeIds.includes(item.id) ? coffeeListPrice(item) : listPrice;
   const hasOffer = original > item.unit;
   const originalTotal = original * item.quantity;
-  const priceDetail = hasOffer ? `<span class="basket-offer">${Math.round((1 - item.unit / original) * 100)}% off</span><s>${kd(originalTotal)}</s>` : '';
+  const priceDetail = hasOffer ? (clubPrices[item.id] && state.grillMember
+    ? clubPriceTag(item.id)
+    : `<span class="basket-offer">${Math.round((1 - item.unit / original) * 100)}% off</span><s>${kd(originalTotal)}</s>`) : '';
   return `<div class="line basket-line" data-item="${item.id}">
     ${picture(item.id)}
     <div class="basket-line-copy"><strong>${name}</strong>

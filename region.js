@@ -21,6 +21,7 @@ function applyRegion() {
   refreshHomeRegion();
   updateStaticPrices();
   refreshMenuPrices($('.store'));
+  if (isGrill() && $('.store').classList.contains('grill-merchant')) updateClubEntry();
   if (extras.open) {
     refreshMenuPrices(extras);
     const labels = extraFilters();
@@ -43,7 +44,7 @@ function applyRegion() {
     updateStore();
     if (page === 'review') {
       const heading = $('.review .saved h2');
-      (heading.querySelector('em') || heading).textContent = kd(discount() || payAmount());
+      (heading.querySelector('em') || heading).textContent = kd(discount() + memberSaving() || payAmount());
       $('.review-payment span:last-child').textContent = kd(payAmount());
     }
   }

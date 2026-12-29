@@ -18,11 +18,25 @@ const coffeeDescriptions = {
   coffeeLatte: 'Espresso with steamed milk and a delicate layer of foam.',
   coffeeTea: 'Delicious Teavana green tea mixed with still lemonade and hand-shaken with ice. Allergens- NA'
 };
-const merchantNames = {burger:storeName, pizza:pizzaShopName, coffee:coffeeShopName};
-const merchantRoutes = {burger:'store', pizza:'pizza-store', coffee:'coffee-store'};
-const merchantLogo = shop => shop === 'coffee' ? 'assets/coffee-logo.svg' : shop === 'pizza' ? pizzaArt.logo : 'assets/home/biryani.png.webp';
+const grillName = 'Saffron & Skewers';
+const grillMenu = {
+  prawn: ['Prawn Skewers', 2375, 3392, 'grill/prawn.jpg'],
+  salmon: ['Grilled Salmon Skewers', 3938, 5625, 'grill/salmon.jpg'],
+  dal: ['Spiced Lentil Curry & Jeera Rice', 3750, 5357, 'grill/dal.jpg'],
+  paratha: ['Butter Stuffed Paratha', 3750, 5357, 'grill/paratha.jpg'],
+  biryani: ['Chicken Biryani', 3000, 0, 'pasta.jpg'],
+  chickpeas: ['Chickpea Masala', 1800, 0, 'beans.jpg'],
+  orangeSoda: ['Fanta Orange', 900, 0, 'orange']
+};
+const clubPrices = {prawn: 2000, salmon: 3000, dal: 3000, paratha: 3000};
+const grillIds = Object.keys(grillMenu);
+const merchantNames = {burger:storeName, pizza:pizzaShopName, coffee:coffeeShopName, grill:grillName};
+const merchantRoutes = {burger:'store', pizza:'pizza-store', coffee:'coffee-store', grill:'grill-store'};
+const storeRoutes = Object.values(merchantRoutes);
+const merchantLogo = shop => shop === 'grill' ? 'assets/grill/logo.svg' : shop === 'coffee' ? 'assets/coffee-logo.svg' : shop === 'pizza' ? pizzaArt.logo : 'assets/home/biryani.png.webp';
 $('.store-title').textContent = storeName;
 const catalog = {
+  ...grillMenu,
   coffeeLatte: ['Caffè Latte', 1600, 3200, 'coffee-latte'],
   coffeeTea: ['Iced Green Tea & Lemonade', 1300, 2600, 'coffee-tea'],
   pizzaDeal: ['Triple Pizza Deal', 1500, 2000, 'pizzaDeal'],
@@ -195,6 +209,7 @@ const state = JSON.parse(sessionStorage.getItem('keeta-demo') || 'null') || {
 // Migrate the original two-cart session once, retaining both baskets.
 state.cartShop ||= 'burger';
 state.carts ||= {burger:[], pizza:[], coffee:[]};
+state.carts.grill ||= [];
 if (state.otherCart) {
   state.carts[state.cartShop === 'pizza' ? 'burger' : 'pizza'] = state.otherCart;
   delete state.otherCart;
@@ -228,7 +243,14 @@ let messageTimer;
 let draftOrder = null;
 const total = () => state.cart.reduce((sum, item) => sum + item.quantity * item.unit, 0);
 const count = () => state.cart.reduce((sum, item) => sum + item.quantity, 0);
-const saving = () => total() >= 3000 ? 2000 : total() >= 2000 ? 1000 : 0;
+const isGrill = () => state.cartShop === 'grill';
+const clubUnit = id => state.grillMember && clubPrices[id] ? clubPrices[id] : catalog[id][1];
+const memberSaving = () => isGrill() && state.grillMember
+  ? state.cart.reduce((sum, item) => sum + (catalog[item.id][1] - item.unit) * item.quantity, 0) : 0;
+const saving = () => {
+  if (isGrill()) return total() >= 1500 ? Math.min(1000, Math.round(total() * .2)) : 0;
+  return total() >= 3000 ? 2000 : total() >= 2000 ? 1000 : 0;
+};
 // Current demo uses KD and small basket amounts. The offer artwork's sample 2.99/2.90/12/10
 // is expressed in the demo's smaller price scale (0.299/0.290/1.200/1.000 KD).
 const clubOffer={fee:299,oldFee:3500,maxExtra:1200},packOffer={fee:290,maxVoucher:1000};
@@ -237,8 +259,8 @@ const packBenefit=()=>Math.min(total(),packOffer.maxVoucher);
 const clubBenefit=()=>Math.min(clubOffer.maxExtra,Math.max(0,total()-regularDiscount()-visaDiscount()));
 const visaEligible = () => state.payment.startsWith('Visa') && total() > 0;
 const visaDiscount = () => visaEligible() && !state.skipVisa ? Math.round(total() * .3) : 0;
-const clubEligible = () => !!regularDiscount() && clubBenefit() > clubOffer.fee;
-const packEligible=()=>!saving()&&packBenefit()>packOffer.fee;
+const clubEligible = () => !isGrill() && !!regularDiscount() && clubBenefit() > clubOffer.fee;
+const packEligible=()=>!isGrill() && !saving()&&packBenefit()>packOffer.fee;
 const clubSelected=()=>state.upsell==='club'&&clubEligible();
 const packSelected=()=>state.upsell==='pack'&&packEligible();
 const clubExtra=()=>clubSelected()?clubBenefit():0;
@@ -295,11 +317,13 @@ function picture(id) {
   if(id==='pizzaDouble'||id==='pizzaSingle')return '<img class="photo" src="assets/pizza/'+(id==='pizzaDouble'?'double':'single')+'-menu.webp" alt="">';
   if(/^pizza[0-5]$/.test(id))return '<img class="photo" src="'+pizzaArt.items[Number(id.slice(-1))]+'" alt="">';
   const image = catalog[id][3];
+  if (image.endsWith('.jpg')) return `<img class="photo" src="assets/${image}" alt="">`;
   if (['double', 'chicken', 'bacon'].includes(image)) return `<span class="photo ${image}"></span>`;
   return `<img class="photo" src="${previewAsset(`assets/${image === 'meal' ? 'meal.jpg' : image + '.png'}`)}" alt="">`;
 }
 function price(id) {
-  const [, unit, old] = catalog[id];
+  const old = catalog[id][2];
+  const unit = clubUnit(id);
   return `<p class="price"><small>${currency()}</small>${money(unit)}${old ? '<s>' + money(old) + '</s>' : ''}</p>`;
 }
 const pizzaIds=pizzaNames.map((_,i)=>'pizza'+i);
@@ -314,7 +338,7 @@ function specificationRoute(id) {
 function card(id, offer = '') {
   return `<article><button data-product="${id}" class="product-card">
     <span class="dish">${picture(id)}${offer ? '<span class="discount">' + offer + '</span>' : ''}</span>
-    ${price(id)}<span class="product-name">${catalog[id][0]}</span>
+    ${price(id)}${clubPriceTag(id)}<span class="product-name">${catalog[id][0]}</span>
   </button>${inlineQuantity(id)}</article>`;
 }
 function inlineQuantity(id) {
@@ -329,7 +353,7 @@ function row(id, info = []) {
   return `<div class="row-wrap"><button class="menu-row" data-product="${id}">
     <span class="row-copy"><strong>${catalog[id][0]}</strong>
       ${description ? '<span class="muted">' + description + '</span>' : ''}
-      ${price(id)}
+      ${price(id)}${clubPriceTag(id)}
       <span class="tags">${tags.filter(Boolean).map(tag => '<small>' + tag + '</small>').join('')}</span>
     </span>
     <span class="dish">${picture(id)}</span>
@@ -349,6 +373,9 @@ function refreshMenuPrices(root) {
   root.querySelectorAll('[data-product] .price').forEach(node => {
     const id = node.closest('[data-product]').dataset.product;
     node.outerHTML = price(id);
+  });
+  root.querySelectorAll('[data-product] .club-price').forEach(node => {
+    node.outerHTML = clubPriceTag(node.closest('[data-product]').dataset.product);
   });
 }
 function updateStaticPrices(root = document) {
@@ -371,25 +398,121 @@ const burgerStoreSnapshot = {
   details: details
 };
 let configuredShop='burger';
+function clubPriceTag(id, quantity = 1) {
+  if (!clubPrices[id]) return '';
+  const amount = clubPrices[id] * quantity;
+  return `<span class="club-price"><img src="assets/grill/badge.svg" alt="Club">
+    ${state.grillMember ? 'Applied' : kd(amount)}</span>`;
+}
+
+function grillOffers() {
+  const headline = state.grillMember ? 'Keeta Club active' : 'Save more with Keeta Club';
+  return `<button class="club-offer" data-action="joinClub">
+    <img src="assets/grill/offer.svg" alt=""><strong>${headline}</strong>
+    <span>${state.grillMember ? 'Details' : 'Join'}</span>
+  </button>
+  <div><img src="assets/offer.svg" alt=""><p><strong>20% off <span data-amount="1500"></span></strong>
+    Up to <span data-amount="1000"></span></p></div>`;
+}
+
+function grillSections() {
+  const lastOrder = state.orders.find(order => order.shop === 'grill');
+  const popular = lastOrder ? [...new Set(lastOrder.items.map(item => item.id))] : ['biryani', 'chickpeas', 'orangeSoda'];
+  const rail = ids => `<div class="rail products">${ids.map(id => card(id, clubPrices[id] ? '30% off' : '')).join('')}</div>`;
+  const descriptions = {
+    prawn: 'Tandoori prawns with lime and coriander',
+    salmon: 'Chargrilled salmon with fresh mint chutney',
+    dal: 'Yellow lentils, cumin rice and fresh coriander',
+    paratha: 'Flaky flatbread with melted butter',
+    biryani: 'Saffron rice with marinated chicken',
+    chickpeas: 'Chickpeas simmered in tomato and ginger',
+    orangeSoda: 'Chilled orange soda'
+  };
+  return `<section id="promo"><h2>${categories[0].textContent}</h2>${rail(popular)}</section>
+    <section id="picks" class="club-section">
+      <div class="club-heading"><h2>Save more with <span>Club</span></h2>
+        <button data-action="joinClub">${state.grillMember ? 'Member' : 'Join free'}</button></div>
+      ${rail(Object.keys(clubPrices))}
+    </section>
+    <section id="canteen"><h2>Full menu</h2>
+      ${grillIds.map(id => row(id, [descriptions[id]])).join('')}
+    </section>`;
+}
+
+function clubEntry() {
+  if (!isGrill()) return '';
+  const potential = state.cart.reduce((sum, item) => {
+    const discount = clubPrices[item.id] ? catalog[item.id][1] - clubPrices[item.id] : 0;
+    return sum + discount * item.quantity;
+  }, 0);
+  const label = state.grillMember
+    ? potential ? 'Club savings ' + kd(potential) : 'Keeta Club active'
+    : potential ? 'Save ' + kd(potential) + ' with Club' : 'Keeta Club';
+  return `<button class="club-entry" data-action="joinClub">
+    <img src="assets/grill/offer.svg" alt=""><strong>${label}</strong>
+    <span>${state.grillMember ? 'Details' : 'Join free'}</span>
+  </button>`;
+}
+
+function updateClubEntry() {
+  const entry = panel.querySelector('.club-entry');
+  if (entry) entry.outerHTML = clubEntry();
+}
+
+function joinClub() {
+  const entry = document.createElement('dialog');
+  entry.className = 'entry grill-club-dialog';
+  const joined = state.grillMember;
+  const prices = Object.keys(clubPrices).map(id => `<li>
+    <span>${catalog[id][0]}</span><strong>${kd(clubPrices[id])}</strong></li>`).join('');
+  entry.innerHTML = `<form method="dialog">
+    <img src="assets/grill/offer.svg" alt="">
+    <h2>${joined ? 'Keeta Club active' : 'Join Keeta Club for free'}</h2>
+    <p>Club prices apply to these dishes at ${grillName}, including items already in your cart.</p>
+    <ul>${prices}</ul>
+    <div><button value="cancel">${joined ? 'Done' : 'Cancel'}</button>
+      <button value="change">${joined ? 'Leave Club' : 'Join free'}</button></div>
+  </form>`;
+  entry.addEventListener('close', () => {
+    entry.remove();
+    if (entry.returnValue !== 'change') return;
+    state.grillMember = !joined;
+    for (const line of state.carts.grill) line.unit = clubUnit(line.id);
+    $('.store .offers').innerHTML = grillOffers();
+    setMotionContent($('.club-heading button'), state.grillMember ? 'Member' : 'Join free');
+    refreshMenuPrices($('.store'));
+    updateStaticPrices($('.store'));
+    setupExtras();
+    updateStore();
+    if (panel.open) render();
+    toast(joined ? 'Club removed' : 'Club prices applied');
+  });
+  document.body.append(entry);
+  entry.showModal();
+}
+
 function configureStore(shop) {
   if(configuredShop===shop)return;
   configuredShop=shop;
   const isPizza=shop==='pizza', isCoffee=shop==='coffee', store=$('.store');
   store.classList.toggle('pizza-merchant',isPizza);
   store.classList.toggle('coffee-merchant',isCoffee);
+  store.classList.toggle('grill-merchant', shop === 'grill');
   if(isPizza)store.style.setProperty('--pizza-cover','url("'+pizzaArt.cover+'")');
   else store.style.removeProperty('--pizza-cover');
   $('.store .logo').src=shop==='burger'?burgerStoreSnapshot.logo:merchantLogo(shop);
   $('.store .identity h1').firstChild.textContent=shop==='burger'?burgerStoreSnapshot.headline:merchantNames[shop]+' ';
   $('.store-title').textContent=merchantNames[shop];
-  $('.store .identity p').innerHTML=shop==='burger'?burgerStoreSnapshot.description:(isCoffee?'Coffee, Tea':'Pizza, Italian')+' <span class="dot"></span> Min. <span data-amount="500"></span>';
-  $('.store .identity p:last-child').textContent=isCoffee?'"Made fresh to order"':isPizza?'"Freshly baked, served hot!"':burgerStoreSnapshot.quote;
-  $('.store .photos img:first-child').src=isCoffee?'assets/coffee-grande.png':isPizza?pizzaArt.items[1]:burgerStoreSnapshot.photoBack;
-  $('.store .photos img:last-child').src=isCoffee?'assets/coffee-latte.png':isPizza?pizzaArt.items[0]:burgerStoreSnapshot.photoFront;
-  $('.store .offers').innerHTML=isPizza?burgerStoreSnapshot.offers.replace('30% off','25% off'):burgerStoreSnapshot.offers;
-  const labels=isCoffee?['Promo items','Coffee','Tea']:isPizza?['Promo items','Picks for you','Signature pizzas']:burgerStoreSnapshot.categoryLabels;
+  $('.store .identity p').innerHTML=shop==='burger'?burgerStoreSnapshot.description:(shop==='grill'?'Indian, Grill':isCoffee?'Coffee, Tea':'Pizza, Italian')+' <span class="dot"></span> Min. <span data-amount="500"></span>';
+  $('.store .identity p:last-child').textContent=shop==='grill'?'"Grilled over charcoal"':isCoffee?'"Made fresh to order"':isPizza?'"Freshly baked, served hot!"':burgerStoreSnapshot.quote;
+  $('.store .photos img:first-child').src=shop==='grill'?'assets/grill/salmon.jpg':isCoffee?'assets/coffee-grande.png':isPizza?pizzaArt.items[1]:burgerStoreSnapshot.photoBack;
+  $('.store .photos img:last-child').src=shop==='grill'?'assets/grill/dal.jpg':isCoffee?'assets/coffee-latte.png':isPizza?pizzaArt.items[0]:burgerStoreSnapshot.photoFront;
+  $('.store .offers').innerHTML=shop==='grill'?grillOffers():isPizza?burgerStoreSnapshot.offers.replace('30% off','25% off'):burgerStoreSnapshot.offers;
+  const labels=shop==='grill'?[state.orders.some(order=>order.shop==='grill')?'Order again':'Picked for you','Save more with Club','Full menu']:isCoffee?['Promo items','Coffee','Tea']:isPizza?['Promo items','Picks for you','Signature pizzas']:burgerStoreSnapshot.categoryLabels;
   categories.forEach((b,i)=>{b.textContent=labels[i];b.classList.toggle('active',i===0)});
-  if(isCoffee){
+  if (shop === 'grill') {
+    $('#catalog').innerHTML = grillSections();
+  } else if(isCoffee){
     $('#catalog').innerHTML=`<section id="promo"><h2>Promo items</h2><div class="rail products promo">${coffeeIds.map(id=>card(id,'50% off')).join('')}</div></section>
       <section id="picks"><h2>Coffee</h2>${row('coffeeLatte',[coffeeDescriptions.coffeeLatte])}</section>
       <section id="canteen"><h2>Tea</h2>${row('coffeeTea',[coffeeDescriptions.coffeeTea])}</section>`;
@@ -488,7 +611,7 @@ function addProduct(item, previous) {
 function add(id) {
   const route = specificationRoute(id);
   if (route) return openPage(route, false, null, id);
-  addProduct({id, unit: catalog[id][1], quantity: 1});
+  addProduct({id, unit: clubUnit(id), quantity: 1});
   if (page === 'cart' || page === 'basket') updateCart();
 }
 function changeLine(index, delta) {
@@ -553,7 +676,7 @@ function updateCart() {
     return;
   }
   const existing=new Map(rows.map(row=>[row.dataset.lineKey,row]));
-  const after=scroll.querySelector('.preferences, .order-actions');
+  const after=scroll.querySelector('.club-entry, .preferences, .order-actions');
   const keys=new Set();
   state.cart.forEach((item,index)=>{
     const key=cartLineKey(item);keys.add(key);
@@ -576,6 +699,7 @@ function updateCart() {
   const checkout=target.querySelector('[data-action="checkout"]');if(checkout)checkout.disabled=!count();
   setMotionContent(target.querySelector('.flow-total .total'),'<small>'+currency()+'</small>'+money(total()),true);
   updateCartPromotion(target.querySelector('.promo-strip'));
+  if (isGrill()) updateClubEntry();
 }
 const coffeeListPrice = item => item.unit + catalog[item.id][1];
 function cartLinePrice(item) {
@@ -583,7 +707,7 @@ function cartLinePrice(item) {
   const current='<span class="cart-price-current"><small>'+currency()+'</small> '+money(item.unit*item.quantity)+'</span>';
   if(old<=item.unit)return current;
   const promo=item.id==='pizzaDeal'&&item.unit===catalog.pizzaDeal[1]?'<span class="cart-price-discount">25% off</span>':'';
-  return current+'<s>'+money(old*item.quantity)+'</s>'+promo;
+  return current+'<s>'+money(old*item.quantity)+'</s>'+promo+clubPriceTag(item.id, item.quantity);
 }
 function lines(cart, editable = false) {
   return cart.map((item, index) => `<div class="line" data-item="${item.id}" data-line-key="${cartLineKey(item)}">
@@ -610,6 +734,11 @@ function heading(title, extra = '') {
     <strong>${title}</strong>${extra}</header>`;
 }
 function storePromotion(){
+ if (isGrill()) {
+   const available = saving();
+   const label = available ? '20% off available at checkout' : 'Add ' + kd(1500-total()) + ' for <em>20% off</em>';
+   return {unlocked: !!available, pending: false, progress: Math.min(100, total()/15), label};
+ }
  const subtotal=total(),tier=saving(),goal=tier?3000:2000;
  const crossing=unlockedShop===state.cartShop&&unlockedTier===tier&&tier>0,pending=crossing&&Date.now()<unlockReadyAt;
  const unlocked=!pending&&(tier===2000||crossing);
@@ -620,7 +749,7 @@ function storePromotion(){
 function updateStorePromotion(){
  const shop=state.cartShop,tier=saving(),previous=promotionTiers.get(shop);
  promotionTiers.set(shop,tier);
- if(previous!==undefined&&tier>previous&&['store','pizza-store','extras','meal','pizza-grid','pizza-double','pizza-crust','pizza-single'].includes(page)){
+ if(!isGrill()&&previous!==undefined&&tier>previous&&['store','pizza-store','extras','meal','pizza-grid','pizza-double','pizza-crust','pizza-single'].includes(page)){
   unlockedShop=shop;unlockedTier=tier;clearTimeout(unlockTimer);clearTimeout(unlockStageTimer);
   unlockReadyAt=Date.now()+(reducedMotion.matches?0:420);
   unlockStageTimer=setTimeout(()=>updateStorePromotion(),reducedMotion.matches?0:430);
@@ -644,6 +773,7 @@ function updateStorePromotion(){
  }
 }
 function cartPromotion() {
+ if (isGrill()) return storePromotion().label;
  const subtotal=total(),tier=saving();
  if(tier===2000)return '<em>30% off</em> available at checkout';
  if(tier)return '30% off available at checkout<small>Add '+kd(3000-subtotal)+' to save an extra '+kd(1000)+' '+icon('up')+'</small>';
@@ -651,7 +781,7 @@ function cartPromotion() {
 }
 function updateCartPromotion(strip){
  if(!strip)return;
- strip.dataset.eligible=String(!!saving());strip.disabled=saving()===2000;
+ strip.dataset.eligible=String(!!saving());strip.disabled=isGrill()?!!saving():saving()===2000;
  strip.style.setProperty('--progress',storePromotion().progress+'%');
  setMotionContent(strip.querySelector('strong'),cartPromotion(),true);
 }
@@ -660,13 +790,14 @@ function cartPage() {
   const clear = empty ? '' : '<button class="clear" aria-label="Clear cart" data-action="clear">' + icon('trash') + '</button>';
   return heading(activeShopName(), clear) + `<div class="flow-scroll">
     ${empty ? '<div class="empty">Cart is empty<button data-page="'+merchantRoutes[state.cartShop]+'">Add item</button></div>' : '<div class="cart-items-panel">'+lines(state.cart, true)}
+    ${empty ? '' : clubEntry()}
     ${empty ? '' : `<div class="preferences">
       <button data-toggle="utensils" aria-pressed="${state.utensils}">${icon('cutlery')}<span>Include cutlery</span><i class="preference-switch" aria-hidden="true"></i></button>
       <button data-toggle="unavailable" aria-pressed="${state.unavailable}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h13M3 15.5a8 8 0 0 1 16-1.5M2 15.5h13M11 7.5V5.5M9.5 5.5h3M17 17l4 4M21 17l-4 4"/></svg><span>When unavailable</span><small class="availability-value">${state.unavailable?'Replace':'Refund'}</small>${forward}</button>
       <button data-field="note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 5.5 4h11L19 9.5M3 10c0 2.5 3.2 3.5 5 1.5 1.8 2 4.9 1 5-1.5 1 2 4 2.5 5.5.5M5 12v7h7M14 17l5-5 3 3-5 5-4 1z"/></svg><span>Note to restaurant</span>${state.note ? icon('check') : forward}</button>
     </div></div>`}
-    ${empty?'':'<div class="cart-recs-panel"><h2>Anything else?</h2><div class="rail products">'+(state.cartShop==='coffee'?coffeeIds:state.cartShop==='pizza'?pizzaIds:['cola','sprite','curly','pie','fries']).map(id=>card(id)).join('')+'</div></div>'}
-  </div>` + (empty ? '' : bar('Check out','checkout') + `<button class="promo-strip" data-page="extras" data-eligible="${!!saving()}" style="--progress:${storePromotion().progress}%" ${saving()===2000?'disabled':''}>
+    ${empty?'':'<div class="cart-recs-panel"><h2>Anything else?</h2><div class="rail products">'+(isGrill()?grillIds:state.cartShop==='coffee'?coffeeIds:state.cartShop==='pizza'?pizzaIds:['cola','sprite','curly','pie','fries']).map(id=>card(id)).join('')+'</div></div>'}
+  </div>` + (empty ? '' : bar('Check out','checkout') + `<button class="promo-strip" data-page="extras" data-eligible="${!!saving()}" style="--progress:${storePromotion().progress}%" ${(isGrill()?!!saving():saving()===2000)?'disabled':''}>
     ${offerIcon()}<strong>${cartPromotion()}</strong>
     <span class="add">Add items <img src="assets/up.svg" alt=""></span></button>`);
 }
@@ -676,7 +807,7 @@ function extraFilters() {
 }
 function setupExtras() {
   const filters = extraFilters();
-  const items = (state.cartShop==='coffee'?coffeeIds:state.cartShop==='pizza'?['pizzaSingle',...pizzaIds,'pizzaDeal','pizzaDouble']:extraIds).map(id => {
+  const items = (isGrill()?grillIds:state.cartShop==='coffee'?coffeeIds:state.cartShop==='pizza'?['pizzaSingle',...pizzaIds,'pizzaDeal','pizzaDouble']:extraIds).map(id => {
     const info = id === 'curry' ? ['Spicy Chili Oil Noodles, San Francisco'] : [];
     return row(id, info);
   });
@@ -701,7 +832,7 @@ function filterExtras(index) {
   for (const button of rail.children) button.setAttribute('aria-pressed', button === selected);
   const scroll = extras.querySelector('.flow-scroll');
   for (const item of scroll.children) {
-    const price = catalog[item.querySelector('[data-product]').dataset.product][1];
+    const price = clubUnit(item.querySelector('[data-product]').dataset.product);
     item.hidden = index === 1 ? price > 1000 : index === 2 ? price <= 1000 || price > 2000 : index === 3 && price <= 2000;
   }
   scroll.scrollTop = 0;
@@ -720,7 +851,7 @@ function itemPrices() {
   const items = state.cart.map(item => {
     const listPrice = item.id === 'meal' ? item.unit + 500 : coffeeIds.includes(item.id) ? coffeeListPrice(item) : catalog[item.id][2] || item.unit;
     return {label: item.quantity + ' × ' + catalog[item.id][0], amount: listPrice * item.quantity,
-      saving: (listPrice - item.unit) * item.quantity};
+      saving: (listPrice - (grillIds.includes(item.id) ? catalog[item.id][1] : item.unit)) * item.quantity};
   });
   return items;
 }
@@ -731,7 +862,7 @@ function summary() {
     `<p><span>${escapeText(label)}</span><span>${summaryValue(amount, negative)}</span></p>`;
   const expand = '<span class="fee-arrow" aria-hidden="true"></span>';
   const promoDetails = items.filter(item => item.saving).map(item => breakdown(item.label, item.saving, true)).join('');
-  const promotions=original-total()+clubExtra(),club=clubSelected(),pack=packSelected();
+  const promotions=original-total()+clubExtra()-memberSaving(),club=clubSelected(),pack=packSelected();
   const clubBadge=promoTicket('club','summary-club');
   const clubInfo=`<button class="club-discount-info" data-action="clubInfo" aria-label="Club discount details">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -751,6 +882,7 @@ function summary() {
     ${reveal('promotions',club?'Discount '+clubBadge+clubInfo:promoToggle,
       '<em>'+summaryValue(promotions,true)+'</em>',Boolean(promotions),
       club ? '' : '<div class="promo-breakdown" hidden>'+promoDetails+'</div>')}
+    ${reveal('member','Club prices '+clubBadge,'<em>'+summaryValue(memberSaving(),true)+'</em>',!!memberSaving())}
     ${reveal('voucher','Voucher','<em>'+summaryValue(storeDiscount(),true)+'</em>',Boolean(storeDiscount()))}
     ${reveal('visa','Visa discount','<em>'+summaryValue(visaSaving(),true)+'</em>',Boolean(visaSaving()))}
     ${reveal('pack','Voucher pack','<span>'+summaryValue(packOffer.fee)+'</span>',pack)}
@@ -775,13 +907,13 @@ function checkoutFooter() {
    club ? 'Save extra '+kd(clubBenefit())+' with Club' :
    pack ? 'Buy coupon to save <em>'+kd(packBenefit())+'</em> now' :
    saving() ? 'Save <em>'+kd(saving())+'</em> with voucher' :
-   'Add '+kd(Math.max(0,2000-total()))+' to save <em>'+kd(1000)+'</em>';
+   isGrill() ? storePromotion().label : 'Add '+kd(Math.max(0,2000-total()))+' to save <em>'+kd(1000)+'</em>';
  const action=upsell?'upsell':saving()?'voucher':'extras';
  // The icon layers stay mounted for continuous crossfades.
  return `<div class="flow-bar">
     <div class="flow-total">
       <span class="total">
-        <span class="pay-voucher-indicator${discount()?' is-active':''}" aria-hidden="true"><img src="assets/checkout-voucher.svg" alt=""></span>
+        <span class="pay-voucher-indicator${discount() || memberSaving() ? ' is-active' : ''}" aria-hidden="true"><img src="assets/checkout-voucher.svg" alt=""></span>
         <small>${currency()}</small><span class="pay-value">${money(payAmount())}</span>
       </span>
       <button data-action="pay">Pay</button>
@@ -799,7 +931,8 @@ function checkoutFooter() {
 }
 function voucherInfo(){
  const applied=storeDiscount()>0,club=clubSelected();
- const label=packSelected()?kd(packBenefit())+' off voucher applied':regularDiscount()?'30% off voucher applied':saving()?'30% off voucher available':'No voucher available now';
+ const rate = isGrill() ? '20%' : '30%';
+ const label=packSelected()?kd(packBenefit())+' off voucher applied':regularDiscount()?rate+' off voucher applied':saving()?rate+' off voucher available':'No voucher available now';
  return `<section class="voucher-info" data-voucher-status="${club?'club':applied?'applied':'outline'}"><button data-action="voucherDetails">
  <span class="voucher-info-icon-stack" aria-hidden="true">${promoTicket('outline','info-icon-outline')}<img class="info-icon-applied" src="assets/checkout-voucher.svg" alt="">${promoTicket('club','info-icon-club')}</span><span class="voucher-info-label">${label}</span>${checkoutArrow}
  </button>
@@ -844,12 +977,13 @@ function checkoutPage() {
       ${delivery ? `<button class="instructions" data-field="instructions"><span>Delivery instructions : ${escapeText(deliveryInstructions())}</span>${checkoutArrow}</button>` : ''}
     </section>
     ${voucherInfo()}
+    ${clubEntry()}
     ${summary()}
     <section class="payment-method">
       <button class="payment" data-action="payment"><strong>Payment method</strong>${checkoutArrow}</button>
       <button class="card-number" data-action="payment">${cardLogo()}${escapeText(state.payment)}<span class="selected-card"></span></button>
     </section>
-    <section><strong>${activeShopName()}</strong>${lines(state.cart)}</section>
+    <section class="checkout-items"><strong>${activeShopName()}</strong>${lines(state.cart)}</section>
   </div>` + checkoutFooter();
 }
 function escapeText(text) {
@@ -859,16 +993,16 @@ function escapeText(text) {
 }
 function reviewPage() {
   draftOrder = {name:activeShopName(), shop:state.cartShop, items: structuredClone(state.cart), mode: state.mode, address: state.address, payment: state.payment,
-    total: payAmount(), saved: discount(), market: region, eta: estimatedEnd(), bill: {
-      items: total(), promotions: itemPrices().reduce((sum, item) => sum + item.saving, 0),
-      voucher: storeDiscount(), visa: visaSaving(), club: clubExtra(), fee: offerFee()
+    total: payAmount(), saved: discount() + memberSaving(), market: region, eta: estimatedEnd(), bill: {
+      items: total() + memberSaving(), promotions: itemPrices().reduce((sum, item) => sum + item.saving, 0),
+      voucher: storeDiscount(), visa: visaSaving(), club: clubExtra() + memberSaving(), fee: offerFee()
     }, instructions: state.mode === 'Delivery' ? deliveryInstructions() : '',
     recipient: state.mode === 'Delivery' ? recipient() : '', note: state.note};
   return status() + `<div class="flow-scroll review">
     <div class="saved">
       ${$('#payment-artwork').innerHTML}
       <h2>${draftOrder.saved ? 'Saved <em>' + kd(draftOrder.saved) + '</em>' : kd(draftOrder.total)}</h2>
-      <p>${draftOrder.saved ? 'Best voucher applied' : 'Order total'}</p>
+      <p>${memberSaving() ? 'Club prices applied' : draftOrder.saved ? 'Best voucher applied' : 'Order total'}</p>
     </div>
     <section><h2>Placing order…</h2>
       <div><strong>${state.mode === 'Delivery' ? 'Address' : 'Pickup'}</strong>
@@ -893,6 +1027,10 @@ function checkoutOrder() {
   state.orders.unshift({...draftOrder, placedAt, market: region, date: new Date(placedAt).toLocaleString('en-GB'),
     number: String(placedAt) + String(Math.floor(10000 + Math.random() * 90000)),
     code: String(1000 + Math.floor(Math.random() * 9000))});
+  if (isGrill()) {
+    categories[0].textContent = 'Order again';
+    $('#catalog').innerHTML = grillSections();
+  }
   state.skipVisa = false;
   draftOrder = null;
   state.cart = [];
@@ -907,7 +1045,7 @@ function searchPage() {
   return heading('Search') + '<input class="search" type="search" placeholder="Search" aria-label="Search"><div class="flow-scroll results"></div>';
 }
 function search(query = '') {
-  $('.results').innerHTML = Object.keys(catalog).filter(id => state.cartShop==='coffee'?coffeeIds.includes(id):state.cartShop==='pizza'?id.startsWith('pizza'):!id.startsWith('pizza')&&!coffeeIds.includes(id)).filter(id => catalog[id][0].toLowerCase().includes(query.trim().toLowerCase())).map(id => row(id)).join('');
+  $('.results').innerHTML = Object.keys(catalog).filter(id => isGrill()?grillIds.includes(id):state.cartShop==='coffee'?coffeeIds.includes(id):state.cartShop==='pizza'?id.startsWith('pizza'):!id.startsWith('pizza')&&!coffeeIds.includes(id)&&!grillIds.includes(id)).filter(id => catalog[id][0].toLowerCase().includes(query.trim().toLowerCase())).map(id => row(id)).join('');
 }
 function categoryPage() {
   return heading('Menu') + '<div class="flow-scroll profile">' + categories.map(b => `<button data-section="${b.dataset.section}">${b.textContent} ${forward}</button>`).join('') + '</div>';
@@ -932,6 +1070,10 @@ function patchCheckout(target, updated) {
     oldSummary.querySelector('[data-action="promoBreakdown"]').setAttribute('aria-expanded', 'true');
   }
   const oldInfo=target.querySelector('.voucher-info'),newInfo=updated.querySelector('.voucher-info');
+  if (isGrill()) {
+    replaceSectionSmooth(target.querySelector('.checkout-items'), updated.querySelector('.checkout-items'));
+    replaceSectionSmooth(target.querySelector('.club-entry'), updated.querySelector('.club-entry'));
+  }
   oldInfo.dataset.voucherStatus=newInfo.dataset.voucherStatus;
   const visa = oldInfo.querySelector('.visa-offer');
   const nextVisa = newInfo.querySelector('.visa-offer');
@@ -968,7 +1110,7 @@ function patchCheckout(target, updated) {
     strip.querySelector('.voucher-ribbons')?.getAnimations().forEach(animation => animation.cancel());
   }
   setMotionContent(strip.querySelector('strong'), nextStrip.querySelector('strong').innerHTML, true);
-  target.querySelector('.pay-voucher-indicator').classList.toggle('is-active', discount()>0);
+  target.querySelector('.pay-voucher-indicator').classList.toggle('is-active', discount()>0 || !!memberSaving());
   for (const selector of ['.voucher-info button', '.promo-strip .promo-action']) {
     target.querySelector(selector).dataset.action = updated.querySelector(selector).dataset.action;
   }
@@ -1016,6 +1158,7 @@ function showPage(route, editingItem = null, direction = 1) {
   page = route;
   if (route === 'tracking' && !state.orders[history.state?.orderIndex]) return showPage('orders');
   updateBrowserChrome(route);
+  if (route === 'grill-store') selectCartShop('grill');
   if(route==='store'){selectCartShop('burger');configureStore('burger');}
   if(route==='coffee-store'||route==='coffee-spec'){selectCartShop('coffee');configureStore('coffee');}
   if(['pizza-store','pizza-grid','pizza-double','pizza-crust','pizza-single'].includes(route)){
@@ -1042,7 +1185,7 @@ function showPage(route, editingItem = null, direction = 1) {
   }
   if(typeof hidePizza==='function')hidePizza();
   if(route!=='coffee-spec') hideCoffee();
-  const showStore = ['store','coffee-store','coffee-spec','pizza-store','meal','search','categories','extras'].includes(route) ||
+  const showStore = [...storeRoutes,'coffee-spec','meal','search','categories','extras'].includes(route) ||
     (['cart','checkout','review'].includes(route) && history.state?.fromStore);
   if(showStore)configureStore(state.cartShop);
   $('.home').hidden = showStore;
@@ -1062,9 +1205,9 @@ function showPage(route, editingItem = null, direction = 1) {
   }
   if (extras.open) extras.close();
   if ($('.meal').open) hideMeal();
-  if (!route || tabRoutes.includes(route) || ['store','coffee-store','pizza-store'].includes(route)) {
+  if (!route || tabRoutes.includes(route) || storeRoutes.includes(route)) {
     panel.close();
-    if (['store','coffee-store','pizza-store'].includes(route)) {
+    if (storeRoutes.includes(route)) {
       updateStore();
       if (!previous || tabRoutes.includes(previous)) enterScreen($('.store'), direction);
       return;
@@ -1106,7 +1249,7 @@ function openPage(route, replace = false, editingItem = null, productId = editin
   }
   if (route === 'extras' && (!page || tabRoutes.includes(page))) openPage('store');
   if (!tabRoutes.includes(route)) scrollPositions.delete(route);
-  const fromStore = page === 'store' || page === 'coffee-store' || page === 'coffee-spec' || page === 'extras' || page === 'pizza-store' || page === 'pizza-grid' || page === 'pizza-double' || page === 'pizza-crust' || page === 'pizza-single' || (panel.open && history.state?.fromStore);
+  const fromStore = storeRoutes.includes(page) || page === 'coffee-spec' || page === 'extras' || page === 'pizza-grid' || page === 'pizza-double' || page === 'pizza-crust' || page === 'pizza-single' || (panel.open && history.state?.fromStore);
   const entry = {route, fromStore};
   if (route === 'pizza-single') entry.pizzaId = productId;
   if (route === 'coffee-spec') entry.coffeeId = productId;
@@ -1158,6 +1301,7 @@ function chooseField(key) {
 }
 const actions = {
   ...trackingActions,
+  joinClub,
   visaOffer() {
     state.skipVisa = !state.skipVisa;
     render();
@@ -1248,7 +1392,11 @@ document.addEventListener('click', event => {
     updateStore();
   } else if (data.reorder) {
     selectCartShop(state.orders[data.reorder].shop || 'burger');
-    for (const item of state.orders[data.reorder].items) addProduct(structuredClone(item));
+    for (const item of state.orders[data.reorder].items) {
+      const copy = structuredClone(item);
+      if (isGrill()) copy.unit = clubUnit(copy.id);
+      addProduct(copy);
+    }
     state.voucher = false;
     updateStore();
     openPage('cart');
