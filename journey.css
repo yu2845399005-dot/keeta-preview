@@ -958,6 +958,17 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
   background:#f0faf7;
 }
 [data-region="BR"] .store .offers > div { background:#f0faf7; }
+[data-region="BR"] .offers img[src="assets/voucher.svg"] { content:url("assets/br/voucher.svg"); }
+[data-region="BR"] .offers img[src="assets/offer.svg"] { content:url("assets/br/offer.svg"); }
+[data-region="BR"] .saving-icon .promo-ticket { content:url("assets/br/saving.svg"); }
+[data-region="BR"] .saving-icon img[src="assets/ticket.svg"] { content:url("assets/br/ticket.svg"); }
+[data-region="BR"] .voucher-info .info-icon-standard,
+[data-region="BR"] .checkout-page:not(:has(.voucher-info[data-voucher-status="club"])) .pay-voucher-indicator img {
+  content:url("assets/br/checkout-voucher.svg");
+}
+[data-region="BR"] .saving strong em,
+[data-region="BR"] .cart .promo-strip strong em,
+[data-region="BR"] .checkout-page .promo-strip:is([data-promo-mode="available"],[data-promo-mode="short"]) .promo-copy em { color:#0f9974; }
 .store .checkout,.extras .checkout,.cart .flow-total,.checkout-page .flow-total,.meal .meal-price { background:var(--keeta-pill); }
 .store .quantity,.extras .quantity,.cart .flow-total button,.checkout-page .flow-total button,.meal .next,.basket-checkout,.empty button,.confirm button:last-child { background:var(--keeta-yellow); }
 .store .checkout,.extras .checkout,.cart .flow-total,.checkout-page .flow-total,.meal .meal-price,.meal .stepper { height:calc(106 * var(--u)); box-shadow:0 calc(4 * var(--u)) calc(20 * var(--u)) #0003; }
