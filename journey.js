@@ -357,8 +357,8 @@ function card(id, offer = '') {
     ${price(id)}${clubPriceTag(id)}<span class="product-name">${catalog[id][0]}</span>
   </button>${inlineQuantity(id)}</article>`;
 }
-function inlineQuantity(id) {
-  return specificationRoute(id) ? '' : `<div class="inline-counter" data-counter="${id}" data-open="false">
+function inlineQuantity(id, shop = '') {
+  return `<div class="inline-counter" data-counter="${id}" ${shop ? 'data-counter-shop="' + shop + '"' : ''} data-open="false">
     <button data-remove="${id}" aria-label="Decrease ${catalog[id][0]}" disabled tabindex="-1" aria-hidden="true">${icon('minus')}</button>
     <span aria-hidden="true"></span>
     <button data-product="${id}" aria-label="Add ${catalog[id][0]}">${icon('increase')}</button>
@@ -634,6 +634,20 @@ function toast(text) {
   clearTimeout(messageTimer);
   messageTimer = setTimeout(() => notice.classList.remove('show'), 1600);
 }
+function syncInlineQuantities(root = document) {
+  const totals = new Map();
+  root.querySelectorAll('[data-counter]').forEach(counter => {
+    const shop = counter.dataset.counterShop || state.cartShop;
+    if (!totals.has(shop)) {
+      const quantities = new Map();
+      for (const {id, quantity} of state.carts[shop] || []) {
+        quantities.set(id, (quantities.get(id) || 0) + quantity);
+      }
+      totals.set(shop, quantities);
+    }
+    updateInlineCounter(counter, totals.get(shop).get(counter.dataset.counter) || 0);
+  });
+}
 function updateStore() {
   state.carts[state.cartShop] = state.cart;
   $('.city-row span').textContent = cityName();
@@ -664,14 +678,7 @@ function updateStore() {
     const label = amount ? kd(amount) : 'Free <s>' + kd(currentPrices().delivery) + '</s>';
     if (fee.innerHTML !== label) fee.innerHTML = label;
   }
-  $$('[data-product]').forEach(button => {
-    const qty = state.cart.filter(item => item.id === button.dataset.product).reduce((sum, item) => sum + item.quantity, 0);
-    button.querySelector('.dish')?.setAttribute('data-count', qty || '');
-  });
-  $$('[data-counter]').forEach(counter => {
-    const qty=state.cart.filter(item=>item.id===counter.dataset.counter).reduce((n,item)=>n+item.quantity,0);
-    updateInlineCounter(counter,qty);
-  });
+  syncInlineQuantities();
   if (!$('.store').hidden) updateNav();
 }
 function addProduct(item, previous) {
@@ -701,6 +708,17 @@ function add(id) {
     }
   }
   if (page === 'cart' || page === 'basket') updateCart();
+}
+function adjustProduct(id, delta) {
+  const index = state.cart.findIndex(item => item.id === id);
+  if (index < 0) return;
+  // A combined count can represent several recipes or notes. Let the customer pick the line.
+  if (state.cart.some((item, i) => i !== index && item.id === id)) {
+    if (page !== 'cart') openPage('cart');
+    panel.querySelector(`.line[data-item="${id}"]`)?.scrollIntoView({block:'center'});
+    return;
+  }
+  changeLine(index, delta);
 }
 function changeLine(index, delta) {
   const line = state.cart[index];
@@ -797,6 +815,12 @@ function cartLinePrice(item) {
   return current+'<s>'+money(old*item.quantity)+'</s>'+promo+clubPriceTag(item.id, item.quantity);
 }
 function itemDescription(item) {
+  if (item.id.startsWith('pizza')) {
+    const note = item.id === 'pizzaDouble' || item.id === 'pizzaDeal'
+      ? doubleNewConfig(item, item.id).note : item.choices?.[3];
+    return escapeText(item.description) + (typeof note === 'string' && note.trim()
+      ? ' · <span translate="no">' + escapeText(note) + '</span>' : '');
+  }
   const request = item.choices?.[1];
   if (typeof request !== 'string' || !request) return escapeText(item.description);
   const option = item.description.split(' · ')[0];
@@ -1197,6 +1221,7 @@ function searchPage() {
 function search(query = '') {
   const ids = searchMerchants.get(state.cartShop)?.ids || Object.keys(catalog).filter(id => !id.startsWith('sample-') && (isGrill()?grillIds.includes(id):state.cartShop==='coffee'?coffeeIds.includes(id):state.cartShop==='pizza'?id.startsWith('pizza'):!id.startsWith('pizza')&&!coffeeIds.includes(id)&&!grillIds.includes(id)));
   $('.results').innerHTML = ids.filter(id => matchesSearch(catalog[id][0], query.trim())).map(id => row(id)).join('');
+  syncInlineQuantities($('.results'));
 }
 function categoryPage() {
   return heading('Menu') + '<div class="flow-scroll profile">' + categories.map(b => `<button data-section="${b.dataset.section}">${b.textContent} ${forward}</button>`).join('') + '</div>';
@@ -1291,6 +1316,7 @@ function render(reset = false) {
   if (!isTab && !panel.open) panel.showModal();
   const nextScroll = target.querySelector('.flow-scroll');
   nextScroll.scrollTop = position;
+  if (page === 'weekend') setupWeekendNav(nextScroll);
   const nextRail = nextScroll.querySelector('.rail');
   if (nextRail) nextRail.scrollLeft = horizontal;
   updateStore();
@@ -1427,7 +1453,7 @@ function openPage(route, replace = false, editingItem = null, productId = editin
   const fromStore = storeRoutes.includes(page) || page === 'product-detail' || page === 'coffee-spec' || page === 'extras' || page === 'pizza-grid' || page === 'pizza-double' || page === 'pizza-crust' || page === 'pizza-single' || (panel.open && history.state?.fromStore);
   const entry = {route, fromStore};
   if (route === 'browse') entry.browse = {category:productId, sort:'Recommended', offers:false, fast:false, region};
-  if (storeRoutes.includes(route) && ['browse','browse-search'].includes(page)) entry.fromBrowse = true;
+  if (storeRoutes.includes(route) && ['browse','browse-search','weekend'].includes(page)) entry.fromBrowse = true;
   if (route === 'pizza-single') entry.pizzaId = productId;
   if (route === 'coffee-spec') entry.coffeeId = productId;
   if (route === 'product-detail') entry.productId = productId;
@@ -1556,8 +1582,9 @@ document.addEventListener('click', event => {
   else if (data.page === 'home' && history.state?.fromBrowse && button.closest('.store-nav')) closePage();
   else if (data.page) openPage(data.page);
   else if ('back' in data) closePage();
+  else if (data.product && button.closest('[data-counter][data-open=true]')) adjustProduct(data.product, 1);
   else if (data.product) add(data.product);
-  else if (data.remove) changeLine(state.cart.findIndex(item => item.id === data.remove), -1);
+  else if (data.remove) adjustProduct(data.remove, -1);
   else if (data.action) actions[data.action](button);
   else if (data.section) {
     if (panel.open) closePage();

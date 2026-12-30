@@ -27,14 +27,33 @@
   border-bottom-left-radius:80% 13%;
   border-bottom-right-radius:32% 3%;
 }
-.weekend-hero .status { margin-top:var(--top); }
-.weekend-hero [data-back] {
-  width:calc(84 * var(--u));
-  height:calc(88 * var(--u));
+.weekend-nav {
+  position:absolute;
+  inset:0 0 auto;
+  z-index:2;
+  padding-top:var(--top);
+  transition:background-color .18s ease;
+}
+.weekend-nav > div:last-child {
+  display:flex;
+  align-items:center;
+  padding-inline:calc(6 * var(--u)) var(--gutter);
+}
+.weekend-nav [data-back] {
+  flex:none;
+  width:max(44px, calc(88 * var(--u)));
+  height:max(44px, calc(88 * var(--u)));
   display:grid;
   place-items:center;
 }
-.weekend-hero [data-back] img { width:var(--round); }
+.weekend-nav [data-back] img { width:var(--round); }
+.weekend-nav strong {
+  font-size:var(--body);
+  opacity:0;
+  transition:opacity .18s ease;
+}
+.weekend-nav.scrolled { background:white; }
+.weekend-nav.scrolled strong { opacity:1; }
 .weekend-hero h1 {
   position:absolute;
   left:var(--gutter);
@@ -143,26 +162,6 @@
 .weekend-item strong { font-weight:500; margin-top:calc(4 * var(--u)); }
 .weekend-price { font-weight:600; color:#008f72; }
 .weekend-price s { font-size:calc(20 * var(--u)); color:#999; font-weight:300; margin-left:calc(8 * var(--u)); }
-.weekend-add {
-  position:absolute;
-  top:calc(243 * var(--u));
-  right:calc(4 * var(--u));
-  width:calc(84 * var(--u));
-  height:calc(84 * var(--u));
-  display:grid;
-  place-items:center;
-}
-.weekend-add img { width:calc(60 * var(--u)); }
-.weekend-add b {
-  position:absolute;
-  top:0;
-  right:0;
-  min-width:calc(32 * var(--u));
-  padding:0 calc(6 * var(--u));
-  background:#ffdd00;
-  border-radius:100px;
-  font-size:calc(20 * var(--u));
-}
 .weekend-shop {
   display:flex;
   align-items:center;
@@ -208,3 +207,13 @@
 [data-region="KSA"] .weekend-price { padding-inline:calc(6 * var(--u)); }
 [data-region="KSA"] .weekend-shop { padding-inline:calc(6 * var(--u)); margin-top:calc(16 * var(--u)); }
 [data-region="KSA"] .weekend-shop b { color:#0d9b73; font-weight:300; }
+
+/* Leave the food photography clear of the longer Portuguese headline. */
+html:lang(pt-BR) .weekend-hero h1 {
+  display:block;
+  width:calc(260 * var(--u));
+  font-size:calc(49 * var(--u));
+  line-height:calc(52 * var(--u));
+  letter-spacing:calc(-2 * var(--u));
+  -webkit-text-stroke:0;
+}

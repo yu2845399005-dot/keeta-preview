@@ -22,8 +22,7 @@ function weekendPicks() {
   if (weekendFilters.sort === 'Price') picks.sort((a, b) => a.products[0].price - b.products[0].price);
   return picks.map(shop => {
     const [item] = shop.products;
-    const quantity = (state.carts[shop.route] || []).reduce((sum, line) =>
-      line.id === item.id ? sum + line.quantity : sum, 0);
+    registerSearchProducts(shop);
     const symbol = region === 'KSA' ? '<img src="assets/home/weekend/ksa-currency.svg" alt="KD">' : '';
     return `<article>
       <button class="weekend-item" data-weekend-product="${shop.route}">
@@ -31,9 +30,7 @@ function weekendPicks() {
         <strong>${item.name}</strong>
         <span class="weekend-price">${symbol}${campaignPrice(item.price)}<s>${campaignPrice(item.old)}</s></span>
       </button>
-      <button class="weekend-add" data-weekend-add="${shop.route}" aria-label="Add ${item.name}">
-        <img src="assets/home/weekend/${region === 'KSA' ? 'ksa-' : ''}plus.svg" alt="">${quantity ? '<b>' + quantity + '</b>' : ''}
-      </button>
+      ${inlineQuantity(item.id, shop.route)}
       <button class="weekend-shop" data-page="${shop.route}">
         <img src="${shop.logo}" alt="">
         <span><span>${shop.name}</span><small><b>${region === 'KSA' ? 'Free' : 'Grátis'}</b> · ${shop.time} min</small></span>
@@ -62,10 +59,15 @@ function weekendPage() {
     <strong>${percent}% off</strong><small>Min. order ${minimum}</small>
     <span>${weekendClaims.has(percent) ? 'Claimed' : 'Claim'}</span>
   </button>`).join('');
-  return `<div class="flow-scroll">
-    <div class="weekend-hero">
-      <div class="status" aria-hidden="true"></div>
+  return `<header class="weekend-nav">
+    ${status()}
+    <div>
       <button data-back aria-label="Back"><img src="assets/home/weekend/back.svg" alt=""></button>
+      <strong aria-hidden="true">Weekend Drops</strong>
+    </div>
+  </header>
+  <div class="flow-scroll">
+    <div class="weekend-hero">
       <h1>Weekend<br>Drops</h1>
       <span class="weekend-badge"><img src="assets/home/weekend/${region === 'KSA' ? 'ksa-' : ''}badge.svg" alt="">${badge}</span>
       <div class="weekend-vouchers">${vouchers}</div>
@@ -83,6 +85,14 @@ function weekendPage() {
 
 pages.weekend = weekendPage;
 
+// The campaign scroll container is recreated when returning from a shop.
+function setupWeekendNav(scroll) {
+  const nav = panel.querySelector('.weekend-nav');
+  const sync = () => nav.classList.toggle('scrolled', scroll.scrollTop > 12);
+  scroll.addEventListener('scroll', sync, {passive:true});
+  sync();
+}
+
 function filterWeekend(button) {
   const {shops, filters:weekendFilters} = weekendMarkets[region];
   const key = button.dataset.weekendFilter;
@@ -99,16 +109,18 @@ function filterWeekend(button) {
 
 function refreshWeekendPicks() {
   panel.querySelector('.weekend-grid').innerHTML = weekendPicks();
+  syncInlineQuantities(panel);
   panel.querySelector('.weekend-cart').innerHTML = weekendCart();
 }
 
 panel.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (page !== 'weekend' || !button) return;
-  const {weekendClaim, weekendFilter, weekendAdd, weekendProduct, weekendCart} = button.dataset;
-  if (weekendCart && button.dataset.page === 'cart') {
-    selectCartShop(weekendCart);
-    configureStore(weekendCart);
+  const {weekendClaim, weekendFilter, weekendProduct, weekendCart:cartShop} = button.dataset;
+  const counter = button.closest('[data-counter-shop]');
+  if (cartShop && button.dataset.page === 'cart') {
+    selectCartShop(cartShop);
+    configureStore(cartShop);
   }
   if (weekendClaim) {
     const {claims:weekendClaims, claimKey} = weekendMarkets[region];
@@ -118,16 +130,16 @@ panel.addEventListener('click', event => {
     button.querySelector('span').textContent = 'Claimed';
   } else if (weekendFilter) {
     filterWeekend(button);
-  } else if (weekendAdd || weekendProduct) {
-    const shop = searchMerchants.get(weekendAdd || weekendProduct);
+  } else if (counter || weekendProduct) {
+    const shop = searchMerchants.get(counter?.dataset.counterShop || weekendProduct);
     const item = shop.products[0];
     selectCartShop(shop.route);
     configureStore(shop.route);
-    if (weekendProduct) {
-      openPage('product-detail', false, null, item.id);
-    } else {
-      addProduct({id:item.id, unit:item.price, quantity:1, choices:[-1, ''], description:''});
-      refreshWeekendPicks();
-    }
+    if (weekendProduct) return openPage('product-detail', false, null, item.id);
+    // Campaign cards quick-add without opening the store's options screen.
+    event.stopPropagation();
+    if (counter.dataset.open === 'true') adjustProduct(item.id, button.hasAttribute('data-remove') ? -1 : 1);
+    else addProduct({id:item.id, unit:item.price, quantity:1, choices:[-1, ''], description:''});
+    if (page === 'weekend') panel.querySelector('.weekend-cart').innerHTML = weekendCart();
   }
 });

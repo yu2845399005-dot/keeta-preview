@@ -34,8 +34,15 @@
 .double-drink-counter button:disabled { opacity:.3; }
 .double-drink-counter[data-open=false] button:first-child { opacity:0; pointer-events:none; }
 .double-request { padding:calc(36 * var(--u)) var(--gutter) calc(28 * var(--u)); }
-.double-request textarea { width:100%; display:block; resize:none; border:0; background:#f5f6fa; padding:calc(24 * var(--u)); border-radius:calc(24 * var(--u)); margin-top:calc(20 * var(--u)); min-height:calc(100 * var(--u)); font:300 calc(24 * var(--u))/1.4 "Readex Pro",sans-serif; color:#555; }
+/* Keep the input at 16px or larger before focus to prevent iOS focus zoom. */
+.double-request textarea {
+  width:100%; display:block; resize:none; border:0; background:#f5f6fa;
+  padding:calc(24 * var(--u)); border-radius:calc(24 * var(--u)); margin-top:calc(20 * var(--u));
+  font:300 max(16px, 24 * var(--u))/1.4 "Readex Pro",sans-serif; color:#555;
+  min-height:calc(max(4.2em, 74px) + 48 * var(--u));
+}
 .double-request textarea::placeholder {
+  font-size:max(13px, 24 * var(--u));
   color:#c2c2c2;
   font-weight:300;
   opacity:1;

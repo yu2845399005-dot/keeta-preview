@@ -154,6 +154,7 @@ const labels = {
   'Exclusive Experience':['專屬體驗','Experiência exclusiva'],
   'Best Experience':['精選體驗','Experiência especial'],
   'Weekend':['週末','Ofertas'],
+  'Weekend Drops':['週末優惠','Ofertas do fim de semana'],
   'Drops':['優惠','do fim de semana'],
   'Weekend top picks':['週末精選','Destaques do fim de semana'],
   'Buy 1 get 1':['買一送一','Leve 2 e pague 1'],
@@ -622,9 +623,9 @@ function translateLabel(source) {
   match = value.match(/^(.+) off available at checkout$/);
   if (match) return choose('結帳時可減 ' + match[1], 'Desconto de ' + match[1] + ' ao finalizar');
   if (value.startsWith('Add ') && value.endsWith(' for')) return choose('再加 ' + value.slice(4,-4) + ' 即享','Faltam ' + value.slice(4,-4) + ' para');
-  match = value.match(/^(Decrease|Remove|More|Add) (.+)$/);
+  match = value.match(/^(Increase|Decrease|Remove|More|Add) (.+)$/);
   if (match && !value.includes(' to get') && !value.includes(' for ')) {
-    const actions = {Add:['加購','Adicionar'], Decrease:['減少','Diminuir'], Remove:['移除','Remover'], More:['更多','Mais']};
+    const actions = {Add:['加購','Adicionar'], Increase:['增加','Aumentar'], Decrease:['減少','Diminuir'], Remove:['移除','Remover'], More:['更多','Mais']};
     const action = actions[match[1]];
     return choose(action[0] + ' ' + translateLabel(match[2]), action[1] + ' ' + translateLabel(match[2]));
   }
@@ -708,6 +709,7 @@ function translateNode(node) {
     const source = previous?.display === node.data ? previous.source : node.data;
     const parent = node.parentElement;
     let value = translateLabel(source);
+    if (parent?.matches('.highlights .photos') && language === 'pt-BR' && source.trim() === 'Store photos') value = 'Fotos';
     if (parent?.matches('.br-vouchers strong, .weekend-vouchers strong, .discount, .br-offer-art em, .weekend-photo em, .cart-price-discount, .result-photo em') && language === 'pt-BR') {
       value = source.replace(/% off/i, '% OFF');
     }

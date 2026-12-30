@@ -505,10 +505,6 @@ img[src$="/search/mandi.png"] { clip-path:inset(3% round 50%); }
   background:linear-gradient(#211b1533, #211b15 76%), var(--sample-cover) center / cover, #bba288;
 }
 .store.sample-merchant .highlights [hidden] { display:none; }
-.store.sample-merchant .highlights > div:first-child {
-  min-width:calc(191 * var(--u));
-  width:max-content;
-}
 .store.sample-merchant .photos img { aspect-ratio:1; object-fit:cover; }
 /* Isolated dishes need the whole plate visible, including in small thumbnails. */
 img:is([src$="/brazilian.webp"],[src$="/healthy.webp"],[src$="/ice-cream.webp"],[src$="/noodles.webp"]) {
