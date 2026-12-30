@@ -815,21 +815,38 @@ function updateCartPromotion(strip){
  strip.style.setProperty('--progress',storePromotion().progress+'%');
  setMotionContent(strip.querySelector('strong'),cartPromotion(),true);
 }
+function emptyStoreCart() {
+  const menu = history.state?.fromStore ? 'data-back' : 'data-page="' + merchantRoutes[state.cartShop] + '"';
+  const picks = $$('#promo .product-card').slice(0, 3).map(button =>
+    card(button.dataset.product, button.querySelector('.discount')?.textContent)
+  );
+  return heading(activeShopName()) + `<div class="flow-scroll empty-cart">
+    <div class="empty">
+      <img src="assets/home/cart.svg" alt="">
+      <h2>Your cart is empty</h2>
+      <button ${menu}>Add item</button>
+    </div>
+    <div class="cart-recs-panel">
+      <h2>${categories[0].textContent}</h2>
+      <div class="rail products">${picks.join('')}</div>
+    </div>
+  </div>`;
+}
 function cartPage() {
-  const empty = !count();
-  const clear = empty ? '' : '<button class="clear" aria-label="Clear cart" data-action="clear">' + icon('trash') + '</button>';
+  if (!count()) return emptyStoreCart();
+  const clear = '<button class="clear" aria-label="Clear cart" data-action="clear">' + icon('trash') + '</button>';
   return heading(activeShopName(), clear) + `<div class="flow-scroll">
-    ${empty ? '<div class="empty">Cart is empty<button data-page="'+merchantRoutes[state.cartShop]+'">Add item</button></div>' : '<div class="cart-items-panel">'+lines(state.cart, true)}
-    ${empty ? '' : clubEntry()}
-    ${empty ? '' : `<div class="preferences">
+    <div class="cart-items-panel">${lines(state.cart, true)}
+    ${clubEntry()}
+    <div class="preferences">
       <button data-toggle="utensils" aria-pressed="${state.utensils}">${icon('cutlery')}<span>Include cutlery</span><i class="preference-switch" aria-hidden="true"></i></button>
       <button data-toggle="unavailable" aria-pressed="${state.unavailable}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h13M3 15.5a8 8 0 0 1 16-1.5M2 15.5h13M11 7.5V5.5M9.5 5.5h3M17 17l4 4M21 17l-4 4"/></svg><span>When unavailable</span><small class="availability-value">${state.unavailable?'Replace':'Refund'}</small>${forward}</button>
       <button data-field="note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 5.5 4h11L19 9.5M3 10c0 2.5 3.2 3.5 5 1.5 1.8 2 4.9 1 5-1.5 1 2 4 2.5 5.5.5M5 12v7h7M14 17l5-5 3 3-5 5-4 1z"/></svg><span>Note to restaurant</span>${state.note ? icon('check') : forward}</button>
-    </div></div>`}
-    ${empty?'':'<div class="cart-recs-panel"><h2>Anything else?</h2><div class="rail products">'+(searchMerchants.get(state.cartShop)?.ids || (isGrill()?grillIds:state.cartShop==='coffee'?coffeeIds:state.cartShop==='pizza'?pizzaIds:['cola','sprite','curly','pie','fries'])).map(id=>card(id)).join('')+'</div></div>'}
-  </div>` + (empty ? '' : bar('Check out','checkout') + `<button class="promo-strip" data-page="extras" data-eligible="${!!saving()}" style="--progress:${storePromotion().progress}%" ${(isGrill()?!!saving():saving()===2000)?'disabled':''}>
+    </div></div>
+    <div class="cart-recs-panel"><h2>Anything else?</h2><div class="rail products">${(searchMerchants.get(state.cartShop)?.ids || (isGrill()?grillIds:state.cartShop==='coffee'?coffeeIds:state.cartShop==='pizza'?pizzaIds:['cola','sprite','curly','pie','fries'])).map(id=>card(id)).join('')}</div></div>
+  </div>` + bar('Check out','checkout') + `<button class="promo-strip" data-page="extras" data-eligible="${!!saving()}" style="--progress:${storePromotion().progress}%" ${(isGrill()?!!saving():saving()===2000)?'disabled':''}>
     ${offerIcon()}<strong>${cartPromotion()}</strong>
-    <span class="add">Add items <img src="assets/up.svg" alt=""></span></button>`);
+    <span class="add">Add items <img src="assets/up.svg" alt=""></span></button>`;
 }
 const extraIds = ['curry','brisket','burger','noodles','soup','fries','cola','pie','sprite','curly','orange','meal','classic','double','chicken','bacon'];
 function extraFilters() {
