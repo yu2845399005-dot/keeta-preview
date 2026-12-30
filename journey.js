@@ -151,26 +151,66 @@ function updateInlineCounter(counter,quantity) {
   last.setAttribute('aria-label',(on?'Increase ':'Add ')+catalog[counter.dataset.counter][0]);
 }
 
+const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+// WebKit can start zooming before focus fires. Limit only the initial transition,
+// leaving an existing pinch zoom and the rest of the page alone.
+if (isIOS) {
+  const viewport = document.querySelector('meta[name="viewport"]');
+  const normal = viewport.content;
+  const editing = normal + ', maximum-scale=1';
+  let restoreTimer;
+  function restoreViewport() {
+    clearTimeout(restoreTimer);
+    if (viewport.content === editing) viewport.content = normal;
+  }
+  function prepareNote(event) {
+    if (!event.target.matches?.('textarea') || window.visualViewport?.scale > 1.01) return;
+    if (viewport.content === normal) viewport.content = editing;
+    clearTimeout(restoreTimer);
+    restoreTimer = setTimeout(restoreViewport, 1000);
+  }
+  document.addEventListener('pointerdown', prepareNote, {capture:true, passive:true});
+  document.addEventListener('focus', prepareNote, true);
+  document.addEventListener('blur', event => {
+    if (event.target.matches?.('textarea')) restoreViewport();
+  }, true);
+  window.addEventListener('pagehide', restoreViewport);
+}
+
 // Embedded office-app webviews already own the top/bottom safe areas.
 // Use the actual visual viewport rather than double-counting the system insets.
 function syncViewportContext(){
   const ua=navigator.userAgent||'';
-  const ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
-  const mobile=ios||/Android|Mobile/i.test(ua)||matchMedia('(pointer:coarse)').matches;
+  const mobile=isIOS||/Android|Mobile/i.test(ua)||matchMedia('(pointer:coarse)').matches;
   const standalone=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
   const officeHost=/neixin|elephant|daxiang|sankuai|meituan|workwx|wxwork|wecom|micromessenger|dingtalk|lark|feishu|mtwork/i.test(ua);
-  const embedded=mobile&&!standalone&&(officeHost||(ios&&!/Version\/[^ ]+.*Safari\//i.test(ua))||(/Android/i.test(ua)&&/; wv\)|\bwv\b/i.test(ua)));
+  const embedded=mobile&&!standalone&&(officeHost||(isIOS&&!/Version\/[^ ]+.*Safari\//i.test(ua))||(/Android/i.test(ua)&&/; wv\)|\bwv\b/i.test(ua)));
   document.documentElement.dataset.mobileContext=embedded?'embedded':standalone?'standalone':mobile?'browser':'desktop';
   const height=Math.min(window.innerHeight,window.visualViewport?.height||window.innerHeight);
-  if(mobile) document.documentElement.style.setProperty('--search-view-height',Math.round(height)+'px');
-  else document.documentElement.style.removeProperty('--search-view-height');
+  if(mobile) document.documentElement.style.setProperty('--mobile-view-height',Math.round(height)+'px');
+  else document.documentElement.style.removeProperty('--mobile-view-height');
   if(embedded){
     document.documentElement.style.setProperty('--embedded-view-height',Math.round(height)+'px');
   }else document.documentElement.style.removeProperty('--embedded-view-height');
+  if (mobile) syncNotePosition();
+}
+function syncNotePosition() {
+  const field = document.activeElement;
+  if (!field?.matches('.double-request textarea') || window.visualViewport?.scale > 1.01) return;
+  const dialog = field.closest('.meal');
+  if (!dialog) return;
+  dialog.style.setProperty('--note-top', (window.visualViewport?.offsetTop || 0) + 'px');
+  // The keyboard can shrink the dialog after the browser has already scrolled to the field.
+  const overflow = field.getBoundingClientRect().bottom - dialog.querySelector('.meal-bar').getBoundingClientRect().top + 8;
+  if (overflow > 0) field.closest('.meal-scroll').scrollTop += Math.ceil(overflow);
 }
 syncViewportContext();
 window.addEventListener('resize',syncViewportContext,{passive:true});
 window.visualViewport?.addEventListener('resize',syncViewportContext,{passive:true});
+window.visualViewport?.addEventListener('scroll',syncNotePosition,{passive:true});
+document.addEventListener('focusin', syncNotePosition);
 
 // Fetch and decode the celebration asset before the first interaction.
 const voucherRibbonAsset = new Image();

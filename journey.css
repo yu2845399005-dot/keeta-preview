@@ -747,7 +747,7 @@ input.search, .entry textarea { border: none; background: #f5f6fa; border-radius
 input.search { flex: none; appearance: none; font-size: max(16px, var(--body)); }
 html .home:has(.home-search input:focus),
 html .journey.search:has(input:focus) {
-  height: min(100dvh, var(--search-view-height, 100dvh));
+  height: min(100dvh, var(--mobile-view-height, 100dvh));
 }
 .journey.search .flow-title { flex: none; }
 .entry { width: min(90%,420px); border: none; border-radius: 24px; font: 16px "Readex Pro"; }
@@ -1279,6 +1279,11 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
 @media(prefers-reduced-motion:reduce){.inline-counter[data-open],.inline-counter[data-open] button,.inline-counter[data-open] span{transition:none!important;}}
 /* WKWebView in an office app is already inset by its own chrome. */
 @media (hover:none) and (pointer:coarse), (display-mode:standalone) {
+ html .meal:has(.double-request textarea:focus) {
+   top:var(--note-top, 0px);
+   margin-block:0;
+   height:var(--mobile-view-height, 100dvh);
+ }
  html[data-mobile-context="embedded"] .home,
  html[data-mobile-context="embedded"] .store,
  html[data-mobile-context="embedded"] .meal,
