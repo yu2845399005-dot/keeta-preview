@@ -815,8 +815,11 @@ img[src$="/coffee-tea.svg"] { --dish-surface:#1b3b2d; }
 .restaurant-offers img { width: calc(20 * var(--u)); }
 .restaurant-offers em:has(+ em) { border-radius: 20px 4px 4px 20px; }
 .restaurant-offers em + em { border-radius: 4px 20px 20px 4px; background:#fff080; color:#4c2600; }
+/* Keep card overlays inside the scrolling pages, below the shared navigation. */
+.home-feed, .tab-panel { isolation: isolate; }
 .bottom-tabs {
   position: absolute;
+  z-index: 1;
   bottom: var(--bottom);
   left: 0;
   width: 100%;
