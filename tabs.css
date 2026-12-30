@@ -587,7 +587,10 @@
   line-height:calc(32 * var(--u));
 }
 .delivered-promise > img, .delivered-promise .forward img { width:var(--small); }
-.delivered-promise > img { flex:none; }
+.delivered-promise > img {
+  flex:none;
+  margin-top:calc(2 * var(--u));
+}
 .delivered-promise .promise-end { white-space:nowrap; }
 .delivered-promise .forward { vertical-align:middle; }
 .delivered-card {
@@ -744,12 +747,16 @@
   aspect-ratio:750 / 780;
 }
 .delivered-feed[data-market="BR"] .delivered-promise {
-  gap:calc(4 * var(--u));
-  width:calc(360 * var(--u));
-  font-weight:400;
+  gap:calc(8 * var(--u));
+  width:calc(320 * var(--u));
+  font-weight:350;
+  letter-spacing:calc(.1 * var(--u));
 }
-.delivered-feed[data-market="BR"] .delivered-promise > img,
-.delivered-feed[data-market="BR"] .delivered-promise .forward img { width:var(--title); }
+.delivered-feed[data-market="BR"] .delivered-promise > img {
+  width:calc(22 * var(--u));
+  margin-top:calc(4 * var(--u));
+  margin-left:calc(2 * var(--u));
+}
 .delivered-feed[data-market="BR"] .delivered-card {
   border-radius:var(--round);
   background:linear-gradient(169deg, #effcf6cc, #fff9);
