@@ -393,17 +393,25 @@ button:focus-visible { outline: 2px solid #9b7300; outline-offset: 2px; }
   border-radius: var(--gutter) var(--gutter) 0 0;
   padding: 0;
   opacity: 1;
-  transition-duration: .28s;
+  transition: transform .36s cubic-bezier(.22,.78,.24,1),
+    display .36s allow-discrete, overlay .36s allow-discrete;
   overscroll-behavior: contain;
 }
 .journey.extras:not([open]) { transform: translateY(100%); }
 .journey:not([open]) { pointer-events: none; }
 .journey:not([open]):has(+ .extras[open]) { transition: none; }
-.journey[open] + .extras:not([open]) { transition: none; }
+.journey.extras:not([open]) {
+  transition-duration: .26s;
+  transition-timing-function: cubic-bezier(.4,0,.75,1);
+}
 @starting-style {
   .journey.extras[open] { transform: translateY(100%); }
 }
-.journey.extras[open]::backdrop { background: rgb(12 14 22 / 55%); }
+.journey.extras::backdrop {
+  transition: background-color .32s ease-out, display .36s allow-discrete, overlay .36s allow-discrete;
+}
+.journey.extras[open]::backdrop { background: rgb(12 14 22 / 46%); }
+.journey.extras:not([open])::backdrop { transition-duration: .26s; }
 @starting-style {
   .journey.extras[open]::backdrop { background: transparent; }
 }
@@ -626,6 +634,8 @@ button:focus-visible { outline: 2px solid #9b7300; outline-offset: 2px; }
   background: var(--market-selected);
 }
 .checkout-page .promo-strip {
+  width: 100%;
+  text-align: left;
   background: #ffe9e8;
   color: var(--market-ink);
   height: calc(140 * var(--u));
@@ -643,6 +653,10 @@ button:focus-visible { outline: 2px solid #9b7300; outline-offset: 2px; }
 .checkout-page .applied .voucher-mark { padding: calc(8 * var(--u)); }
 .checkout-page .promo-strip strong { line-height: calc(35 * var(--u)); }
 .checkout-page .promo-strip .promo-action {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  border-radius: 2em;
   font-size: var(--small);
   font-weight: 600;
   height: calc(64 * var(--u));
@@ -1346,10 +1360,12 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
 .checkout-page .promo-strip[data-promo-mode="available"] .promo-mark-offer,.checkout-page .promo-strip[data-promo-mode="short"] .promo-mark-offer,.checkout-page .promo-strip[data-promo-mode="club"] .promo-mark-club,.checkout-page .promo-strip[data-promo-mode="pack"] .promo-mark-pack,.checkout-page .promo-strip[data-promo-mode="applied"] .promo-mark-applied { opacity:1; transform:none; }
 .checkout-page .promo-strip { gap:calc(14 * var(--u)); transition:background-color .38s cubic-bezier(.22,.85,.25,1),color .28s ease; }
 .checkout-page .promo-strip strong { font-size:var(--body); font-weight:600; line-height:calc(35 * var(--u)); }
-.checkout-page .promo-strip .promo-copy { flex:1; min-width:0; }
+.checkout-page .promo-strip .promo-copy { flex:1; min-width:0; white-space:normal; }
 .checkout-page .promo-strip.applied .promo-action { width:auto; min-width:0; font-weight:400; font-size:var(--body); }
 .checkout-page .promo-strip .promo-copy strong { display:block; }
 .checkout-page .promo-strip .pack-details {
+  display:block;
+  white-space:normal;
   margin:0;
   padding:0;
   color:#333;
@@ -1359,8 +1375,6 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
   line-height:calc(30 * var(--u));
   text-align:left;
 }
-.checkout-page .promo-strip .pack-details .forward { margin:0; display:inline-flex; vertical-align:middle; }
-.checkout-page .promo-strip .pack-details .icon { width:calc(20 * var(--u)); }
 .checkout-page .promo-strip .pack-details[hidden] { display:none; }
 .checkout-page .promo-strip[data-promo-mode="club"] { color:#7132b4; background:#f5edff; }
 .checkout-page .promo-strip[data-promo-mode="pack"] { color:#171717; background:#fcebea; }
@@ -1368,6 +1382,7 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
 .checkout-page .promo-strip[data-promo-mode="club"] strong { font-size:calc(26 * var(--u)); font-weight:500; }
 .checkout-page .promo-strip[data-promo-mode="club"] .promo-action,
 .checkout-page .promo-strip[data-promo-mode="pack"] .promo-action {
+  justify-items:end;
   background:transparent;
   padding:0;
   color:#9630e8;

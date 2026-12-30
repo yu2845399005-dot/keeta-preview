@@ -967,15 +967,15 @@ function checkoutFooter() {
       <button data-action="pay">Pay</button>
     </div>
   </div>
-  <div class="promo-strip${applied?' applied':''}" data-promo-mode="${mode}" data-selected="${upsell&&selected}">
+  <button class="promo-strip${applied?' applied':''}" data-promo-mode="${mode}" data-selected="${upsell&&selected}" data-action="${action}" aria-pressed="${upsell&&selected}" aria-label="${upsell?(selected?'Remove ':'Add ')+(club?'Club':'voucher pack'):(applied?'Undo':saving()?'Apply':'Add item')}">
     <span class="voucher-mark-wrap" aria-hidden="true"><span class="promo-mark promo-mark-offer">${offerIcon()}</span><span class="promo-mark promo-mark-club">${promoTicket('club')}</span><span class="promo-mark promo-mark-pack">${promoTicket('pack')}</span><span class="promo-mark promo-mark-applied">${promoTicket("applied")}</span></span>
-    <div class="promo-copy">
+    <span class="promo-copy">
       <strong aria-live="polite">${label}</strong>
-      <button class="pack-details" data-action="voucherDetails" ${pack?'':'hidden'}>5 coupons: 1 for now, 4 for later ${forward}</button>
-    </div>
-    <button class="promo-action" data-action="${action}" aria-pressed="${upsell&&selected}" aria-label="${upsell?(selected?'Remove ':'Add ')+(club?'Club':'voucher pack'):(applied?'Undo':saving()?'Apply':'Add item')}"><span class="voucher-action-label">${upsell?'<span class="upsell-price">'+kd(club?clubOffer.fee:packOffer.fee)+(club?'<s>'+kd(clubOffer.oldFee)+'</s>':'')+'</span><span class="upsell-radio"></span>':applied?'Undo':saving()?'Apply':'Add item'}</span></button>
+      <span class="pack-details" ${pack?'':'hidden'}>5 coupons: 1 for now, 4 for later</span>
+    </span>
+    <span class="promo-action"><span class="voucher-action-label">${upsell?'<span class="upsell-price">'+kd(club?clubOffer.fee:packOffer.fee)+(club?'<s>'+kd(clubOffer.oldFee)+'</s>':'')+'</span><span class="upsell-radio"></span>':applied?'Undo':saving()?'Apply':'Add item'}</span></span>
     <img class="voucher-ribbons" src="assets/voucher/ribbons.svg" alt="" aria-hidden="true" style="opacity:0" decoding="async">
-  </div>`;
+  </button>`;
 }
 function voucherInfo(){
  const applied=storeDiscount()>0,club=clubSelected();
@@ -1152,17 +1152,16 @@ function patchCheckout(target, updated) {
   strip.dataset.promoMode=nextStrip.dataset.promoMode;strip.dataset.selected=nextStrip.dataset.selected;
   setMotionContent(strip.querySelector('.voucher-action-label'),nextStrip.querySelector('.voucher-action-label').innerHTML,true);
   strip.querySelector('.pack-details').hidden=nextStrip.querySelector('.pack-details').hidden;
-  const btn=strip.querySelector('.promo-action'),fresh=nextStrip.querySelector('.promo-action');
-  btn.setAttribute('aria-pressed',fresh.getAttribute('aria-pressed'));btn.setAttribute('aria-label',fresh.getAttribute('aria-label'));
+  strip.dataset.action = nextStrip.dataset.action;
+  strip.setAttribute('aria-pressed', nextStrip.getAttribute('aria-pressed'));
+  strip.setAttribute('aria-label', nextStrip.getAttribute('aria-label'));
   if (!applied) {
     voucherCelebrationVersion++;
     strip.querySelector('.voucher-ribbons')?.getAnimations().forEach(animation => animation.cancel());
   }
   setMotionContent(strip.querySelector('strong'), nextStrip.querySelector('strong').innerHTML, true);
   target.querySelector('.pay-voucher-indicator').classList.toggle('is-active', discount()>0 || !!memberSaving());
-  for (const selector of ['.voucher-info button', '.promo-strip .promo-action']) {
-    target.querySelector(selector).dataset.action = updated.querySelector(selector).dataset.action;
-  }
+  oldInfo.querySelector('button').dataset.action = newInfo.querySelector('button').dataset.action;
 }
 function render(reset = false) {
   const isTab = tabRoutes.includes(page);
@@ -1247,10 +1246,11 @@ function showPage(route, editingItem = null, direction = 1) {
   if (route === 'product-detail') return showProductDetail(history.state?.productId, editingItem);
   if (route === 'coffee-spec') return showCoffee(editingItem, history.state?.coffeeId);
   if (route === 'extras') {
-    panel.close();
+    // Keep the originating page mounted under the add-items sheet.
+    if (!panel.matches('.cart, .checkout-page')) panel.close();
     if (!extras.open) {
-      extras.showModal();
       filterExtras(0);
+      extras.showModal();
     }
     updateStore();
     if ($('.meal').open) hideMeal();
@@ -1258,6 +1258,10 @@ function showPage(route, editingItem = null, direction = 1) {
   }
   if (extras.open) extras.close();
   if ($('.meal').open) hideMeal();
+  if (previous === 'extras' && route === 'cart' && panel.open && panel.classList.contains('cart')) {
+    updateCart();
+    return;
+  }
   if (!route || tabRoutes.includes(route) || storeRoutes.includes(route)) {
     panel.close();
     if (storeRoutes.includes(route)) {
@@ -1372,7 +1376,10 @@ const actions = {
     render();
   },
   checkout() { openPage('checkout'); },
-  cart() { openPage('cart', true); },
+  cart() {
+    if (page === 'extras' && panel.open && panel.classList.contains('cart')) closePage();
+    else openPage('cart', true);
+  },
   extras() { openPage('extras'); },
   async voucher() {
     if(!saving())return;
