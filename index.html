@@ -23,16 +23,17 @@
   <link rel="preload" as="image" href="assets/beans.jpg" fetchpriority="low">
   <script defer src="preview-assets.js"></script>
   <script defer src="pizza-art.js?v=20261229-1605"></script>
-  <script defer src="tabs.js?v=20261229-1818"></script>
-  <script defer src="journey.js?v=20261230-1415"></script>
-  <script defer src="home.js?v=20261230-1430"></script>
-  <script defer src="search-results.js?v=20261230-1435"></script>
+  <script defer src="tabs.js?v=20261230-1510"></script>
+  <script defer src="prices.js?v=20261230-1510"></script>
+  <script defer src="journey.js?v=20261230-1510"></script>
+  <script defer src="home.js?v=20261230-1510"></script>
+  <script defer src="search-results.js?v=20261230-1510"></script>
   <script defer src="weekend.js?v=20261230-1415"></script>
   <script defer src="search-product.js?v=20261230-1450"></script>
-  <script defer src="meal.js?v=20261229-1615"></script>
-  <script defer src="pizza.js?v=20261229-1645"></script>
-  <script defer src="coffee.js?v=20261229-1705"></script>
-  <script defer src="region.js?v=20261230-1415"></script>
+  <script defer src="meal.js?v=20261230-1510"></script>
+  <script defer src="pizza.js?v=20261230-1510"></script>
+  <script defer src="coffee.js?v=20261230-1510"></script>
+  <script defer src="region.js?v=20261230-1510"></script>
 </head>
 <body>
   <main class="home">
@@ -139,7 +140,7 @@
           <img class="logo" src="assets/home/biryani.png.webp" alt="">
           <div>
             <h1>Biryani Pot - Savour <img src="assets/forward.svg" alt=""></h1>
-            <p>International, Indian <span class="dot"></span> Min. <span data-amount="500"></span></p>
+            <p>International, Indian <span class="dot"></span> Min. <span data-market-price="minimum"></span></p>
             <p>"So delicious and fresh! "</p>
           </div>
         </div>
@@ -168,15 +169,12 @@
             On-time Promise
           </div>
           <div>
-            <strong class="free">Free <s data-amount="1000"></s></strong>
+            <strong class="free">Free <s data-market-price="delivery"></s></strong>
             Delivery fee
           </div>
           <div><strong>Keeta</strong>Delivery</div>
         </div>
-        <div class="rail offers">
-          <div><img src="assets/voucher.svg" alt=""><p><strong>30% off <span data-amount="2000"></span></strong>6 vouchers</p></div>
-          <div><img src="assets/offer.svg" alt=""><p><strong>20% off <span data-amount="1500"></span></strong>Up to <span data-amount="1000"></span></p></div>
-        </div>
+        <div class="rail offers"></div>
         <nav class="rail categories" aria-label="Menu categories">
           <button data-page="categories"><img src="assets/menu.svg" alt="Menu"></button>
           <button class="active" data-section="promo">Promo items</button>
@@ -210,19 +208,19 @@
       </div>
       <section class="intro">
         <h2 id="meal-title">Steakhouse Burger Meal Large Size + Apple Pie</h2>
-        <p>Ideal para aniversários e comemorações familiares. São 100 salgadinhos sortidos (coxinhas, bolinhas de queijo, risoles e.</p>
+        <p>A classic cheeseburger, large fries, a drink and an apple pie.</p>
         <div class="rail presets">
           <label>
             <input type="radio" name="preset">
             <span>50+ ordered recently</span>
-            <p>French Fries<br>Coca Cola<br>Whopper Jr Sandwich<br>Apple Pie</p>
-            <span data-amount="0" data-prefix="+"></span>
+            <p>Classic Cheeseburger<br>French Fries<br>Coca Cola<br>Apple Pie</p>
+            <span data-preset-price></span>
           </label>
           <label>
             <input type="radio" name="preset">
             <span>50+ ordered recently</span>
-            <p>12 pieces<br>Cantonese Soup Noodles<br>Classic Pork Wontons<br>Apple Pie</p>
-            <span data-amount="1000" data-prefix="+"></span>
+            <p>Classic Cheeseburger<br>Curly Fries<br>Mango Cooler<br>Apple Pie</p>
+            <span data-preset-price></span>
           </label>
         </div>
       </section>
@@ -236,8 +234,8 @@
       </div>
       <div class="meal-price">
         <div>
-          <div class="total"><small data-currency>KD</small><span>1.500</span></div>
-          <s>KD 2.000</s>
+          <div class="total"><small data-currency>KD</small><span></span></div>
+          <s></s>
         </div>
         <button class="next">Next</button>
       </div>

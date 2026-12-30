@@ -289,7 +289,7 @@ function restaurantCard(shop) {
   const fee = shop.fee ? '<span data-delivery-fee></span>' : '<b>Free</b>';
   const offer = isGrillShop ? '<span class="restaurant-offers"><em class="club-listing"><img src="assets/grill/badge.svg" alt="">Save more with Club</em></span>' : shop.offer ? `<span class="restaurant-offers">
     <em>${shop.route || shop.selection || isBurger ? '<img src="assets/home/offer-ticket.png" alt="">' : ''}${shop.offer}
-      ${isBurger ? '<span data-amount="2000"></span>' : ''}${!shop.route && shop.selection ? '<span data-offer-amount></span>' : ''}</em>
+      ${isBurger ? kd(offerTiers('burger')[0][0]) + '+' : ''}${!shop.route && shop.selection ? '<span data-offer-amount></span>' : ''}</em>
     ${shop.selection ? '<em>' + shop.selection + '</em>' : ''}</span>` : '';
   return `<button class="restaurant" ${shop.route ? 'data-page="' + shop.route + '"' : isGrillShop ? 'data-page="grill-store"' : isCoffee ? 'data-page="coffee-store"' : isBurger ? 'data-page="store"' : isPizza ? 'data-pizza-shop data-page="pizza-store"' : 'data-preview'}>
     <span class="restaurant-photo"><img loading="lazy" src="${isPizza ? pizzaArt.hero : previewAsset(`assets/${shop.photo}`)}" alt="">${logo}</span>

@@ -30,15 +30,17 @@ function hidePizza(){
 }
 pizzaFlow.addEventListener('cancel',e=>{e.preventDefault();closePage();});
 /* Double Deal: the two pizza groups have independent required crust subpages. */
-const doubleCrusts=[['Pan®',0],['Crunchy Thin Crust',0],['Handcrafted Sourdough',0],['Stuffed Crust',250],['Golden Crust™',350]];
+const doubleCrusts = ['Pan®', 'Crunchy Thin Crust', 'Handcrafted Sourdough', 'Stuffed Crust', 'Golden Crust™'];
 const dealFlavors=["Triple Coriander Max Pizza with Honey & Coriander DIP","Hot Honey Lemon & Pepperoni","Handmade Pesto Chicken Pizza","Bulgogi Pizza","Hawaiian Paradise","Cheese Mania","Italian Pepperoni","Italian Delight","Margherita","Thousand Island Seafood","Supreme","Meat Lover Supreme","Green Supreme","Seafood Supreme"];
 const dealDrinks=["Pepsi (330ml)","7up (330ml)","Pepsi Black (330ml)","Aka-Gold Passion Fruit Four Seasons Oolong","Iced Peach Oolong Tea with Milk Cap","Peach Oolong Tea with Milk Cap","Iced Peach Oolong Tea","Creamy Chicken Mushroom Soup","Nestea Lemon Tea 250ml","Authentic Tea House Dahongpao Oolong Tea (No Sugar) 250ml","Authentic Tea House Yinhao Jasmine Green Tea (No Sugar) 250ml","Healthworks Sugarcane Ri and Sea Coconut Drink 250ml","Asahi Super Dry (330ml)","Bonaqua Mineral Water 500ml","Soda Water (330ml)"];
-const dealSides=[['French Fries with Truffle',1300],['Signature Garlic Bread',2200],['American BBQ Chicken Wing (8 pcs)',1300],['Fanta Laranja 600ml',1300]];
+const dealSides = ['French Fries with Truffle', 'Signature Garlic Bread', 'American BBQ Chicken Wing (8 pcs)', 'Fanta Laranja 600ml'];
 const legacyDrinks=['cola','sprite','orange'];
 const legacySides=['fries','curly','pie'];
 const flavorNames=()=>doubleConfig.original?pizzaNames:dealFlavors;
 const drinkNames=()=>doubleConfig.original?legacyDrinks.map(id=>catalog[id][0]):dealDrinks;
-const sideOptions=()=>doubleConfig.original?legacySides.map(id=>catalog[id]):dealSides;
+function sideOptions(original = doubleConfig.original) {
+  return original ? legacySides.map(id => catalog[id]) : dealSides.map((name, index) => [name, currentPrices().sides[index]]);
+}
 let doubleDealId='pizzaDouble';
 const dealPizzaCount=()=>doubleDealId==='pizzaDeal'?3:2;
 const dealNeedsDrinks=()=>doubleDealId==='pizzaDouble';
@@ -48,17 +50,27 @@ const doubleCrustFlow=document.createElement('dialog');
 doubleCrustFlow.className='meal pizza-crust';
 doubleCrustFlow.setAttribute('aria-label','Choose pizza crust');
 document.body.append(doubleCrustFlow);
-function doubleNewConfig(item) {
-  const c=item?.choices||[],n=dealPizzaCount(),legacy=doubleDealId==='pizzaDeal'&&c.length===3&&c.every(Number.isInteger);
+function doubleNewConfig(item, id = doubleDealId) {
+  const c=item?.choices||[],n=id==='pizzaDeal'?3:2,legacy=id==='pizzaDeal'&&c.length===3&&c.every(Number.isInteger);
   // Existing cart lines store numeric indices into the original menu.
-  const original=doubleDealId==='pizzaDeal'||(!!item && c[n+3]!=='double-v2');
+  const original=id==='pizzaDeal'||(!!item && c[n+3]!=='double-v2');
   return {original,pizzas:Array.from({length:n},(_,i)=>legacy?[c[i],0]:Array.isArray(c[i])?c[i].slice():null),
-    drinks:dealNeedsDrinks()?(Array.isArray(c[n])?c[n].slice():(original?legacyDrinks:dealDrinks).map(()=>0)):[],
+    drinks:id==='pizzaDouble'?(Array.isArray(c[n])?c[n].slice():(original?legacyDrinks:dealDrinks).map(()=>0)):[],
     sides:Array.isArray(c[n+1])?c[n+1].slice():[],
     note:typeof c[n+2]==='string'?c[n+2]:'',quantity:item?.quantity||1};
 }
 function doubleDrinkCount(){return doubleConfig.drinks.reduce((n,q)=>n+q,0);}
-function doubleUnit(){return catalog[doubleDealId][1]+doubleConfig.pizzas.reduce((n,p)=>n+(p?doubleCrusts[p[1]][1]:0),0)+doubleConfig.sides.reduce((n,i)=>n+sideOptions()[i][1],0);}
+function configuredDealUnit(id, config) {
+  const crusts = config.pizzas.reduce((sum, pizza) => sum + (currentPrices().crust[pizza?.[1]] || 0), 0);
+  const sides = sideOptions(config.original);
+  return catalog[id][1] + crusts + config.sides.reduce((sum, i) => sum + (sides[i]?.[1] || 0), 0);
+}
+function doubleUnit() {
+  return configuredDealUnit(doubleDealId, doubleConfig);
+}
+function pizzaDealUnit(item) {
+  return configuredDealUnit(item.id, doubleNewConfig(item, item.id));
+}
 function doubleRequired(){return [...doubleConfig.pizzas.map(p=>!p),...(dealNeedsDrinks()?[doubleDrinkCount()!==2]:[])];}
 // The MasterGo grids share one image per section. Position each tile at its
 // source bounds and keep the interactive controls in the DOM.
@@ -92,7 +104,7 @@ function doubleSideGroup(){
 function doubleMarkup(){
  return '<div class="meal-nav"><div class="status"></div><button class="close-meal" data-back aria-label="Close"><img src="assets/pizza/close.svg" alt=""></button><span class="double-nav-title">'+catalog[doubleDealId][0]+'</span></div>'+
   '<div class="meal-scroll"><div class="meal-hero pizza-grid-hero'+(doubleConfig.original?' store-deal-hero':' double-hero')+'"><img class="meal-image" src="'+(doubleConfig.original?pizzaArt.cover:'assets/pizza/double.webp')+'" alt="Two signature pizzas"></div>'+
-  '<section class="intro pizza-intro"><h2>'+catalog[doubleDealId][0]+'</h2><p>Not applicable to Half &amp; Half Pizza</p></section>'+
+  '<section class="intro pizza-intro"><h2>'+catalog[doubleDealId][0]+'</h2><p>'+ (dealNeedsDrinks() ? 'Two small pizzas and two drinks' : 'Three small pizzas') + ' · Extra crusts and sides priced separately</p></section>'+
   Array.from({length:dealPizzaCount()},(_,i)=>doublePizzaGroup(i)).join('')+(dealNeedsDrinks()?doubleDrinkGroup():'')+
   doubleSideGroup()+
   '<section class="group double-request"><h3>Special request</h3><textarea aria-label="Special request" data-double-note maxlength="70" placeholder="We will notify the restaurant of your request. If it cannot be fulfilled, the order cannot be cancelled or refunded.">'+escapeText(doubleConfig.note)+'</textarea><small class="double-note-count"></small></section></div>'+
@@ -109,7 +121,7 @@ function updateDoubleDeal(){
  pizzaFlow.querySelectorAll('[data-double-pizza]').forEach(b=>{
   const [g,i]=b.dataset.doublePizza.split(':').map(Number),sel=doubleConfig.pizzas[g],on=!!sel&&sel[0]===i;
   b.setAttribute('aria-checked',String(on));
-  b.querySelector('.double-crust-value').textContent=on?doubleCrusts[sel[1]][0]:'';
+  b.querySelector('.double-crust-value').textContent=on?doubleCrusts[sel[1]]:'';
  });
  pizzaFlow.querySelectorAll('[data-double-drink-count]').forEach(c=>{
   const i=Number(c.dataset.doubleDrinkCount),v=doubleConfig.drinks[i];
@@ -132,7 +144,7 @@ function updateDoubleDeal(){
  pizzaFlow.querySelector('[data-double-qty="1"]').disabled=q>=99;
  pizzaFlow.querySelector('output').value=q;
  setMotionContent(pizzaFlow.querySelector('.meal-price .total span'),money(unit*q));
- setMotionContent(pizzaFlow.querySelector('.meal-price s'),kd((unit+500)*q));
+ setMotionContent(pizzaFlow.querySelector('.meal-price s'),kd(lineListPrice({id:doubleDealId, unit})*q));
  pizzaFlow.querySelector('.double-note-count').textContent=doubleConfig.note.length+'/70';
 }
 function doubleJump(group){let el=pizzaFlow.querySelector('[data-double-group="'+group+'"]');if(el)el.scrollIntoView({behavior:reducedMotion.matches?'instant':'smooth',block:'start'});}
@@ -156,7 +168,7 @@ function showDoubleCrust(){
  if(!doublePending){openPage(dealRoute(),true);return;}
  clearTimeout(doubleCrustClose);
  const name=flavorNames()[doublePending.pizza];
- doubleCrustFlow.innerHTML='<div class="crust-status"><div class="status"></div></div><header class="crust-header"><button data-crust-close aria-label="Close crust selection"><img src="assets/pizza/close.svg" alt=""></button><strong>'+name+'</strong></header><div class="crust-scroll"><section class="crust-group"><h3>Crust<span>Required</span></h3><p>Select 1</p><div class="crust-options" role="radiogroup" aria-label="Crust">'+doubleCrusts.map(([label,extra],i)=>'<button class="crust-tile" data-crust-index="'+i+'" role="radio" aria-checked="false"><span class="pizza-radio"></span><span>'+label+'</span>'+(extra?'<small>+'+kd(extra)+'</small>':'')+'</button>').join('')+'</div></section></div><footer class="crust-actions"><button data-crust-save>Save</button></footer>';
+ doubleCrustFlow.innerHTML='<div class="crust-status"><div class="status"></div></div><header class="crust-header"><button data-crust-close aria-label="Close crust selection"><img src="assets/pizza/close.svg" alt=""></button><strong>'+name+'</strong></header><div class="crust-scroll"><section class="crust-group"><h3>Crust<span>Required</span></h3><p>Select 1</p><div class="crust-options" role="radiogroup" aria-label="Crust">'+doubleCrusts.map((label,i)=>'<button class="crust-tile" data-crust-index="'+i+'" role="radio" aria-checked="false"><span class="pizza-radio"></span><span>'+label+'</span>'+(currentPrices().crust[i]?'<small>+'+kd(currentPrices().crust[i])+'</small>':'')+'</button>').join('')+'</div></section></div><footer class="crust-actions"><button data-crust-save>Save</button></footer>';
  updateDoubleCrust();setupStatus();
  if(!doubleCrustFlow.open){doubleCrustFlow.showModal();doubleCrustFlow.getBoundingClientRect();}
  doubleCrustFlow.classList.add('visible');
@@ -180,7 +192,7 @@ function saveDoubleDeal(){
  const choices=[...doubleConfig.pizzas.map(p=>p.slice()),doubleConfig.drinks.slice(),doubleConfig.sides.slice().sort((a,b)=>a-b),doubleConfig.note];
  if(!doubleConfig.original)choices.push('double-v2');
  const drinks=doubleConfig.drinks.flatMap((n,i)=>n?[drinkNames()[i]+(n>1?' ×'+n:'')]:[]);
- const desc=[...doubleConfig.pizzas.map(([i,j])=>flavorNames()[i]+' · '+doubleCrusts[j][0]),...drinks,...sideOptions().flatMap(([name],i)=>{const n=doubleConfig.sides.filter(x=>x===i).length;return n?[name+(n>1?' ×'+n:'')]:[];})].join(', ');
+ const desc=[...doubleConfig.pizzas.map(([i,j])=>flavorNames()[i]+' · '+doubleCrusts[j]),...drinks,...sideOptions().flatMap(([name],i)=>{const n=doubleConfig.sides.filter(x=>x===i).length;return n?[name+(n>1?' ×'+n:'')]:[];})].join(', ');
  addProduct({id:doubleDealId,choices,description:desc,unit:doubleUnit(),quantity:doubleConfig.quantity},doubleEditing);
  doubleEditing=null;closePage();toast('Added to cart');
 }
@@ -229,15 +241,29 @@ doubleCrustFlow.addEventListener('click',e=>{
 doubleCrustFlow.addEventListener('cancel',e=>{e.preventDefault();closePage();});
 
 /* Each single pizza has its own base price, with shared size upgrades. */
-const singleSizes=[['Small','10”',0],['Medium','12”',1700],['Large','14”',3700]];
-const singleCrusts=['Pan','Thin N Crispy'];
-const originalToppings=[['Sliced Mushrooms',200],['Grilled Chicken',350],['Fresh Cut Tomatoes',150],['Green Jalapeño Peppers',150],['Mozzarella Cheese',300],['Peri Peri Drizzle',200]];
-const ranchToppings=[['Sliced Jalapenos-S',500],['Grilled Chicken',500],['Fresh Cut Onions',500],['Mozzarella',500],['Tomatoes',500],['Mushrooms',500],['Fresh Garlic',500],['Pizza Sauce',500]];
+const singleSizes = [['Small','10”'], ['Medium','12”'], ['Large','14”']];
+const singleCrusts = ['Pan','Thin N Crispy'];
+const originalToppings = ['Sliced Mushrooms', 'Grilled Chicken', 'Fresh Cut Tomatoes', 'Green Jalapeño Peppers', 'Mozzarella Cheese', 'Peri Peri Drizzle'];
+const ranchToppings = ['Sliced Jalapenos-S', 'Grilled Chicken', 'Fresh Cut Onions', 'Mozzarella', 'Tomatoes', 'Mushrooms', 'Fresh Garlic', 'Pizza Sauce'];
+const toppingPrices = original => {
+  const prices = currentPrices().toppings;
+  return original ? prices : [prices[3], prices[1], prices[2], prices[4], prices[2], prices[0], prices[2], prices[5]];
+};
 let singleConfig=null,singleEditing=null;
-const singleToppings=()=>singleConfig.original?originalToppings:ranchToppings;
+const singleToppings = () => {
+  const names = singleConfig.original ? originalToppings : ranchToppings;
+  const prices = toppingPrices(singleConfig.original);
+  return names.map((name, i) => [name, prices[i]]);
+};
 const singleToppingCount=()=>singleConfig.toppings.reduce((a,b)=>a+b,0);
-const sizePrice=index=>catalog[singleConfig.id][1]+singleSizes[index][2];
-const singleUnit=()=>sizePrice(singleConfig.size)+singleConfig.toppings.reduce((sum,q,i)=>sum+q*singleToppings()[i][1],0);
+const sizePrice = index => catalog[singleConfig.id][1] + currentPrices().pizzaSize[index];
+function singlePizzaUnit(item) {
+  const [size, , toppings = []] = item.choices || [];
+  const prices = toppingPrices(toppings.length === originalToppings.length);
+  return catalog[item.id][1] + (currentPrices().pizzaSize[size] || 0) +
+    toppings.reduce((sum, q, i) => sum + q * (prices[i] || 0), 0);
+}
+const singleUnit = () => singlePizzaUnit({id:singleConfig.id, choices:[singleConfig.size, 0, singleConfig.toppings]});
 function singleMarkup(){
  const {id}=singleConfig;
  const name=catalog[id][0];
@@ -270,7 +296,7 @@ function refreshPizzaPrices() {
       item.textContent = '+'+kd(sideOptions()[i][1]);
     });
     doubleCrustFlow.querySelectorAll('[data-crust-index] small').forEach(item => {
-      item.textContent = '+'+kd(doubleCrusts[item.closest('button').dataset.crustIndex][1]);
+      item.textContent = '+'+kd(currentPrices().crust[item.closest('button').dataset.crustIndex]);
     });
     updateDoubleDeal();
   }

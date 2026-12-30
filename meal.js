@@ -5,48 +5,55 @@ scroll.addEventListener('scroll', () => fadeNavigation(mealNav, scroll.scrollTop
 const closeButton = meal.querySelector('.close-meal');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-// The artwork repeats some headings, so each section has its own radio group.
 const groups = [
   {
-    title: 'Choose Fries Your Way',
+    title: 'Choose your fries',
     items: [
       ['French Fries', 'fries', 0, true],
-      ['French Fries', 'curly', 5],
-      ['Potato Wedges', 'curly', 15]
+      ['Curly Fries', 'curly', 1],
+      ['Potato Wedges', 'curly', 2]
     ]
   },
   {
-    title: 'Choose Fries Your Way',
+    title: 'Choose your drink',
     items: [
-      ['Coca cola zero', 'cola', 0, true],
-      ['Coca cola', 'cola', 0, true],
+      ['Coca Cola Zero', 'cola', 0, true],
+      ['Coca Cola', 'cola', 0, true],
       ['Sprite', 'sprite'],
-      ['Coca Orange', 'orange'],
-      ['Coca Straberry', 'berry'],
+      ['Orange Soda', 'orange'],
+      ['Strawberry Soda', 'berry'],
       ['Small Water'],
-      ['BChill Mango', null, 5],
-      ['BChill Strawberry', null, 5],
-      ['BChill Passion Fruit', null, 5],
-      ['Caramel Milkshake', null, 5],
-      ['Chocolate Milkshake', null, 5],
-      ['Caramel Milkshake', null, 5],
-      ['Strawberry Milkshake', null, 5]
+      ['Mango Cooler', null, 3],
+      ['Strawberry Cooler', null, 3],
+      ['Passion Fruit Cooler', null, 3],
+      ['Caramel Milkshake', null, 3],
+      ['Chocolate Milkshake', null, 3],
+      ['Vanilla Milkshake', null, 3],
+      ['Strawberry Milkshake', null, 3]
     ]
-  },
-  {
-    title: 'Choose Your FREE Item',
-    items: [['French Fries', 'fries', 0, true], ['French Fries', 'curly']]
-  },
-  { title: 'Apple Pie', items: [['Apple Pie', 'pie']] },
-  { title: 'Apple Pie', items: [['Apple Pie', 'pie']] }
+  }
 ];
+const mealPresets = [[0, 1], [1, 6]];
+function mealUpgrade(code) {
+  return code ? currentPrices().upgrades[code - 1] : 0;
+}
+
+function mealUnit(selected) {
+  return catalog.meal[1] + groups.reduce((sum, group, index) =>
+    sum + mealUpgrade(group.items[selected[index]]?.[2]), 0);
+}
+
+function mealDescription(selected) {
+  const options = selected.map((choice, index) => groups[index].items[choice]?.[0]).filter(Boolean);
+  return ['Classic Cheeseburger', ...options, 'Apple Pie'].join(', ');
+}
 
 meal.querySelector('.choices').innerHTML = groups.map(({title, items}, index) => {
   const choices = items.map(([name, image, extra, popular]) => `
     <label class="choice">
       ${image ? `<img src="${previewAsset(`assets/${image}.png`)}" alt="">` : ''}
       <span>${name}${popular ? '<small>Popular</small>' : ''}</span>
-      ${extra ? `<b>+<span data-amount="${extra*100}"></span></b>` : ''}
+      ${extra ? `<b>+<span data-upgrade="${extra}"></span></b>` : ''}
       <input type="radio" name="option-${index}" required>
     </label>
   `).join('');
@@ -72,33 +79,33 @@ function selection() {
 function selectedMeal() {
   const choices = selection();
   const preset = [...presets].findIndex(input => input.checked);
-  const items = choices.map((choice, index) => groups[index].items[choice]).filter(Boolean);
-  // The two quick picks in the KD artwork use 1 KD for the earlier R$10.00.
-  const extra = preset === 1 ? 1000 : items.reduce((sum, item) => sum + (item[2] || 0) * 100, 0);
-  const description = preset === 0 ? 'French Fries, Coca Cola, Whopper Jr Sandwich, Apple Pie'
-    : preset === 1 ? '12 pieces, Cantonese Soup Noodles, Classic Pork Wontons, Apple Pie'
-    : items.map(item => item[0]).join(', ');
-  return {id: 'meal', choices, preset, description, unit: 1500 + extra, quantity};
+  const selected = mealPresets[preset] || choices;
+  return {id: 'meal', choices: selected.slice(), preset, description: mealDescription(selected), unit: mealUnit(selected), quantity};
 }
 
 function updateMeal() {
   const item = selectedMeal();
+  meal.querySelectorAll('[data-upgrade]').forEach(label => {
+    label.textContent = kd(mealUpgrade(Number(label.dataset.upgrade)));
+  });
+  meal.querySelectorAll('[data-preset-price]').forEach((label, index) => {
+    label.textContent = '+' + kd(mealUnit(mealPresets[index]) - catalog.meal[1]);
+  });
   meal.querySelectorAll('input').forEach(input => {
     input.dataset.selected = String(input.checked);
   });
-  meal.querySelector('.choices').hidden = item.preset === 1;
   sections.forEach((group, index) => {
     const ready = item.choices[index] !== -1;
     group.classList.toggle('ready', ready);
     setMotionContent(group.querySelector('h3 span'), ready ? 'Ready' : 'Required');
     setMotionContent(group.querySelector('p'), ready ? 'Done' : 'Select 1');
   });
-  setMotionContent(next, item.preset === 1 || item.choices.every(choice => choice >= 0) ? 'Add to cart' : 'Next');
+  setMotionContent(next, item.choices.every(choice => choice >= 0) ? 'Add to cart' : 'Next');
   minus.disabled = quantity === 1;
   plus.disabled = quantity >= 99;
   meal.querySelector('output').value = quantity;
   setMotionContent(meal.querySelector('.total span'), money(item.unit * quantity));
-  setMotionContent(meal.querySelector('.meal-price s'), kd((item.unit + 500) * quantity));
+  setMotionContent(meal.querySelector('.meal-price s'), kd(lineListPrice(item) * quantity));
 }
 
 function fillMeal(item) {
@@ -113,7 +120,7 @@ function fillMeal(item) {
   }
   sections.forEach((group, index) => {
     group.querySelectorAll('input').forEach((input, choice) => {
-      input.checked = item?.choices?.[index] === choice;
+      input.checked = (mealPresets[item?.preset] || item?.choices)?.[index] === choice;
     });
   });
   updateMeal();
@@ -130,8 +137,7 @@ meal.addEventListener('click', event => {
 });
 meal.addEventListener('change', event => {
   const input = event.target;
-  if (input === presets[0]) fillMeal({quantity, preset: 0, choices: [0, 1, 0, 0, 0]});
-  else if (input === presets[1]) fillMeal({quantity, preset: 1});
+  if (input.name === 'preset') fillMeal({quantity, preset: [...presets].indexOf(input)});
   else {
     presets.forEach(preset => { preset.checked = false; });
     updateMeal();
@@ -176,7 +182,7 @@ meal.addEventListener('cancel', event => {
 
 next.addEventListener('click', () => {
   const missing = sections.find(section => !section.querySelector(':checked'));
-  if (!missing || presets[1].checked) {
+  if (!missing) {
     addProduct(selectedMeal(), editing);
     closePage();
     return;

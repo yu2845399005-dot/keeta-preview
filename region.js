@@ -12,6 +12,9 @@ function showRegionOptions(open) {
 }
 
 function applyRegion() {
+  applyMarketPrices();
+  sanitizePromotion();
+  if (!searchMerchants.has(configuredShop)) $('.store .offers').innerHTML = storeOffers(configuredShop);
   document.documentElement.dataset.region = region;
   regionBall.setAttribute('aria-label', '切换地区，当前' + regionChoices.find(button => button.dataset.regionChoice === region).textContent);
   regionChoices.forEach(button => {
@@ -33,21 +36,10 @@ function applyRegion() {
   if (coffeeFlow.open) refreshCoffee();
   if (page && pages[page] && page !== 'review') {
     // Keep the current cart, scroll position and voucher state across a switch.
-    if (page === 'checkout') {
-      panel.querySelector('.flow-total small').textContent = currency();
-      panel.querySelectorAll('.line-price').forEach((node, i) => {
-        const item = state.cart[i];
-        node.textContent = kd(item.unit * item.quantity);
-      });
-    }
-    render();
+    render(page === 'checkout');
   } else {
     updateStore();
-    if (page === 'review') {
-      const heading = $('.review .saved h2');
-      (heading.querySelector('em') || heading).textContent = kd(discount() + memberSaving() || payAmount());
-      $('.review-payment span:last-child').textContent = kd(payAmount());
-    }
+    if (page === 'review') render();
   }
 }
 

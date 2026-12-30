@@ -67,9 +67,9 @@ function orderCard(order, index) {
     : order.items.map(item => item.quantity + ' × ' + catalog[item.id][0]).join(', ');
   const photos = sample ? order.photos.map(photo => `<img src="${previewAsset(`assets/tabs/${photo}.png`)}" alt="">`)
     : order.items.slice(0, 3).map(item => picture(item.id));
-  const offer = order.shop === 'grill' ? 'Latest offer <em>20% off</em> ' + kd(1500, order.market) :
-    order.closed ? 'Closed · Opens at 10:30 AM' :
-    'Latest Offer <em>' + (sample ? '40% off' : '30% off') + '</em> ' + kd(sample ? 2400 : 2000, order.market);
+  const [minimum, rate] = offerTiers(order.shop, order.market)[0];
+  const offer = order.closed ? 'Closed · Opens at 10:30 AM' :
+    'Latest offer <em>' + (sample ? '40' : rate) + '% off</em> ' + kd(sample ? 2400 : minimum, order.market);
   return `<article class="order-card" data-order-index="${index}" data-stage="${progress?.stage ?? ''}">
     <div class="order-main">
       <div class="order-store">
@@ -196,7 +196,7 @@ function deliveredSummary(order, progress, logo) {
   const deduction = (title, value) => value ? row(title, '−' + amount(value), 'deduction') : '';
   const prices = bill ? row('Item total', amount(bill.items + (bill.promotions || 0))) +
     deduction('Discount', bill.promotions) + deduction('Voucher', bill.voucher) + deduction('Visa discount', bill.visa) +
-    deduction('Club discount', bill.club) + row('Delivery fee', '<s>' + amount(1000) + '</s> <b>Free</b>') +
+    deduction('Club discount', bill.club) + (bill.delivery === 0 ? '' : row('Delivery fee', '<s>' + amount(bill.delivery ?? 1000) + '</s> <b>Free</b>')) +
     (bill.fee ? row(bill.club ? 'Club fee' : 'Voucher pack', amount(bill.fee)) : '') : '';
   const number = order.number || String(order.placedAt || '');
   const details = `<div class="delivered-detail">${items}
@@ -464,8 +464,8 @@ function advanceTracking() {
 }
 
 function basketLine(item, index) {
-  const [name, , listPrice] = catalog[item.id];
-  const original = coffeeIds.includes(item.id) ? coffeeListPrice(item) : listPrice;
+  const [name] = catalog[item.id];
+  const original = lineListPrice(item);
   const hasOffer = original > item.unit;
   const originalTotal = original * item.quantity;
   const priceDetail = hasOffer ? (clubPrices[item.id] && state.grillMember
@@ -489,7 +489,7 @@ function basketPage() {
   const cards=carts.map(({shop,items})=>{
     const isPizza=shop==='pizza',name=merchantNames[shop],route=merchantRoutes[shop];
     const subtotal=items.reduce((n,item)=>n+item.unit*item.quantity,0);
-    const itemSavings=items.reduce((sum,item)=>sum+Math.max(0,(coffeeIds.includes(item.id)?coffeeListPrice(item):catalog[item.id][2]||0)-item.unit)*item.quantity,0);
+    const itemSavings=items.reduce((sum,item)=>sum+Math.max(0, lineListPrice(item)-item.unit)*item.quantity,0);
     const benefits=[itemSavings?'Saved '+kd(itemSavings):'',state.mode==='Delivery'?'Free delivery':'Pickup'].filter(Boolean).join(' · ');
     return `<section class="basket-store" data-cart-shop="${shop}">
       <div class="basket-store-heading">

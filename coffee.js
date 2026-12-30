@@ -3,11 +3,13 @@ coffeeFlow.className = 'meal pizza-flow coffee-flow';
 document.body.append(coffeeFlow);
 const cupSizes = ['Tall', 'Grande', 'Venti'];
 let coffeeChoice;
+function coffeeUnit(id, size) {
+  return catalog[id][1] + discounted(currentPrices().cup[size] || 0, 50);
+}
 
 function refreshCoffee() {
   const {id, size, quantity} = coffeeChoice;
-  const extra = size === 2 ? 200 : 0;
-  const [, unit, original] = catalog[id];
+  const unit = coffeeUnit(id, size);
   coffeeFlow.querySelectorAll('[data-cup-size]').forEach(button => {
     button.setAttribute('aria-checked', String(Number(button.dataset.cupSize) === size));
   });
@@ -15,13 +17,15 @@ function refreshCoffee() {
   options.classList.toggle('ready', size !== -1);
   options.querySelector('h3 span').textContent = size === -1 ? 'Required' : 'Ready';
   options.querySelector('p').textContent = size === -1 ? 'Select 1' : 'Done';
-  coffeeFlow.querySelector('.cup-extra').textContent = '+' + kd(200);
+  coffeeFlow.querySelectorAll('.cup-extra').forEach((label, index) => {
+    label.textContent = '+' + kd(coffeeUnit(id, index + 1) - catalog[id][1]);
+  });
   coffeeFlow.querySelector('output').value = quantity;
   coffeeFlow.querySelector('[data-coffee-quantity="-1"]').disabled = quantity === 1;
   coffeeFlow.querySelector('[data-coffee-quantity="1"]').disabled = quantity === 99;
   coffeeFlow.querySelector('.next').textContent = size === -1 ? 'Next' : 'Add to cart';
-  coffeeFlow.querySelector('.total span').textContent = kd((unit + extra) * quantity);
-  coffeeFlow.querySelector('.total s').textContent = kd((original + extra) * quantity);
+  coffeeFlow.querySelector('.total span').textContent = kd(unit * quantity);
+  coffeeFlow.querySelector('.total s').textContent = kd(unit * 2 * quantity);
   coffeeFlow.querySelector('.double-note-count').textContent = coffeeChoice.note.length + '/70';
 }
 
@@ -42,7 +46,7 @@ function showCoffee(editing, id) {
         <div class="pizza-options" role="radiogroup" aria-label="Size">
           ${cupSizes.map((size, i) => `<button role="radio" data-cup-size="${i}" aria-checked="false">
             <img src="assets/coffee-${size.toLowerCase()}.png" alt=""><span class="pizza-radio"></span>
-            <span>${size}</span>${i === 2 ? '<small class="cup-extra"></small>' : ''}
+            <span>${size}</span>${i > 0 ? '<small class="cup-extra"></small>' : ''}
           </button>`).join('')}
         </div>
       </section>
@@ -99,7 +103,7 @@ coffeeFlow.addEventListener('click', event => {
       coffeeFlow.querySelector('.coffee-options').scrollIntoView({behavior:reducedMotion.matches ? 'instant' : 'smooth',block:'start'});
       return;
     }
-    addProduct({id, quantity, unit:catalog[id][1] + (size === 2 ? 200 : 0),
+    addProduct({id, quantity, unit:coffeeUnit(id, size),
       description:[cupSizes[size], note.trim()].filter(Boolean).join(' · '), choices:[size, note]}, editing);
     closePage();
     return;
