@@ -36,11 +36,7 @@ const restaurants = [
   {name:pizzaShopName, photo:'pizza', rating:4.8, reviews:'500+', time:'20-35',
     distance:1.9, cuisine:'Pizza', offer:'25% off selected pizzas'},
   {name:coffeeShopName, photo:'coffee-latte.png', rating:4.8, reviews:'500+', time:'10-20',
-    distance:1.2, cuisine:'Cafeteria', offer:'50% off selected drinks'},
-  {name:'Joe and The Juice Ramada', photo:'home/juice-card.png', rating:4.5, reviews:'500+', time:'30-40',
-    distance:3.6, cuisine:'Cafeteria', offer:'15% off', selection:'25% off select'},
-  {name:'Turkey restaurant,Najma', photo:'home/turkey-card.png', rating:4.2, reviews:'1000+', time:'35-40',
-    distance:5.6, cuisine:'Turkish', fee:6, offer:'Up to 50% off items'}
+    distance:1.2, cuisine:'Cafeteria', offer:'50% off selected drinks'}
 ];
 const cuisineButton = $('[data-cuisine]');
 const sortButton = $('[data-sort]');
@@ -292,7 +288,7 @@ function displayRestaurants(scope = searchScope) {
   homeFeed.classList.remove('showing-results');
   $('.search-results').hidden = true;
   const matchesMenu = Object.keys(catalog).some(id => !id.startsWith('sample-') && !coffeeIds.includes(id) && !grillIds.includes(id) && catalog[id][0].toLowerCase().includes(query));
-  const feed = region === 'BR' ? brazilFeed : [...ksaFeed, ...restaurants.slice(0, 4)];
+  const feed = [...restaurants, ...(region === 'BR' ? brazilFeed : ksaFeed)];
   const filtered = feed.filter(shop => {
     if (scope === 'Grocery') return false;
     if (homeFilter.cuisine && (region === 'BR' ? !shop.offer.includes(homeFilter.cuisine) : homeFilter.cuisine !== shop.cuisine)) return false;
