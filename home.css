@@ -67,10 +67,19 @@ main[hidden] { display: none; }
 .home-search input {
   flex: 1;
   min-width: 0;
+  height: 100%;
+  appearance: none;
   border: 0;
   padding: 0 0 0 calc(4 * var(--u));
   background: none;
-  font: 400 var(--body)/1.36 "Noto Sans", system-ui, sans-serif;
+  font: 400 max(16px, var(--body))/1.36 "Noto Sans", system-ui, sans-serif;
+}
+.home-search input:focus { outline: none; }
+.home-search:has(input:focus-visible) { outline: 2px solid #9b7300; outline-offset: 2px; }
+.home-feed.compact:has(.home-search input:focus) header { margin-bottom: calc(-1 * var(--collapse)); }
+@media (pointer: coarse), (display-mode: standalone) {
+  .home:has(.home-search input:focus) .bottom-tabs { display: none; }
+  .home:has(.home-search input:focus) .home-body { padding-bottom: var(--round); }
 }
 .home-search input::placeholder { color: #999; }
 .home-body {

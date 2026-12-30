@@ -155,8 +155,10 @@ function syncViewportContext(){
   const officeHost=/neixin|elephant|daxiang|sankuai|meituan|workwx|wxwork|wecom|micromessenger|dingtalk|lark|feishu|mtwork/i.test(ua);
   const embedded=mobile&&!standalone&&(officeHost||(ios&&!/Version\/[^ ]+.*Safari\//i.test(ua))||(/Android/i.test(ua)&&/; wv\)|\bwv\b/i.test(ua)));
   document.documentElement.dataset.mobileContext=embedded?'embedded':standalone?'standalone':mobile?'browser':'desktop';
+  const height=Math.min(window.innerHeight,window.visualViewport?.height||window.innerHeight);
+  if(mobile) document.documentElement.style.setProperty('--search-view-height',Math.round(height)+'px');
+  else document.documentElement.style.removeProperty('--search-view-height');
   if(embedded){
-    const height=Math.min(window.innerHeight,window.visualViewport?.height||window.innerHeight);
     document.documentElement.style.setProperty('--embedded-view-height',Math.round(height)+'px');
   }else document.documentElement.style.removeProperty('--embedded-view-height');
 }
@@ -1051,7 +1053,7 @@ function checkoutOrder() {
   openPage('tracking', false, null, 0);
 }
 function searchPage() {
-  return heading('Search') + '<input class="search" type="search" placeholder="Search" aria-label="Search"><div class="flow-scroll results"></div>';
+  return heading('Search') + '<input class="search" type="search" autofocus placeholder="Search" aria-label="Search"><div class="flow-scroll results"></div>';
 }
 function search(query = '') {
   $('.results').innerHTML = Object.keys(catalog).filter(id => isGrill()?grillIds.includes(id):state.cartShop==='coffee'?coffeeIds.includes(id):state.cartShop==='pizza'?id.startsWith('pizza'):!id.startsWith('pizza')&&!coffeeIds.includes(id)&&!grillIds.includes(id)).filter(id => catalog[id][0].toLowerCase().includes(query.trim().toLowerCase())).map(id => row(id)).join('');

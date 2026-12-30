@@ -47,7 +47,7 @@ homeFeed.addEventListener('scroll', () => {
   previousOffset = offset;
   const fade = Math.min(1, offset / (homeFeed.clientWidth * .12));
   homeFeed.style.setProperty('--header-opacity', fade);
-  if (!delta) return;
+  if (!delta || document.activeElement === homeSearch) return;
   if (Math.sign(delta) !== scrollDirection) travel = 0;
   scrollDirection = Math.sign(delta);
   travel += Math.abs(delta);
@@ -211,6 +211,9 @@ for (const button of $$('[data-fast], [data-rated]')) {
   };
 }
 homeSearch.addEventListener('input', displayRestaurants);
+homeSearch.addEventListener('blur', () => {
+  if (homeFeed.scrollTop < homeFeed.clientWidth * .18) homeFeed.classList.remove('compact');
+});
 brandButton.onclick = () => {
   const expanded = brandRail.classList.toggle('expanded');
   brandButton.ariaExpanded = expanded;
