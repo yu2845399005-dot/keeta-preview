@@ -139,7 +139,10 @@ function showProductDetail(id, editing) {
     closePage();
   };
   dialog.addEventListener('cancel', event => { event.preventDefault(); closePage(); });
-  dialog.addEventListener('close', () => dialog.remove(), {once:true});
+  dialog.addEventListener('close', () => {
+    placeRegionSwitch();
+    dialog.remove();
+  }, {once:true});
   const scroller = dialog.querySelector('.meal-scroll');
   const nav = dialog.querySelector('.meal-nav');
   scroller.addEventListener('scroll', () => fadeNavigation(nav, scroller.scrollTop), {passive:true});
@@ -147,6 +150,7 @@ function showProductDetail(id, editing) {
   setupStatus();
   refresh();
   dialog.showModal();
+  placeRegionSwitch();
   dialog.getBoundingClientRect();
   dialog.classList.add('visible');
 }

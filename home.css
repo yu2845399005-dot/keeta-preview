@@ -699,41 +699,163 @@ html .home-feed.discovering { background:white; }
 .br-benefits span { display:flex; align-items:center; gap:calc(5 * var(--u)); white-space:nowrap; }
 .br-benefits img { width:calc(28 * var(--u)); height:calc(28 * var(--u)); }
 .searching .br-benefits:not([hidden]) { display:none; }
-[data-region="BR"] .home-feed .home-search { background:rgba(255,255,255,.96); }
-[data-region="BR"] .home-filters button:not([aria-pressed="true"]) { background:#e8faf2; }
-[data-region="BR"] .home-body { padding-top:calc(20 * var(--u)); }
-[data-region="BR"] .category-grid:first-child { row-gap:calc(32 * var(--u)); }
-[data-region="BR"] .category-progress::before { background:#00d89b; }
+.brand-heading button { min-height:calc(60 * var(--u)); padding-inline:calc(10 * var(--u)); }
+.brands.expanded { grid-template-rows:none; grid-template-columns:1fr; grid-auto-columns:auto; }
+.brands button { min-width:0; }
+.brands button > span { min-width:0; }
+.brands button:active, .br-vouchers button:active, .br-offers .rail button:active { opacity:.72; }
+.brands, .br-vouchers, .br-offers .rail { user-select:none; overscroll-behavior-x:contain; }
+.brands img, .br-offers img { -webkit-user-drag:none; }
+.home-body [hidden], .searching .br-offers, .searching .br-vouchers,
+[data-region="KSA"] [data-free-delivery], [data-region="BR"] [data-fast],
+[data-region="BR"] [data-rated] { display:none; }
 
-.banners img[hidden] { display:none; }
-.br-promo:not([hidden]) {
-  position:relative;
-  display:flex;
-  flex-direction:column;
+[data-region="BR"] .home-feed:not(.discovering) .home-search { background:#f4fbf8; }
+[data-region="BR"] .home-feed:not(.discovering) .home-search input::placeholder { color:#999; }
+[data-region="BR"] .home-body { padding-top:calc(20 * var(--u)); }
+[data-region="BR"] .category-grid:first-child { row-gap:calc(34 * var(--u)); }
+[data-region="BR"] .category-progress { margin-top:calc(28 * var(--u)); }
+[data-region="BR"] .category-progress::before { background:#c9c9c9; }
+[data-region="BR"] .banners { margin-top:calc(50 * var(--u)); }
+[data-region="BR"] .banners img {
+  display:block;
   width:calc(319 * var(--u));
   height:calc(228 * var(--u));
-  padding:calc(18 * var(--u));
-  text-align:left;
-  line-height:1.2;
-  color:white;
+}
+.br-vouchers { margin-top:calc(32 * var(--u)); }
+.br-vouchers button {
+  width:calc(205 * var(--u));
+  height:calc(205 * var(--u));
+  background:
+    url("assets/home/br/voucher-top.png") center top / 100% auto no-repeat,
+    url("assets/home/br/voucher-bottom.png") center bottom / 100% auto no-repeat,
+    linear-gradient(transparent 10%, #d3f7e7 10% 90%, transparent 90%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+.br-vouchers strong { color:#009b76; font-size:var(--title); line-height:1.1; }
+.br-vouchers small {
+  font-size:calc(20 * var(--u));
+  font-weight:300;
+  color:#666;
+  margin-top:calc(6 * var(--u));
+}
+.br-vouchers span {
+  background:#ffe41f;
+  border-radius:100px;
+  padding:calc(8 * var(--u)) calc(20 * var(--u));
+  margin-top:calc(18 * var(--u));
+}
+.br-flash {
+  margin-top:calc(60 * var(--u));
   border-radius:var(--round);
-  background:linear-gradient(135deg,#0f9974,#37c87b);
+  background:#edfaf3;
+  padding-block:calc(28 * var(--u));
+}
+.br-offers .brand-heading { margin:0 0 var(--small); }
+.br-offers .brand-heading button { font-weight:300; padding-inline:0; }
+.br-offers .brand-heading h2 { display:grid; align-items:center; }
+.br-flash .brand-heading h2 { grid-template-columns:calc(80 * var(--u)) auto; }
+.br-flash .brand-heading h2 img {
+  width:calc(62 * var(--u));
+  grid-row:span 2;
+  transform:none;
+  justify-self:center;
+}
+.br-flash h2 small { font-size:var(--small); font-weight:300; color:#555; }
+.br-flash .brand-heading b { font-weight:700; font-size:var(--title); margin-left:calc(5 * var(--u)); }
+.br-daily { margin-top:calc(40 * var(--u)); }
+.br-offers .rail button {
+  display:flex;
+  flex-direction:column;
+  width:calc(205 * var(--u));
+  text-align:left;
+  font-weight:300;
+  gap:calc(4 * var(--u));
+}
+.br-offer-art {
+  position:relative;
+  width:100%;
+  height:calc(205 * var(--u));
+  border-radius:var(--small);
   overflow:hidden;
 }
-.br-promo strong { font-size:var(--body); font-weight:700; }
-.br-promo span { margin-top:auto; font-size:calc(22 * var(--u)); }
-.br-promo b { font-size:calc(40 * var(--u)); font-weight:700; color:inherit; }
-.br-promo::after {
+.br-offer-art img { display:block; width:100%; height:100%; object-fit:cover; }
+.br-offer-art .br-offer-logo {
+  position:absolute;
+  top:calc(16 * var(--u));
+  left:calc(16 * var(--u));
+  width:calc(44 * var(--u));
+  height:calc(44 * var(--u));
+  border-radius:calc(8 * var(--u));
+}
+.br-offer-art em {
+  position:absolute;
+  bottom:0;
+  left:0;
+  color:#4c2500;
+  background:#fff080;
+  padding:calc(4 * var(--u)) calc(12 * var(--u));
+  font-style:normal;
+  font-weight:400;
+  border-radius:calc(8 * var(--u)) 100px 100px calc(16 * var(--u));
+}
+.br-offer-price {
+  display:flex;
+  align-items:baseline;
+  gap:calc(2 * var(--u));
+  font-size:var(--body);
+  color:#009b76;
+  font-weight:600;
+  margin-top:calc(10 * var(--u));
+}
+.br-offer-price small { font-size:calc(20 * var(--u)); }
+.br-offer-price s { font-size:calc(20 * var(--u)); font-weight:300; color:#666; margin-left:calc(4 * var(--u)); }
+.br-offer-name { width:100%; overflow:hidden; text-overflow:ellipsis; }
+.br-offer-time { color:#666; }
+.br-flash .br-offer-art { height:calc(272 * var(--u)); background:#503c2a; }
+.br-flash .br-offer-art img { height:70%; object-position:top; }
+.br-flash .br-offer-art img[src$="iced.png"] { height:65%; }
+.br-flash .br-offer-art::after {
   content:"";
   position:absolute;
-  width:calc(100 * var(--u));
-  height:calc(100 * var(--u));
-  border-radius:50%;
-  bottom:calc(8 * var(--u));
-  right:calc(-14 * var(--u));
-  background:url("assets/home/brazilian.png.webp") center / contain no-repeat;
+  inset:45% 0 0;
+  background:linear-gradient(transparent,#503c2a 60%);
 }
-.banners button:nth-child(2) .br-promo { background:#ffe41f; color:#000; }
-.banners button:nth-child(2) .br-promo::after { background-image:url("assets/home/pizza.png.webp"); }
-.banners button:nth-child(3) .br-promo { background:#015a21; }
-.banners button:nth-child(3) .br-promo::after { background-image:url("assets/home/snacks.png.webp"); }
+.br-flash .br-offer-art em {
+  z-index:1;
+  left:calc(16 * var(--u));
+  bottom:calc(58 * var(--u));
+  font-size:calc(20 * var(--u));
+  border-radius:100px;
+}
+.br-flash .br-offer-price {
+  position:relative;
+  color:white;
+  font-size:calc(26 * var(--u));
+  height:calc(44 * var(--u));
+  margin:calc(-56 * var(--u)) 0 calc(20 * var(--u)) calc(16 * var(--u));
+}
+.br-flash .br-offer-price s { color:#ffffffba; }
+[data-region="BR"] .home-body > .brand-heading { margin:calc(48 * var(--u)) 0 calc(28 * var(--u)); }
+[data-region="BR"] .brands {
+  grid-template-rows:1fr;
+  grid-auto-columns:calc(105 * var(--u));
+  gap:var(--gutter);
+}
+[data-region="BR"] .brands button { padding:0; background:none; }
+[data-region="BR"] .brands button img {
+  width:100%;
+  aspect-ratio:1;
+  object-fit:cover;
+  background:none;
+  padding:0;
+  border-radius:var(--gutter);
+}
+[data-region="BR"] .brands.expanded { grid-template-columns:repeat(5, 1fr); grid-auto-flow:row; }
+[data-region="BR"] .home-filters { margin-bottom:calc(44 * var(--u)); }
+[data-region="BR"] .home-filters button { padding-inline:calc(30 * var(--u)); }
+[data-region="BR"] .restaurant-info strong { font-size:var(--body); }
+[data-region="BR"] .restaurant-photo img:first-child { object-fit:cover; border-radius:var(--gutter); }

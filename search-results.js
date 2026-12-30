@@ -76,6 +76,18 @@ const sampleShops = [
   ['Jollibee', 'jollibee', 'Chicken', '20-30', 1.6, 4.5, 'Buy 1 get 1', burgerMenu],
   ['Texas Chicken', 'texas', 'Chicken', '20-32', 2.3, 4.4, '', burgerMenu],
   ['McDonald’s', 'mcdonald', 'Burgers', '15-34', 2.5, 4.6, '20% off', burgerMenu],
+  ['HEYTEA', 'assets/home/heytea', 'Tea', '15-25', 1.4, 4.7, '', [
+    ['Iced Green Tea & Lemonade', 'assets/coffee-tea.svg', 1300],
+    ['Mango Shake', 'assets/home/juice-food', 1500],
+    ['Caffè Latte', 'assets/coffee-latte', 1600],
+    ['Mango Cake', 'sweets', 1200]
+  ]],
+  ['SATAY KING', 'assets/home/satay', 'Grill', '10-20', 1.2, 4.7, '', [
+    ['Prawn Skewers', 'assets/grill/prawn.jpg', 2375],
+    ['Beef Kebab', 'kofta.jpg', 2100],
+    ['Chicken Biryani', 'assets/pasta.jpg', 3000],
+    ['Butter Paratha', 'assets/grill/paratha.jpg', 1300]
+  ]],
   ['Maraheb', 'maraheb', 'Grill', '20-35', 2.1, 4.8, '15% off', shawarmaMenu],
   ['Mandi Street', 'mandi', 'Rice', '20-37', 2.4, 4.5, '', shawarmaMenu],
   ['Walnut Market', 'assets/home/healthy', 'Grocery', '10-20', 0.9, 4.7, '', groceryMenu],
@@ -93,7 +105,49 @@ const sampleShops = [
 }));
 const pizzaMenu = sampleShops.find(shop => shop.name === 'Pizza Hut');
 sampleShops.push({...pizzaMenu, name:'Papa Johns', logo:'assets/search/papa.png', time:'15-29', offer:'20% off'});
+const brazilShops = [
+  ['Brilhantini', 'cupcake', 'Dessert', '20-30', [
+    ['Fatia Café com chocolate meio amargo', 'cup', 2340, 5200],
+    ['Mini Brigadeiro', 'brigadeiro', 1566, 1988]
+  ]],
+  ['Café São Paulo', 'cafe', 'Coffee', '15-25', [
+    ['Café da Manhã Clássico', 'breakfast', 2750, 3900],
+    ['Iced Coffee', 'iced', 1566, 1988]
+  ]],
+  ['Pirus', 'satay', 'Brazilian', '20-35', [
+    ['Feijoada individual Para 2 Pessoas (Embalagem Selada)', 'feijoada', 2925, 4200],
+    ['Fanis Salad', 'salad', 2853, 3620]
+  ]],
+  ['M Grill', 'm', 'Meals', '25-35', [
+    ['Coxinhas recheadas', 'coxinha', 1626, 1966],
+    ['Pro', 'pro', 2340, 5200]
+  ]],
+  ['Chicohamburger', 'chico', 'Burgers', '15-25', burgerMenu],
+  ['New Shan e lahore Restaurant', 'assets/home/biryani', 'Indian', '10-25', shawarmaMenu],
+  ["Hardee's SEFARAT", 'assets/home/hardees', 'Burgers', '10-25', burgerMenu],
+  ['Joe and The Juice Ramada', 'assets/home/juice', 'Coffee', '30-40', [
+    ['Mango Shake', 'assets/home/juice-food', 1200],
+    ['Iced Green Tea & Lemonade', 'assets/coffee-tea.svg', 1300],
+    ['Caffè Latte', 'assets/coffee-latte', 1600]
+  ]],
+  ['Turkey restaurant,Najma', 'assets/home/turkey', 'Turkish', '35-40', shawarmaMenu]
+].map(([name, logo, cuisine, time, menu]) => ({
+  name, cuisine, time, logo:resultImage(logo.startsWith('assets/') ? logo : 'assets/home/br/' + logo),
+  market:'BR', rating:4.8, reviews:'500+', pickup:true, fee:0, offer:'',
+  products:menu.map(([name, photo, price, old]) => ({
+    name, price, old, photo, image:resultImage(photo.includes('/') || photo.includes('.') ? photo : 'assets/home/br/' + photo)
+  }))
+}));
+const brazilFeed = [
+  {photo:'home/br/shan.png', top:true, distance:1.9, reviews:'1000+', offer:'20% off R$80'},
+  {photo:'home/br/hardees.png', rank:'#9 Steak', distance:1.9, reviews:'1000+'},
+  {photo:'home/br/joe.png', rating:4.5, distance:3.6, offer:'15% off R$60', selection:'25% off select'},
+  {photo:'home/br/turkey.png', rating:4.2, distance:5.6, fee:3, rank:'#10 Steak', reviews:'1000+'}
+];
+brazilFeed.forEach((data, index) => Object.assign(brazilShops[index + 5], data));
+sampleShops.push(...brazilShops);
 const searchShops = [...orderableShops, ...sampleShops];
+const marketShops = () => searchShops.filter(shop => !shop.market || shop.market === region);
 for (const shop of sampleShops) {
   const key = 'sample-' + shop.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   shop.route = key;
@@ -184,7 +238,7 @@ function showSearchResults(query, scope) {
   resultTabs.forEach(button => button.ariaPressed = String(button.textContent === selectedTab));
   resultFilters.forEach(button => button.ariaPressed = 'false');
   const matches = value => value.toLowerCase().includes(query);
-  matchingShops = searchShops.filter(shop =>
+  matchingShops = marketShops().filter(shop =>
     matches(shop.name) || matches(shop.cuisine) || matches(shop.offer || '') ||
     matches(shop.keywords || '') || shop.products.some(item => matches(item.name))
   );
