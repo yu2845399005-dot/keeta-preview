@@ -1,0 +1,216 @@
+// Search previews use the same prices and product artwork as the four orderable stores.
+const searchResults = $('.search-results');
+const resultList = $('.result-list');
+const resultSort = $('.result-sort');
+const resultTabs = [...searchResults.querySelectorAll('.result-tabs button')];
+const resultFilters = [...searchResults.querySelectorAll('[data-filter-by]')];
+const storeProducts = {
+  burger: ['classic', 'bbq', 'grilled', 'meal', 'fries', 'pie', 'cola'],
+  grill: ['prawn', 'salmon', 'biryani', 'dal', 'chickpeas', 'orangeSoda'],
+  pizza: ['pizzaSingle', 'pizza0', 'pizza2', 'pizzaDouble', 'pizzaDeal', 'pizza1'],
+  coffee: ['coffeeLatte', 'coffeeTea']
+};
+const orderableShops = Object.entries(storeProducts).map(([key, ids]) => ({
+  ...restaurants.find(shop => shop.name === merchantNames[key]),
+  logo: resultImage(merchantLogo(key)), route: merchantRoutes[key], pickup: true,
+  keywords: {coffee:'coffee latte tea', grill:'kebab grill curry indian', burger:'burger meals', pizza:'pizza'}[key],
+  products: ids.map(id => {
+    const [name, price, old] = catalog[id];
+    return {name, price, old, id};
+  })
+}));
+
+// Local sample data for search terms that aren't on the demo stores' menus.
+const burgerMenu = [
+  ['BBQ Burger', 'bbq', 2798, 3996],
+  ['Classic Cheeseburger', 'cheese', 2200],
+  ['Mushroom Bites', 'mushrooms', 1200],
+  ['French Fries', 'assets/fries', 900]
+];
+const shawarmaMenu = [
+  ['Chicken Shawarma', 'assets/home/turkey-card', 1500],
+  ['Beef Kebab', 'kebab', 2100],
+  ['Chicken Biryani', 'assets/pasta.jpg', 3000],
+  ['Butter Paratha', 'assets/grill/paratha.jpg', 1300]
+];
+const sweetsMenu = [
+  ['Mango Cake', 'sweets', 1200, 1600],
+  ['Chocolate Cake', 'assets/home/chocolate', 1400],
+  ['Vanilla Ice Cream', 'assets/home/ice-cream', 800],
+  ['Apple Pie', 'assets/pie', 600]
+];
+const groceryMenu = [
+  ['Coca Cola', 'assets/cola', 500], ['Sprite', 'assets/sprite', 500],
+  ['Fanta Orange', 'assets/orange', 600], ['Chocolate', 'assets/home/chocolate', 900]
+];
+function resultImage(name) {
+  const path = name.startsWith('assets/') ? name : 'assets/search/' + name;
+  const file = path.includes('.') ? path : path + '.png';
+  return typeof previewAsset === 'function' ? previewAsset(file) : file;
+}
+const sampleShops = [
+  ['Walke shack No.7 St', 'walke', 'Ramen', '10-25', 1.2, 4.8, '35% off', [
+    ['Creamy Pasta', 'pasta', 2798, 3996], ['Cheeseburger', 'cheese', 2400],
+    ['BBQ Burger', 'bbq', 2798], ['Stuffed Mushrooms', 'mushrooms', 1600]
+  ]],
+  ['Walnut Kitchen', 'maraheb', 'Grill', '20-35', 2.4, 4.6, '20% off', shawarmaMenu],
+  ['Shake Shack', 'shake-shack', 'Burgers', '20-30', 1.2, 4.8, '15% off', burgerMenu],
+  ['Shawarma House', 'kebab', 'Shawarma', '15-25', 1.8, 4.7, '25% off', shawarmaMenu],
+  ['Big Bear Bar', 'burger-king', 'Burgers', '25-40', 3.1, 4.4, '', burgerMenu],
+  ['Kebab Corner', 'mandi', 'Grill', '15-30', 1.5, 4.6, '20% off', shawarmaMenu],
+  ['Rice Noodles & Co.', 'chinese', 'Chinese', '20-35', 2.1, 4.5, 'buy 1 get 1', [
+    ['Rice Noodles', 'chinese', 1500, 3000], ['Chilli Noodles', 'chinese', 1900],
+    ['Stuffed Mushrooms', 'mushrooms', 1200], ['Chicken Rice', 'assets/pasta.jpg', 2200]
+  ]],
+  ['Sweet Corner', 'sweets', 'Sweets', '15-25', 1.1, 4.7, '25% off', sweetsMenu],
+  ['Shake & Scoop', 'sweets', 'Desserts', '20-30', 1.7, 4.6, '10% off', [
+    ['Mango Shakes', 'assets/home/juice-card', 1200], ['Shaved ice', 'assets/home/ice-cream', 1000],
+    ['Shakshuka', 'assets/beans.jpg', 1600], ['Chocolate Cake', 'assets/home/chocolate', 1300]
+  ]],
+  ['Pizza Hut', 'pizza-hut', 'Pizza', '20-35', 2.2, 4.7, '30% off', [
+    ['Pepperoni Pizza', 'assets/pizza/signature-0-menu.webp', 1800], ['Margherita', 'assets/pizza/signature-2-menu.webp', 1600],
+    ['Garlic Bread', 'assets/grill/paratha.jpg', 800], ['Coca Cola', 'assets/cola', 500]
+  ]],
+  ['Burger King', 'burger-king', 'Burgers', '15-25', 1.4, 4.6, '20% off', burgerMenu],
+  ['Popeyes', 'popeyes', 'Chicken', '15-28', 1.8, 4.7, '15% off', burgerMenu],
+  ['Jollibee', 'jollibee', 'Chicken', '20-30', 1.6, 4.5, 'buy 1 get 1', burgerMenu],
+  ['Texas Chicken', 'texas', 'Chicken', '20-32', 2.3, 4.4, '', burgerMenu],
+  ['McDonald’s', 'mcdonald', 'Burgers', '15-34', 2.5, 4.6, '20% off', burgerMenu],
+  ['Maraheb', 'maraheb', 'Grill', '20-35', 2.1, 4.8, '15% off', shawarmaMenu],
+  ['Mandi Street', 'mandi', 'Rice', '20-37', 2.4, 4.5, '', shawarmaMenu],
+  ['Walnut Market', 'assets/home/healthy', 'Grocery', '10-20', 0.9, 4.7, '', groceryMenu],
+  ['Sham Market', 'assets/home/juice-card', 'Grocery', '15-25', 1.5, 4.5, '10% off', groceryMenu],
+  ['Fresh Basket', 'chinese', 'Grocery', '20-35', 2.6, 4.4, '', [
+    ['Rice Noodles', 'chinese', 1100], ['Mango Cake', 'sweets', 900], ...groceryMenu
+  ]]
+].map(([name, logo, cuisine, time, distance, rating, offer, menu], index) => ({
+  name, logo:resultImage(logo), cuisine, time, distance, rating, offer,
+  reviews:index === 0 ? '1000+' : '500+', top:index === 0, pickup:index % 3 !== 1,
+  fee:index % 4 === 1 ? .3 : 0,
+  products:menu.map(([name, photo, price, old]) => ({
+    name, price, old, image:resultImage(photo)
+  }))
+}));
+const searchShops = [...orderableShops, ...sampleShops];
+const pizzaMenu = sampleShops.find(shop => shop.name === 'Pizza Hut');
+searchShops.push({...pizzaMenu, name:'Papa Johns', logo:'assets/search/papa.png', time:'15-29', offer:'20% off'});
+let matchingShops = [];
+let selectedTab = 'All';
+let selectedSort = 'Recommended';
+
+function resultPhoto(item) {
+  return item.id ? picture(item.id) : '<img class="photo" src="' + item.image + '" alt="">';
+}
+
+function resultProduct(item) {
+  const discount = item.old ? Math.round((1 - item.price / item.old) * 100) : 0;
+  return `<button class="result-product" aria-label="${item.name}, ${kd(item.price)}">
+    <span class="result-photo">${resultPhoto(item)}
+      ${discount ? '<em>' + discount + '% off</em>' : ''}
+    </span>
+    <span class="result-price${discount ? ' discounted' : ''}">
+      <small>${currency()}</small>${money(item.price)}
+      ${discount ? '<s>' + kd(item.old) + '</s>' : ''}
+    </span>
+    <span class="result-name">${item.name}</span>
+  </button>`;
+}
+
+function previewMenu(shop, item) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'entry result-menu';
+  const products = item ? [item] : shop.products;
+  dialog.innerHTML = `<form method="dialog">
+    <button aria-label="Close"><img src="assets/search/result-clear.png" alt=""></button>
+    <h2>${shop.name}</h2>
+    ${products.map(product => `<div>${resultPhoto(product)}<span>${product.name}<strong>${kd(product.price)}</strong></span></div>`).join('')}
+  </form>`;
+  dialog.addEventListener('close', () => dialog.remove(), {once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function resultCard(shop) {
+  const card = document.createElement('article');
+  const fee = !shop.fee ? '<b>Free</b>' : kd(shop.fee * 1000);
+  card.innerHTML = `<button class="result-shop">
+    <img src="${shop.logo}" alt="">
+    <span class="result-info">
+      <strong>${shop.name}</strong>
+      <span><img src="assets/home/rating-star.svg" alt="Rating"> <b>${shop.rating}</b> (${shop.reviews}) · ${shop.cuisine}
+        ${shop.top ? ' · <img src="assets/home/top-badge.png" alt=""> <b>TOP</b>' : ''}
+      </span>
+      <span>${fee} · ${shop.time}min${shop.distance ? ' · ' + shop.distance + 'km' : ''}</span>
+      ${shop.offer ? '<em>' + shop.offer + '</em>' : ''}
+    </span>
+  </button>
+  <div class="rail result-products">${shop.products.map(resultProduct).join('')}</div>`;
+  const openShop = item => {
+    if (!shop.route) return previewMenu(shop, item);
+    openPage(shop.route);
+    if (item) add(item.id);
+  };
+  card.querySelector('.result-shop').onclick = () => openShop();
+  card.querySelectorAll('.result-product').forEach((button, i) => {
+    button.onclick = () => openShop(shop.products[i]);
+  });
+  return card;
+}
+
+function renderSearchResults() {
+  const filters = resultFilters.filter(button => button.ariaPressed === 'true').map(button => button.dataset.filterBy);
+  const visible = matchingShops.filter(shop => {
+    if (selectedTab !== 'All' && (shop.cuisine === 'Grocery') !== (selectedTab === 'Grocery')) return false;
+    if (filters.includes('pickup') && !shop.pickup) return false;
+    if (filters.includes('free') && shop.fee) return false;
+    return !filters.includes('offer') || shop.offer;
+  });
+  if (selectedSort === 'Rating') visible.sort((a, b) => b.rating - a.rating);
+  if (selectedSort === 'Delivery time') visible.sort((a, b) => parseInt(a.time) - parseInt(b.time));
+  resultList.replaceChildren(...visible.map(resultCard));
+  if (!visible.length) resultList.innerHTML = '<p>No results found</p>';
+}
+
+function showSearchResults(query, scope) {
+  selectedTab = scope || 'All';
+  selectedSort = 'Recommended';
+  resultSort.firstChild.textContent = 'Sort by';
+  resultSort.ariaPressed = 'false';
+  resultTabs.forEach(button => button.ariaPressed = String(button.textContent === selectedTab));
+  resultFilters.forEach(button => button.ariaPressed = 'false');
+  const matches = value => value.toLowerCase().includes(query);
+  matchingShops = searchShops.filter(shop =>
+    matches(shop.name) || matches(shop.cuisine) || matches(shop.offer || '') ||
+    matches(shop.keywords || '') || shop.products.some(item => matches(item.name))
+  );
+  matchingShops.sort((a, b) => Number(matches(b.name)) - Number(matches(a.name)));
+  searchResults.hidden = false;
+  renderSearchResults();
+}
+
+resultTabs.forEach(button => button.onclick = () => {
+  selectedTab = button.textContent;
+  resultTabs.forEach(tab => tab.ariaPressed = String(tab === button));
+  renderSearchResults();
+});
+resultFilters.forEach(button => button.onclick = () => {
+  button.ariaPressed = String(button.ariaPressed !== 'true');
+  renderSearchResults();
+});
+resultSort.onclick = () => {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'entry home-choice';
+  dialog.innerHTML = '<form method="dialog"><button>Recommended</button><button>Rating</button><button>Delivery time</button></form>';
+  dialog.querySelectorAll('button').forEach(button => button.value = button.textContent);
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue) {
+      selectedSort = dialog.returnValue;
+      resultSort.ariaPressed = String(selectedSort !== 'Recommended');
+      resultSort.firstChild.textContent = selectedSort === 'Recommended' ? 'Sort by' : selectedSort;
+      renderSearchResults();
+    }
+    dialog.remove();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+};

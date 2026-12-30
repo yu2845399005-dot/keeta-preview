@@ -148,12 +148,24 @@ function refreshHomeRegion() {
     button.lastChild.textContent = brazil ? brazilCategories[i] : homeCategories[i][0];
   });
   updateHomePrices();
+  if (homeFeed.classList.contains('showing-results')) renderSearchResults();
 }
 
 let searchScope = '';
 function displayRestaurants(scope = searchScope) {
   searchScope = scope;
   const query = homeSearch.value.toLowerCase().trim();
+  if (query && homeFeed.classList.contains('discovering')) {
+    homeFeed.classList.remove('suggesting');
+    homeFeed.classList.add('showing-results');
+    suggestions.hidden = discovery.hidden = true;
+    resetSearch.hidden = false;
+    showSearchResults(query, scope);
+    homeFeed.scrollTop = 0;
+    return;
+  }
+  homeFeed.classList.remove('showing-results');
+  $('.search-results').hidden = true;
   const matchesMenu = Object.keys(catalog).some(id => !coffeeIds.includes(id) && !grillIds.includes(id) && catalog[id][0].toLowerCase().includes(query));
   const filtered = restaurants.filter(shop => {
     if (scope === 'Grocery') return false;
@@ -222,10 +234,6 @@ const discovery = $('.search-discovery');
 const suggestions = $('.search-suggestions');
 const resetSearch = $('.search-reset');
 const suggestedTerms = ['Shawarma', 'Shakes', 'Shakshuka', 'Shaved ice', 'Burger', 'Pizza', 'Coffee', 'Sweets', 'Kebab', 'Chinese'];
-const suggestedShops = [
-  {name:'Shake Shack', time:'20–30', distance:1.2, logo:'assets/search/shake-shack.png'},
-  ...restaurants
-];
 
 function suggestionRow(term, kind = 'keyword', icon = 'assets/search/keyword.png') {
   const row = document.createElement('button');
@@ -256,6 +264,8 @@ function revealSearchContent(element, distance = 10) {
 function showSuggestions() {
   const term = homeSearch.value.trim();
   const query = term.toLowerCase();
+  homeFeed.classList.remove('showing-results');
+  $('.search-results').hidden = true;
   const firstInput = suggestions.hidden;
   const previous = new Map();
   if (!firstInput && !reducedMotion.matches) {
@@ -290,7 +300,7 @@ function showSuggestions() {
   };
   const recent = recentSearches.filter(matches).slice(0, 2);
   recent.forEach(value => addKeyword(value, true));
-  suggestedShops.filter(shop => matches(shop.name)).slice(0, 2).forEach(shop => {
+  searchShops.filter(shop => matches(shop.name)).slice(0, 2).forEach(shop => {
     const card = document.createElement('template');
     if (!shop.logo) card.innerHTML = restaurantCard(shop);
     const logo = shop.logo || card.content.querySelector('.restaurant-photo img:last-child').src;
@@ -303,7 +313,7 @@ function showSuggestions() {
     details.append(delivery, ' · ' + shop.time.replace('-', '–') + ' min');
     if (shop.distance) details.append(' · ' + shop.distance + ' km');
     label.append(name, details);
-    const route = card.content.firstElementChild?.dataset.page;
+    const route = shop.route || card.content.firstElementChild?.dataset.page;
     if (route) label.parentNode.dataset.page = route;
   });
   for (const scope of ['Food', 'Grocery']) {
@@ -347,7 +357,7 @@ resetSearch.addEventListener('pointerdown', event => event.preventDefault());
 suggestions.onclick = event => {
   const row = event.target.closest('button');
   if (!row || row.dataset.page) return;
-  if (row.classList.contains('merchant')) return toast('Restaurant unavailable in this demo');
+  if (row.classList.contains('merchant')) return submitHomeSearch(row.dataset.term);
   submitHomeSearch(row.dataset.term, row.dataset.scope);
 };
 const recentSection = $('.recent-searches');
@@ -437,7 +447,7 @@ function submitHomeSearch(term, scope = '') {
   saveRecentSearches();
   displayRestaurants(scope);
   homeSearch.blur();
-  revealSearchContent($('.home-body'), 8);
+  revealSearchContent($('.search-results'), 8);
 }
 homeSearch.addEventListener('focus', openHomeSearch);
 $('.home-search').onclick = event => {
@@ -453,7 +463,8 @@ discovery.onclick = event => {
   const button = event.target.closest('button');
   if (!button) return;
   if (button.matches('[data-brand-search]')) {
-    toast('Restaurant unavailable in this demo');
+    const brand = button.dataset.brandSearch;
+    if (brand) submitHomeSearch(brand);
   } else if (button.closest('.search-terms')) {
     submitHomeSearch(button.textContent.trim());
   }
