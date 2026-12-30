@@ -86,7 +86,7 @@ function showProductDetail(id, editing) {
   dialog.setAttribute('aria-label', name);
   dialog.innerHTML = `
     <div class="meal-nav"><div class="status"></div>
-      <button class="close-meal" data-back aria-label="Close"><img src="assets/pizza/close.svg" alt=""></button>
+      <button class="close-meal" data-back aria-label="Close"><img src="assets/close.svg" alt=""></button>
       <strong class="double-nav-title">${name}</strong>
     </div>
     <div class="meal-scroll">
