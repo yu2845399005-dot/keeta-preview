@@ -13,6 +13,18 @@ const marketPrices = {
       pizza: [[7500, 15, 1500]], coffee: [[2000, 20, 700]]},
     club: {fee: 299, oldFee: 3500, maxExtra: 1200}, pack: {fee: 290, maxVoucher: 1000}
   },
+  QA: {
+    burger: {classic: 2200, double: 3600, chicken: 2900, bacon: 3500, grilled: 2600, bbq: 3200,
+      fries: 900, curly: 1200, pie: 700, cola: 600, sprite: 600, orange: 600},
+    grill: {prawn: 4500, salmon: 5800, dal: 1800, paratha: 600, biryani: 2800, chickpeas: 1600, orangeSoda: 600},
+    pizzas: [3800, 3200, 3200, 4800, 4400, 3200], ranch: 4200,
+    pizzaSize: [0, 1000, 2000], crust: [0, 0, 0, 500, 700], toppings: [300, 500, 200, 200, 400, 200],
+    sides: [1400, 1000, 2500, 800], drinks: [2800, 2400], cup: [0, 400, 800],
+    upgrades: [300, 400, 500], delivery: 600, freeDeliveryAt: 3000, minimum: 500, filters: [1000, 2000],
+    offers: {burger: [[3500, 30, 1200], [3000, 20, 800]], grill: [[3000, 20, 1000]],
+      pizza: [[6000, 15, 1500]], coffee: [[2000, 20, 700]]},
+    club: {fee: 300, oldFee: 3500, maxExtra: 1200}, pack: {fee: 290, maxVoucher: 1000}
+  },
   BR: {
     burger: {classic: 2500, double: 4400, chicken: 3600, bacon: 4200, grilled: 3200, bbq: 3800,
       fries: 1200, curly: 1600, pie: 800, cola: 700, sprite: 700, orange: 700},
@@ -68,8 +80,17 @@ const menuByMarket = Object.fromEntries(Object.keys(marketPrices).map(market => 
 const currentPrices = () => marketPrices[region];
 // Item discounts and Club prices count towards the threshold. Checkout vouchers do not.
 function deliveryFee(shop = state.cartShop, subtotal = total()) {
-  if (state.mode !== 'Delivery' || shop !== 'grill') return 0;
+  if (state.mode !== 'Delivery') return 0;
+  if (shop !== 'grill') {
+    const merchant = searchMerchants.get(shop);
+    return region === 'QA' && merchant ? merchant.fee * 100 : 0;
+  }
   return subtotal < currentPrices().freeDeliveryAt ? currentPrices().delivery : 0;
+}
+
+function shopDeliveryLabel(shop) {
+  if (shop.market === 'HK') return '$' + shop.fee;
+  return region === 'QA' ? deliveryAmount(shop.fee * 100) : kd(shop.fee * 1000);
 }
 
 function deliveryAmount(value) {
@@ -81,7 +102,7 @@ function deliveryOffer() {
 }
 const sampleTiers = [[3000, 30, 900], [2000, 30, 600]];
 const offerTiers = (shop = state.cartShop, market = region) =>
-  marketPrices[market].offers[shop] || sampleTiers;
+  marketPrices[market].offers[shop] || searchMerchants.get(shop)?.tiers || sampleTiers;
 
 function eligibleOffer(subtotal) {
   return offerTiers().find(([minimum]) => subtotal >= minimum);

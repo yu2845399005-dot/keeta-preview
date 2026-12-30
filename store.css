@@ -259,16 +259,21 @@ strong { font-weight: 600; }
   display: flex;
   align-items: center;
   gap: calc(12 * var(--u));
+  width: max-content;
+  max-width: 100%;
+  white-space: normal;
   padding-inline: calc(24 * var(--u)) var(--gutter);
-  height: calc(116 * var(--u));
+  padding-block: calc(16 * var(--u));
+  min-height: calc(116 * var(--u));
   border-radius: var(--gutter);
   background: #fff4f4;
   color: #666;
   font-weight: 300;
 }
-.offers img { width: calc(40 * var(--u)); }
-.offers > div:first-child { width: calc(353 * var(--u)); }
-.offers > div:last-child { width: calc(346 * var(--u)); }
+.offers img { width: calc(40 * var(--u)); flex: none; }
+/* Preserve the two-line cards' minimum sizes while allowing longer translations. */
+.offers > div:has(> p):first-child { min-width: calc(353 * var(--u)); }
+.offers > div:has(> p):last-child { min-width: calc(346 * var(--u)); }
 .offers img[src$="voucher.svg"] { transform: scale(1.45); }
 .offers strong {
   display: block;

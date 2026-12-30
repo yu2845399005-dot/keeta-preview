@@ -109,7 +109,7 @@
 .pizza-single .pizza-options { gap:calc(18 * var(--u)); }
 .pizza-single .single-option { position:relative; min-width:0; display:flex; flex-direction:column; justify-content:flex-end; text-align:left; overflow:hidden; background:#fff; border:calc(1 * var(--u)) solid #e6e6e6; border-radius:calc(32 * var(--u)); transition:border-color .2s,box-shadow .2s; }
 .pizza-single .single-option[aria-checked=true],.pizza-single .single-option:has([data-open=true]) { border-color:#111; }
-.pizza-flow :is(.single-topping,.double-count-card):has(.double-drink-counter button:last-child:enabled) { cursor:pointer; }
+.pizza-flow :is(.single-topping,.double-count-card):has([data-open] button:last-child:enabled) { cursor:pointer; }
 .pizza-single .single-option-price { font-size:calc(24 * var(--u)); font-weight:300; line-height:calc(32 * var(--u)); color:#999; padding:calc(6 * var(--u)) calc(16 * var(--u)) calc(16 * var(--u)); }
 .pizza-single .single-option-name { font-size:calc(24 * var(--u)); line-height:calc(32 * var(--u)); font-weight:300; display:block; padding:0 calc(16 * var(--u)); }
 .pizza-single .single-counter { z-index:2; top:calc(16 * var(--u)); right:calc(16 * var(--u)); width:calc(32 * var(--u)); height:calc(32 * var(--u)); background:white; border-radius:99px; border:calc(2 * var(--u)) solid #c2c2c2; color:#c2c2c2; }
@@ -236,17 +236,25 @@
   padding:calc(32 * var(--u)) var(--gutter) 0;
 }
 .pizza-double .double-sides .double-side-card {
-  flex:0 0 calc(205 * var(--u));
+  flex:0 0 var(--add-photo-size);
   border:0;
   border-radius:0;
   box-shadow:none;
 }
 .pizza-double .double-sides .pizza-tile-name { padding:0; order:2; }
 .pizza-double .double-sides .double-option-price { padding:calc(12 * var(--u)) 0; color:#000; font-size:calc(28 * var(--u)); font-weight:600; }
-.pizza-double .double-side-card .double-drink-counter { top:auto; bottom:calc(16 * var(--u)); right:calc(16 * var(--u)); height:calc(50 * var(--u)); }
-.pizza-double .double-side-card .double-drink-counter[data-open=false] { width:calc(50 * var(--u)); }
-.pizza-double .double-side-card .double-drink-counter button { width:calc(50 * var(--u)); height:calc(50 * var(--u)); }
-.pizza-double .double-side-card .double-drink-counter[data-open=true] { width:calc(140 * var(--u)); }
+/* Cover the plus printed on the sprite, including while the real control animates. */
+.double-side-card .deal-art::after {
+  content:"";
+  position:absolute;
+  right:var(--add-inset);
+  bottom:var(--add-inset);
+  width:calc(50 * var(--u));
+  height:calc(50 * var(--u));
+  border-radius:calc(17 * var(--u));
+  background:white;
+}
+.double-side-card .inline-counter button:last-child:disabled { opacity:.3; cursor:default; }
 
 /* A separate sheet keeps the chosen pizza and its scroll position underneath. */
 .pizza-crust { background:transparent; }

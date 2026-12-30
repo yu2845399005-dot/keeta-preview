@@ -78,6 +78,9 @@ main[hidden] { display: none; }
 html[data-input-mode="keyboard"] .home-search:has(input:focus-visible) { outline: 2px solid #9b7300; outline-offset: 2px; }
 .search-row button { display:none; }
 .home:has(.discovering) .bottom-tabs,
+.home:has(.browse-page:not([hidden])) .bottom-tabs,
+.home:has(.discovering) .browse-page,
+.browse-page[hidden],
 .discovering .city-row, .discovering .home-search > img,
 .discovering .home-body:not(.searching), .suggesting .home-body { display:none; }
 html .home-feed.discovering { background:white; }
@@ -518,13 +521,14 @@ img[src$="/coffee-tea.svg"] { --dish-surface:#1b3b2d; }
 .store.sample-merchant .offers { margin-top:calc(28 * var(--u)); }
 .store.sample-merchant .offers > div {
   width:fit-content;
-  height:auto;
+  min-height:0;
   padding:calc(18 * var(--u)) calc(24 * var(--u));
   border-radius:calc(24 * var(--u));
 }
 .store.sample-merchant .offers strong { margin:0; line-height:calc(40 * var(--u)); }
-.store.sample-merchant .store-nav .status { color:white; }
-.store.sample-merchant .store-nav .status img, .store.sample-merchant .store-nav .battery { filter:invert(1); }
+.store.sample-merchant .store-nav:not(.light-background) .status {
+  filter: invert(1) drop-shadow(0 1px 2px #0006);
+}
 .store.sample-merchant .categories button:first-child { margin-right:0; }
 .store.sample-merchant .menu-row .dish { flex:none; }
 .product-detail {
@@ -678,8 +682,70 @@ img[src$="/coffee-tea.svg"] { --dish-surface:#1b3b2d; }
   font-weight: 400;
 }
 .home-filters button[aria-pressed=true] { background: var(--market-selected); }
-.home-choice form { display: grid; gap: 8px; }
-.home-choice form button { background: #f3f4f8; border-radius: 24px; }
+.home-filters button[aria-expanded="true"] img,
+.weekend-filters button[aria-expanded="true"] img { transform: none; }
+.home:has(.browse-page:not([hidden])) .home-feed:not(.discovering) {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+.browse-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-top: var(--top);
+}
+.browse-page > :not(.browse-list) { flex: none; }
+.browse-page h1 { font-size: var(--title); font-weight: 600; }
+.browse-search { margin-left: auto; }
+.browse-search .icon { width: calc(54 * var(--u)); }
+.browse-categories {
+  gap: calc(20 * var(--u));
+  padding-block: calc(14 * var(--u));
+}
+.browse-categories button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: calc(8 * var(--u));
+  min-width: calc(106 * var(--u));
+  font-size: calc(22 * var(--u));
+}
+.browse-categories img {
+  width: calc(106 * var(--u));
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: var(--small);
+  background: #f3f4f8;
+}
+.browse-categories button[aria-pressed="true"] { font-weight: 600; }
+.browse-categories button[aria-pressed="true"] img { outline: 2px solid; outline-offset: -2px; }
+.browse-filters { margin: calc(12 * var(--u)) 0 calc(16 * var(--u)); gap: calc(16 * var(--u)); }
+.browse-filters button { border-radius: 100px; height: calc(64 * var(--u)); }
+.browse-list {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding-bottom: var(--bottom);
+}
+.browse-list .restaurant { gap: calc(16 * var(--u)); }
+.browse-list .restaurant-photo { width: calc(196 * var(--u)); height: calc(196 * var(--u)); }
+.browse-list .restaurant-photo img:first-child {
+  margin: 0;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--small);
+  clip-path: none;
+}
+.browse-list .restaurant-photo img + img { display: none; }
+.browse-list .restaurant-info { flex: 1; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.browse-list .restaurant-info strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.browse-list p { text-align: center; color: #666; padding-top: var(--round); }
 .searching .home-categories, .searching .banners, .searching .brands, .searching .brand-heading { display: none; }
 .searching .home-filters { margin-top: 0; }
 .restaurant-list { padding-inline: var(--gutter); }
@@ -848,7 +914,7 @@ img[src$="/coffee-tea.svg"] { --dish-surface:#1b3b2d; }
 .brands, .br-vouchers, .home-offers .rail { user-select:none; overscroll-behavior-x:contain; }
 .brands img, .home-offers img { -webkit-user-drag:none; }
 .home-body [hidden], .searching .home-offers, .searching .br-vouchers,
-[data-region="KSA"] [data-free-delivery], [data-region="BR"] [data-fast],
+:is([data-region="KSA"],[data-region="QA"]) [data-free-delivery], [data-region="BR"] [data-fast],
 [data-region="BR"] [data-rated] { display:none; }
 
 [data-region="BR"] .home-feed:not(.discovering) .home-search { background:color-mix(in srgb, #f4fbf8, white calc(var(--header-opacity, 0) * 100%)); }
@@ -1004,6 +1070,91 @@ img[src$="/coffee-tea.svg"] { --dish-surface:#1b3b2d; }
 [data-region="BR"] .restaurant-info strong { font-size:var(--body); }
 [data-region="BR"] .restaurant-photo img:first-child { object-fit:cover; border-radius:var(--gutter); }
 
+[data-region="QA"] .category-grid {
+  padding-inline:var(--gutter);
+  grid-template-columns:repeat(5, minmax(0, calc(100 * var(--u))));
+  justify-content:space-between;
+}
+[data-region="QA"] .category-grid button { min-width:0; display:grid; justify-content:center; }
+[data-region="QA"] .category-grid span { margin-bottom:0; }
+[data-region="QA"] .category-progress { margin-top:calc(32 * var(--u)); }
+[data-region="QA"] .banners { margin-top:calc(36 * var(--u)); }
+[data-region="QA"] .banners img { width:calc(205 * var(--u)); height:calc(269 * var(--u)); border-radius:var(--gutter); }
+[data-region="QA"] .banners [data-page="pizza-store"] {
+  position:relative;
+  overflow:hidden;
+  border-radius:var(--gutter);
+}
+[data-region="QA"] .banners [data-page="pizza-store"]::after {
+  content:"";
+  position:absolute;
+  width:106%;
+  aspect-ratio:4 / 3;
+  left:6%;
+  bottom:-12%;
+  background:url("assets/pizza/single-menu.webp") center / cover;
+  clip-path:ellipse(47% 37.5% at 50% 50%);
+  transform:rotate(-12deg);
+  pointer-events:none;
+}
+[data-region="QA"] .home-body .brand-heading h2 { font-size:var(--round); }
+[data-region="QA"] .home-body > .brand-heading { margin:calc(60 * var(--u)) 0 calc(44 * var(--u)); }
+[data-region="QA"] .featured-offers {
+  background:#fff9eb;
+  padding-block:calc(20 * var(--u)) var(--gutter);
+}
+[data-region="QA"] .featured-offers .brand-heading { height:calc(88 * var(--u)); margin-bottom:calc(12 * var(--u)); }
+[data-region="QA"] .featured-offers .brand-heading h2 { grid-template-columns:calc(70 * var(--u)) auto; gap:calc(18 * var(--u)); }
+[data-region="QA"] .featured-offers .brand-heading h2 img { width:calc(56 * var(--u)); }
+[data-region="QA"] .featured-offers .br-offer-art { --shade:#63311f; background:var(--shade); }
+[data-region="QA"] .featured-offers button:nth-child(2) .br-offer-art { --shade:#a56e4d; }
+[data-region="QA"] .featured-offers button:nth-child(3) .br-offer-art { --shade:#2f1812; }
+[data-region="QA"] .featured-offers button:nth-child(4) .br-offer-art { --shade:#514536; }
+[data-region="QA"] .featured-offers .br-offer-art img { height:72%; }
+[data-region="QA"] .featured-offers .br-offer-art::after { inset:54% 0 0; background:linear-gradient(transparent,var(--shade) 70%); }
+[data-region="QA"] .featured-offers .br-offer-price { margin-bottom:calc(16 * var(--u)); }
+[data-region="QA"] .featured-offers .br-offer-price s { font-size:calc(18 * var(--u)); }
+[data-region="QA"] .featured-offers :is(.br-offer-name,.br-offer-time) { padding-inline:calc(12 * var(--u)); }
+[data-region="QA"] .featured-offers .br-offer-name { font-weight:400; }
+[data-region="QA"] .home-offers .br-offer-price {
+  font-size:var(--title);
+  line-height:calc(42 * var(--u));
+  align-items:flex-start;
+}
+[data-region="QA"] .br-offer-price small { line-height:calc(34 * var(--u)); }
+[data-region="QA"] .br-offer-price s { line-height:calc(32 * var(--u)); }
+[data-region="QA"] .br-offer-time b { color:#0f9974; font-weight:300; }
+[data-region="QA"] .daily-offers { margin-top:calc(56 * var(--u)); }
+[data-region="QA"] .daily-offers .brand-heading { margin-bottom:calc(18 * var(--u)); }
+[data-region="QA"] .daily-offers .br-offer-price { color:var(--red); padding-left:calc(6 * var(--u)); margin-bottom:calc(6 * var(--u)); }
+[data-region="QA"] .daily-offers .br-offer-name { padding-inline:calc(6 * var(--u)); }
+[data-region="QA"] .daily-offers .br-offer-art em { box-shadow:0 0 0 calc(8 * var(--u)) white; }
+[data-region="QA"] .br-offer-art { border-radius:var(--gutter); }
+[data-region="QA"] .brands {
+  grid-auto-flow:row;
+  grid-template-rows:repeat(2, auto);
+  grid-template-columns:repeat(6, calc(105 * var(--u)));
+  gap:var(--gutter);
+}
+[data-region="QA"] .brands.expanded { grid-template-columns:repeat(5, 1fr); }
+[data-region="QA"] .brands button { padding:0; background:transparent; }
+[data-region="QA"] .brands button img { width:100%; aspect-ratio:1; padding:0; background:transparent; object-fit:cover; }
+[data-region="QA"] .home-body .home-filters { margin-top:calc(60 * var(--u)); }
+[data-region="QA"] .restaurant-photo img:first-child { object-fit:cover; border-radius:var(--gutter); }
+[data-region="QA"] .restaurant-info strong { font-size:var(--title); line-height:calc(45 * var(--u)); }
+[data-region="QA"] .restaurant-info { flex:1; min-width:0; grid-template-columns:minmax(0, 1fr); }
+[data-region="QA"] .restaurant { gap:var(--small); padding-bottom:calc(44 * var(--u)); }
+[data-region="QA"] .restaurant-photo img + img { border-radius:calc(16 * var(--u)); }
+[data-region="QA"] .restaurant-info span b:first-child { color:#0f9974; }
+[data-region="QA"] .restaurant-offers em { padding-inline:calc(12 * var(--u)); }
+[data-region="QA"] .restaurant-offers em:has(+ em),
+[data-region="QA"] .restaurant-offers em + em { border-radius:calc(20 * var(--u)); }
+[data-region="QA"] .browse-list .restaurant-info strong { font-size:var(--body); }
+[data-region="QA"] .browse-list .restaurant { padding-bottom:var(--round); }
+/* The supplied Eight Grill badge is only the sliver visible at the edge of the rail. */
+img[src$="/hd/iced.webp"]:is(.logo,.result-shop > img,.search-suggestions img,.basket-store img) {
+  object-view-box:inset(56px 544px 462px 60px);
+}
 [data-region="KSA"] .home-body > .brand-heading { margin:calc(54 * var(--u)) 0 calc(30 * var(--u)); }
 [data-region="KSA"] .home-body .brand-heading h2 { font-size:var(--round); }
 [data-region="KSA"] .featured-offers {
@@ -1022,14 +1173,12 @@ img[src$="/coffee-tea.svg"] { --dish-surface:#1b3b2d; }
 [data-region="KSA"] .br-offer-price { font-size:calc(26 * var(--u)); }
 [data-region="KSA"] .br-offer-price small,
 [data-region="KSA"] .br-offer-price s { font-size:calc(18 * var(--u)); }
-[data-region="KSA"] .brands button:nth-child(3) img { padding:0; }
-[data-region="KSA"] .brands button:nth-child(3) { background:#fff; box-shadow:inset 0 0 0 1px #f0f1f5; }
 [data-region="KSA"] .brands button:nth-child(3) strong { white-space:nowrap; }
 [data-region="KSA"] .restaurant-photo img:first-child { object-fit:cover; border-radius:var(--gutter); }
 [data-region="KSA"] .restaurant-info strong { font-size:var(--body); }
 
 /* Hong Kong home */
-[data-region="HK"] [data-free-delivery], :root:not([data-region="HK"]) [data-new] { display:none; }
+[data-region="HK"] [data-free-delivery], :root:not([data-region="HK"],[data-region="QA"]) [data-new] { display:none; }
 [data-region="HK"] .home-body { padding-top:calc(24 * var(--u)); }
 [data-region="HK"] .category-grid:first-child { row-gap:calc(40 * var(--u)); }
 [data-region="HK"] .category-progress { margin-top:calc(32 * var(--u)); }

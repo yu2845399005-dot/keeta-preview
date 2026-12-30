@@ -14,6 +14,9 @@ const labels = {
   'Language':['語言','Idioma'],
   'Region and language':['地區及語言','Região e idioma'],
   'KSA':['沙特阿拉伯','Arábia Saudita'],
+  'Qatar':['卡塔爾','Catar'],
+  'Doha':['多哈','Doha'],
+  'Gathering picks':['聚餐精選','Sugestões para partilhar'],
   'Brazil':['巴西','Brasil'],
   'Hong Kong':['香港','Hong Kong'],
   'Riyadh':['利雅得','Riade'],
@@ -41,6 +44,7 @@ const labels = {
   'View More':['查看更多','Ver mais'],
   'View Less':['收起','Ver menos'],
   'Search':['搜尋','Buscar'],
+  'All restaurants':['所有餐廳','Todos os restaurantes'],
   'Search restaurants and dishes':['搜尋餐廳及菜式','Buscar restaurantes e pratos'],
   'Clear search':['清除搜尋內容','Limpar busca'],
   'Clear recent searches':['清除搜尋紀錄','Limpar buscas recentes'],
@@ -550,9 +554,9 @@ const copy = {...labels, ...dishes, ...descriptions,
   'Restaurant':['餐廳','Restaurante'],
   'Courier':['外送員','Entregador'],
   '50+ ordered recently':['最近已售逾 50 份','Mais de 50 pedidos recentes'],
-  '25% off selected pizzas':['指定薄餅 75 折','25% de desconto em pizzas selecionadas'],
+  '25% off selected pizzas':['指定薄餅 7.5 折','25% de desconto em pizzas selecionadas'],
   '50% off selected drinks':['指定飲品半價','50% de desconto em bebidas selecionadas'],
-  '25% off select':['指定商品 75 折','25% em itens selecionados'],
+  '25% off select':['指定商品 7.5 折','25% em itens selecionados'],
   'EID Edition, Free Delivery, 50% off':['開齋節優惠，免運費，半價','Especial de Eid, entrega grátis e 50% de desconto'],
   'EID Meals, Order now, 60% off':['開齋節套餐，立即下單，4 折','Refeições de Eid, peça agora com 60% de desconto'],
   '20% off, minimum order R$ 250, browse restaurants':['滿 R$ 250 享 8 折，瀏覽餐廳','20% de desconto em pedidos a partir de R$ 250. Ver restaurantes'],
@@ -574,13 +578,13 @@ function translateLabel(source) {
   const pair = copy[value];
   if (Array.isArray(pair)) return localized(pair[0], pair[1], source);
   const choose = (zh, pt) => localized(zh, pt, source);
-  const product = value.match(/^(.+), ((?:KD|R\$|\$)\s*[\d.,]+)$/);
+  const product = value.match(/^(.+), ((?:QR|KD|R\$|\$)\s*[\d.,]+)$/);
   if (product) return translateLabel(product[1]) + choose('，', ', ') + product[2];
   let match = value.match(/^(\d+)% off (Visa )?voucher (applied|available)$/);
   if (match) {
     const [,rate,brand,status] = match;
     const discount = 100 - Number(rate);
-    const coupon = (brand || '') + (discount % 10 ? discount : discount / 10) + ' 折券';
+    const coupon = (brand || '') + discount / 10 + ' 折券';
     return choose((status === 'applied' ? '已使用 ' : '可使用 ') + coupon,
       'Cupom ' + (brand || '') + 'de ' + rate + '% ' + (status === 'applied' ? 'aplicado' : 'disponível'));
   }
@@ -589,7 +593,7 @@ function translateLabel(source) {
     const [,rate, minimum] = match;
     const max = /^(?:Up to|Até)/i.test(value);
     const discount = 100 - Number(rate);
-    const folds = discount % 10 ? discount : discount / 10;
+    const folds = discount / 10;
     const zh = (max ? '低至 ' : '') + folds + ' 折';
     const pt = (max ? 'Até ' : '') + rate + '% de desconto';
     return minimum ? choose('滿 ' + minimum.replace(/\+$/, '') + ' 享 ' + zh, pt + ' a partir de ' + minimum.replace(/\+$/, '')) : choose(zh, pt);
@@ -617,6 +621,7 @@ function translateLabel(source) {
   if (match) return choose('已使用優惠券，減 ' + match[1], 'Cupom aplicado: ' + match[1] + ' de desconto');
   match = value.match(/^(.+) off available at checkout$/);
   if (match) return choose('結帳時可減 ' + match[1], 'Desconto de ' + match[1] + ' ao finalizar');
+  if (value.startsWith('Add ') && value.endsWith(' for')) return choose('再加 ' + value.slice(4,-4) + ' 即享','Faltam ' + value.slice(4,-4) + ' para');
   match = value.match(/^(Decrease|Remove|More|Add) (.+)$/);
   if (match && !value.includes(' to get') && !value.includes(' for ')) {
     const actions = {Add:['加購','Adicionar'], Decrease:['減少','Diminuir'], Remove:['移除','Remover'], More:['更多','Mais']};
@@ -676,7 +681,6 @@ function translateLabel(source) {
   if (value === 'now') return choose('','agora');
   if (value === 'with voucher') return choose('（使用優惠券）','com cupom');
   if (value.startsWith('Add ') && value.endsWith(' to get')) return choose('再加 ' + value.slice(4,-7) + ' 即享','Faltam ' + value.slice(4,-7) + ' para');
-  if (value.startsWith('Add ') && value.endsWith(' for')) return choose('再加 ' + value.slice(4,-4) + ' 即享','Faltam ' + value.slice(4,-4) + ' para');
   if (value.startsWith('Add ') && value.includes(' for ')) {
     const [amount,offer] = value.slice(4).split(' for ');
     return choose('再加 ' + amount + ' 即享 ' + translateLabel(offer),'Faltam ' + amount + ' para ' + translateLabel(offer));

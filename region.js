@@ -13,6 +13,10 @@ function showRegionOptions(open) {
 
 function applyRegion() {
   applyMarketPrices();
+  if (!cartAvailable(state.cartShop)) {
+    if (page && !tabRoutes.includes(page)) openPage('home');
+    selectCartShop('burger');
+  }
   sanitizePromotion();
   if (!searchMerchants.has(configuredShop)) $('.store .offers').innerHTML = storeOffers(configuredShop);
   document.documentElement.dataset.region = region;
@@ -25,11 +29,9 @@ function applyRegion() {
   updateStaticPrices();
   refreshMenuPrices($('.store'));
   if (isGrill() && $('.store').classList.contains('grill-merchant')) updateClubEntry();
-  if (extras.open) {
-    refreshMenuPrices(extras);
-    const labels = extraFilters();
-    extras.querySelectorAll('[data-filter]').forEach((button, i) => { button.textContent = labels[i]; });
-  }
+  refreshMenuPrices(extras);
+  const labels = extraFilters();
+  extras.querySelectorAll('[data-filter]').forEach((button, i) => { button.textContent = labels[i]; });
   if (meal.open) updateMeal();
   $('.product-detail[open]')?.refreshPrices();
   refreshPizzaPrices();
@@ -48,7 +50,7 @@ regionChoices.forEach(button => button.addEventListener('click', () => {
   if (region !== button.dataset.regionChoice) {
     region = button.dataset.regionChoice;
     sessionStorage.setItem('keeta-region', region);
-    if (page === 'weekend' && region === 'HK') openPage('home');
+    if (page === 'weekend' && !weekendMarkets[region]) openPage('home');
     applyRegion();
     placeRegionSwitch();
   }

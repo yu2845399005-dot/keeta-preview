@@ -8,13 +8,13 @@
   <meta name="apple-mobile-web-app-title" content="Keeta Demo">
   <link rel="manifest" href="manifest.webmanifest">
   <title>Keeta</title>
-  <link rel="stylesheet" href="store.css?v=20261229-1145">
-  <link rel="stylesheet" href="meal.css?v=20261229-1652">
-<link rel="stylesheet" href="pizza.css?v=20261229-1645">
-<link rel="stylesheet" href="journey.css?v=20261230-1546">
-  <link rel="stylesheet" href="home.css?v=20261230-1601">
-  <link rel="stylesheet" href="weekend.css?v=20261230-1415">
-  <link rel="stylesheet" href="tabs.css?v=20261230-1028">
+  <link rel="stylesheet" href="store.css?v=20261230-1807">
+  <link rel="stylesheet" href="meal.css?v=20261230-1807">
+<link rel="stylesheet" href="pizza.css?v=20261230-1807">
+<link rel="stylesheet" href="journey.css?v=20261230-1807">
+  <link rel="stylesheet" href="home.css?v=20261230-1807">
+  <link rel="stylesheet" href="weekend.css?v=20261230-1807">
+  <link rel="stylesheet" href="tabs.css?v=20261230-1807">
   <link rel="preload" as="image" href="assets/grill/cover.jpg" fetchpriority="low">
   <link rel="preload" as="image" href="assets/grill/offer.svg" fetchpriority="low">
   <link rel="preload" as="image" href="assets/grill/salmon.jpg" fetchpriority="low">
@@ -22,19 +22,19 @@
   <link rel="preload" as="image" href="assets/pasta.jpg" fetchpriority="low">
   <link rel="preload" as="image" href="assets/beans.jpg" fetchpriority="low">
   <script defer src="preview-assets.js"></script>
-  <script defer src="pizza-art.js?v=20261229-1605"></script>
-  <script defer src="tabs.js?v=20261230-1546"></script>
-  <script defer src="prices.js?v=20261230-1525"></script>
-  <script defer src="journey.js?v=20261230-1557"></script>
-  <script defer src="home.js?v=20261230-1546"></script>
-  <script defer src="search-results.js?v=20261230-1601"></script>
-  <script defer src="weekend.js?v=20261230-1415"></script>
-  <script defer src="search-product.js?v=20261230-1557"></script>
-  <script defer src="meal.js?v=20261230-1510"></script>
-  <script defer src="pizza.js?v=20261230-1510"></script>
-  <script defer src="coffee.js?v=20261230-1510"></script>
-  <script defer src="language.js?v=20261230-1546"></script>
-  <script defer src="region.js?v=20261230-1546"></script>
+  <script defer src="pizza-art.js?v=20261230-1807"></script>
+  <script defer src="tabs.js?v=20261230-1807"></script>
+  <script defer src="prices.js?v=20261230-1807"></script>
+  <script defer src="journey.js?v=20261230-1807"></script>
+  <script defer src="home.js?v=20261230-1807"></script>
+  <script defer src="search-results.js?v=20261230-1807"></script>
+  <script defer src="weekend.js?v=20261230-1807"></script>
+  <script defer src="search-product.js?v=20261230-1807"></script>
+  <script defer src="meal.js?v=20261230-1807"></script>
+  <script defer src="pizza.js?v=20261230-1807"></script>
+  <script defer src="coffee.js?v=20261230-1807"></script>
+  <script defer src="language.js?v=20261230-1807"></script>
+  <script defer src="region.js?v=20261230-1807"></script>
 </head>
 <body>
   <main class="home">
@@ -112,8 +112,8 @@
         <div class="rail brands"></div>
         <div class="home-offers"></div>
         <div class="rail home-filters">
-          <button data-sort>Sort by <img src="assets/up.svg" alt=""></button>
-          <button data-cuisine>Cuisines <img src="assets/up.svg" alt=""></button>
+          <button data-sort aria-haspopup="dialog" aria-controls="sort-sheet" aria-expanded="false" aria-pressed="false">Sort by <img src="assets/up.svg" alt=""></button>
+          <button data-cuisine aria-haspopup="dialog" aria-controls="sort-sheet" aria-expanded="false" aria-pressed="false">Cuisines <img src="assets/up.svg" alt=""></button>
           <button data-free-delivery aria-pressed="false">Free Delivery</button>
           <button data-fast aria-pressed="false">Under 30 min</button>
           <button data-rated aria-pressed="false">Ratings 4.0</button>
@@ -122,6 +122,21 @@
         <div class="restaurant-list"></div>
       </div>
     </div>
+    <section class="browse-page" aria-labelledby="browse-title" hidden>
+      <div class="status" aria-hidden="true"></div>
+      <header class="flow-title">
+        <button data-back aria-label="Back"><img class="icon" src="assets/nav-back.svg" alt=""></button>
+        <h1 id="browse-title">All restaurants</h1>
+        <button class="browse-search" aria-label="Search"><img class="icon" src="assets/search.svg" alt=""></button>
+      </header>
+      <div class="rail browse-categories" role="group" aria-label="Cuisines"></div>
+      <div class="rail home-filters browse-filters">
+        <button class="browse-sort" aria-haspopup="dialog" aria-controls="sort-sheet" aria-expanded="false">Sort by<img src="assets/up.svg" alt=""></button>
+        <button data-browse-filter="offers" aria-pressed="false">Offers</button>
+        <button data-browse-filter="fast" aria-pressed="false">Under 30 min</button>
+      </div>
+      <div class="restaurant-list browse-list"></div>
+    </section>
     <div class="tab-panel" hidden></div>
   </main>
   <main class="store" hidden>
@@ -146,7 +161,7 @@
           </div>
         </div>
         <div class="rail highlights">
-          <div><img src="assets/star.svg" alt="">4.8 <span>(500+)</span></div>
+          <div><img src="assets/star.svg" alt=""> <span></span></div>
           <div>
             <span class="badge"><img src="assets/spark.svg" alt=""></span>
             <img class="top" src="assets/top.svg" alt="TOP">
@@ -247,11 +262,7 @@
       <button type="button" aria-label="Close" autofocus></button>
       <h2 id="sort-title">Sort by</h2>
     </header>
-    <div class="sort-options" role="radiogroup" aria-labelledby="sort-title">
-      <label>Recommended<input type="radio" name="result-sort" value="Recommended" checked></label>
-      <label>Rating<input type="radio" name="result-sort" value="Rating"></label>
-      <label>Delivery time<input type="radio" name="result-sort" value="Delivery time"></label>
-    </div>
+    <div class="sort-options" role="radiogroup" aria-labelledby="sort-title"></div>
   </dialog>
   <dialog class="journey" aria-label="Cart"></dialog>
   <dialog class="journey extras" aria-label="Add item"></dialog>
@@ -260,6 +271,7 @@
       <div class="region-group" role="group" aria-label="Region">
         <span>Region</span>
         <button data-region-choice="KSA" aria-pressed="true">KSA</button>
+        <button data-region-choice="QA" aria-pressed="false">Qatar</button>
         <button data-region-choice="BR" aria-pressed="false">Brazil</button>
         <button data-region-choice="HK" aria-pressed="false">Hong Kong</button>
       </div>

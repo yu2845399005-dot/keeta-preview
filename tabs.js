@@ -470,7 +470,7 @@ function basketLine(item, index) {
   const originalTotal = original * item.quantity;
   const priceDetail = hasOffer ? (clubPrices[item.id] && state.grillMember
     ? clubPriceTag(item.id)
-    : `<span class="basket-offer">${Math.round((1 - item.unit / original) * 100)}% off</span><s>${kd(originalTotal)}</s>`) : '';
+    : `<span class="basket-offer">${discountLabel(item.unit, original)}</span><s>${kd(originalTotal)}</s>`) : '';
   return `<div class="line basket-line" data-item="${item.id}">
     ${picture(item.id)}
     <div class="basket-line-copy"><strong>${name}</strong>
@@ -485,7 +485,8 @@ function basketLine(item, index) {
   </div>`;
 }
 function basketPage() {
-  const carts=Object.entries(state.carts).filter(([,items])=>items.length).map(([shop,items])=>({shop,items})).sort((a,b)=>a.shop.localeCompare(b.shop));
+  const carts=Object.entries(state.carts).filter(([shop,items])=>items.length && cartAvailable(shop))
+    .map(([shop,items])=>({shop,items})).sort((a,b)=>a.shop.localeCompare(b.shop));
   const cards=carts.map(({shop,items})=>{
     const isPizza=shop==='pizza',name=merchantNames[shop],route=merchantRoutes[shop];
     const subtotal=items.reduce((n,item)=>n+item.unit*item.quantity,0);
@@ -496,7 +497,7 @@ function basketPage() {
     return `<section class="basket-store" data-cart-shop="${shop}">
       <div class="basket-store-heading">
         <button class="basket-store-link" data-page="${route}"><strong>${name}</strong>${forward}</button>
-        <span class="basket-eta">${icon('promise')}${state.mode==='Delivery'?(shop==='coffee'?'10-20min':isPizza?'20-35min':'15-30min'):'Pickup'}</span>
+        <span class="basket-eta">${icon('promise')}${state.mode==='Delivery'?(searchMerchants.get(shop)?.time || (shop==='coffee'?'10-20':isPizza?'20-35':'15-30'))+'min':'Pickup'}</span>
         <button class="basket-clear" aria-label="Clear store cart" data-action="clear">${icon('trash')}</button>
       </div>
       <div class="basket-items">${items.map(basketLine).join('')}</div>

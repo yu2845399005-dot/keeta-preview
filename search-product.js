@@ -10,7 +10,7 @@ function configureSearchMerchant(shop) {
   $('.store .identity h1').firstChild.textContent = shop.name + ' ';
   $('.store-title').textContent = shop.name;
   $('.store .identity p').textContent = shop.cuisine + ' · ' + shop.time + 'min';
-  const fee = shop.market === 'HK' ? '$' + shop.fee : kd(shop.fee * 1000);
+  const fee = shopDeliveryLabel(shop);
   $('.store .identity p:last-child').textContent = shop.fee ? fee + ' delivery' : 'Free delivery';
   $('.store .photos img:first-child').src = second.image;
   const cover = $('.store .photos img:last-child');
@@ -23,8 +23,7 @@ function configureSearchMerchant(shop) {
   if (cover.complete) fitCover();
   else cover.addEventListener('load', fitCover, {once:true});
   $('.store .offers').innerHTML = shop.offer ? '<div><img src="assets/offer.svg" alt=""><strong>' + shop.offer + '</strong></div>' : '';
-  const ratingCount = shop.reviews.replace(/\s*orders$/i, '');
-  $('.store .highlights > div:first-child').innerHTML = '<img src="assets/star.svg" alt="">' + shop.rating + ' <span>(' + ratingCount + ')</span>';
+  updateStoreRating(shop);
   $('.store .highlights > div:nth-child(2)').hidden = !shop.top;
   const labels = ['Popular', shop.cuisine === 'Grocery' ? 'Groceries' : 'Menu', 'More items'];
   categories.forEach((button, index) => {
@@ -34,7 +33,7 @@ function configureSearchMerchant(shop) {
   const items = shop.products.map(item => row(item.id, [productDescription(item.name)]));
   const split = Math.ceil(items.length / 2);
   $('#catalog').innerHTML = `<section id="promo"><h2>Popular</h2><div class="rail products promo">
-    ${shop.products.map(item => card(item.id, item.old ? Math.round(100 - item.price / item.old * 100) + '% off' : '')).join('')}
+    ${shop.products.map(item => card(item.id, discountLabel(item.price, item.old))).join('')}
   </div></section>
   <section id="picks"><h2>${labels[1]}</h2>${items.slice(0, split).join('')}</section>
   <section id="canteen"><h2>More items</h2>${items.slice(split).join('')}</section>`;

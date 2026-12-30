@@ -2,6 +2,7 @@ const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const regions = {
   KSA: {city: 'Riyadh', unit: 'KD', header: '#FFE41E'},
+  QA: {city: 'Doha', unit: 'QR', header: '#FFE41E'},
   BR: {city: 'Sao Paulo', unit: 'R$', header: '#00D89B'},
   HK: {city: 'Hong Kong', unit: '$', header: '#FFE41E'}
 };
@@ -9,9 +10,9 @@ const savedRegion = sessionStorage.getItem('keeta-region');
 let region = Object.hasOwn(regions, savedRegion) ? savedRegion : 'KSA';
 document.documentElement.dataset.region = region;
 const currency = (market = region) => regions[market].unit;
-// The demo uses the same amounts for both markets, with 1 KD displayed as R$ 10,00.
+// Qatar uses the QR abbreviation from the home design and two decimal places.
 function money(fils, market = region) {
-  if (market === 'HK') return (fils / 100).toFixed(2);
+  if (market === 'HK' || market === 'QA') return (fils / 100).toFixed(2);
   return market === 'BR' ? (fils / 100).toFixed(2).replace('.', ',') : (fils / 1000).toFixed(3);
 }
 const kd = (fils, market = region) => currency(market) + (market === 'HK' ? '' : ' ') + money(fils, market);
@@ -227,6 +228,10 @@ if (state.otherCart) {
 state.carts[state.cartShop] = state.cart;
 for(const item of Object.values(state.carts).flat())if(item.id==='pizzaDeal'&&Array.isArray(item.choices)&&item.choices.every(Number.isInteger))item.description=item.choices.map(i=>pizzaNames[i]).filter(Boolean).join(', ');
 const activeShopName = () => merchantNames[state.cartShop];
+function cartAvailable(shop) {
+  const market = searchMerchants.get(shop)?.market;
+  return !market || market === region || (market !== 'QA' && region !== 'QA');
+}
 function selectCartShop(shop) {
   if(!shop || state.cartShop===shop)return;
   state.carts[state.cartShop]=state.cart;
@@ -513,6 +518,12 @@ function joinClub() {
   entry.showModal();
 }
 
+function updateStoreRating(shop) {
+  const rating = $('.store .highlights > div:first-child');
+  rating.querySelector('img').nextSibling.textContent = shop.rating + ' ';
+  rating.querySelector('span').textContent = '(' + shop.reviews.replace(/\s*orders$/i, '') + ')';
+}
+
 function configureStore(shop) {
   if(configuredShop===shop)return;
   configuredShop=shop;
@@ -530,6 +541,7 @@ function configureStore(shop) {
     $('.store .highlights').innerHTML = burgerStoreSnapshot.highlights;
     store.style.removeProperty('--sample-cover');
   }
+  updateStoreRating(restaurants.find(restaurant => restaurant.name === merchantNames[shop]));
   if(isPizza)store.style.setProperty('--pizza-cover','url("'+pizzaArt.cover+'")');
   else store.style.removeProperty('--pizza-cover');
   $('.store .logo').src=shop==='burger'?burgerStoreSnapshot.logo:merchantLogo(shop);
@@ -597,6 +609,7 @@ function fadeNavigation(nav, offset) {
   const distance = nav.offsetHeight * 0.55;
   const opacity = distance ? Math.min(1, Math.max(0, offset / distance)) : 0;
   nav.style.setProperty('--nav-opacity', opacity);
+  if (nav === storeNav) nav.classList.toggle('light-background', opacity >= 0.5);
 }
 function updateNav() {
   fadeNavigation(storeNav, content.scrollTop);
@@ -644,7 +657,7 @@ function updateStore() {
       '<div><strong>15-30min</strong>Pickup</div><div><strong>Free</strong>Pickup</div><div><strong>Keeta</strong>Pickup</div>';
   }
   updateStaticPrices(deliveryDetails);
-  if (isGrill() && state.mode === 'Delivery') {
+  if ((isGrill() || (region === 'QA' && searchMerchants.has(state.cartShop))) && state.mode === 'Delivery') {
     const fee = deliveryDetails.querySelector('strong.free');
     const amount = deliveryFee();
     fee.classList.toggle('charged', !!amount);
@@ -948,7 +961,7 @@ function setupExtras() {
     <div class="flow-scroll">${items.join('')}</div>
     <footer>
       <button class="checkout" data-action="cart" aria-label="Cart">
-        <span class="total"><small>${currency()}</small><span></span></span>
+        <span class="total"><small data-currency>${currency()}</small><span></span></span>
         <span class="quantity"><img src="assets/cart.svg" alt=""><span></span></span>
       </button>
       <button class="saving" data-back>
@@ -1026,10 +1039,11 @@ function summary() {
 const cardLogo = (payment = state.payment) => icon(payment.startsWith('Visa') ? 'visa' : 'mastercard');
 const estimatedEnd = () => Date.now() + stageDuration * (state.mode === 'Pickup' ? 2 : 3);
 const deliveryInstructions = () => state.instructions || 'Hand it to me';
-const recipient = () => state.recipient ?? 'Lee +1 404 2324 2434';
+const deliveryAddress = () => region === 'QA' ? state.qaAddress || 'West Bay, Doha, Qatar' : state.address;
+const recipient = () => region === 'QA' ? state.qaRecipient ?? 'Ali +974 0000 0000' : state.recipient ?? 'Lee +1 404 2324 2434';
 const checkoutArrow = '<img class="checkout-arrow" src="assets/checkout-arrow.svg" alt="">';
 function checkoutPromoMode(){
- if (deliveryFee()) return 'delivery';
+ if (isGrill() && deliveryFee()) return 'delivery';
  if(clubSelected()||clubEligible()&&!voucherSuccessVisible)return 'club';
  if(packSelected()||packEligible())return 'pack';
  if(regularDiscount())return 'applied';
@@ -1101,7 +1115,7 @@ function checkoutPage() {
   return heading('Check out', '<div class="options">' + modes() + '</div>') + `<div class="flow-scroll">
     <section class="address">
       <button ${delivery ? 'data-field="address"' : 'disabled'}>
-        ${icon('checkout-pin')}<span>${delivery ? escapeText(state.address) : activeShopName()}
+        ${icon('checkout-pin')}<span>${delivery ? escapeText(deliveryAddress()) : activeShopName()}
         ${delivery && recipient() ? '<small>' + escapeText(recipient()) + '</small>' : ''}</span>${delivery ? checkoutArrow : ''}
       </button>
       <div class="arrival">${icon('checkout-clock')}<div>Est. arrival ${arrivalWindow(eta)}
@@ -1126,7 +1140,7 @@ function escapeText(text) {
   return node.innerHTML;
 }
 function reviewPage() {
-  draftOrder = {name:activeShopName(), shop:state.cartShop, items: structuredClone(state.cart), mode: state.mode, address: state.address, payment: state.payment,
+  draftOrder = {name:activeShopName(), shop:state.cartShop, items: structuredClone(state.cart), mode: state.mode, address: deliveryAddress(), payment: state.payment,
     total: payAmount(), saved: discount() + memberSaving() + clubExtra() - offerFee(), market: region, eta: estimatedEnd(), bill: {
       deliveryPaid: deliveryFee(),
       items: total() + memberSaving(), delivery: state.mode === 'Delivery' ? currentPrices().delivery : 0,
@@ -1142,7 +1156,7 @@ function reviewPage() {
     </div>
     <section><h2>Placing order…</h2>
       <div><strong>${state.mode === 'Delivery' ? 'Address' : 'Pickup'}</strong>
-        <p>${state.mode === 'Delivery' ? escapeText(state.address) : activeShopName()}</p>
+        <p>${state.mode === 'Delivery' ? escapeText(deliveryAddress()) : activeShopName()}</p>
         ${state.mode === 'Delivery' && state.instructions ? '<p translate="no">' + escapeText(state.instructions) + '</p>' : ''}
       </div>
       <div><strong>Est.arrival</strong><p>${arrivalWindow(draftOrder.eta).replace('–', '-')}</p></div>
@@ -1282,7 +1296,8 @@ function render(reset = false) {
   updateStore();
 }
 function showPage(route, editingItem = null, direction = 1) {
-  if (route === 'weekend' && region === 'HK') route = '';
+  if (route === 'weekend' && !weekendMarkets[region]) route = '';
+  if (searchMerchants.has(route) && !cartAvailable(route)) route = '';
   const previous = page;
   const previousView = tabRoutes.includes(previous) ? tabPanel : panel;
   const previousScroll = previousView.querySelector('.flow-scroll');
@@ -1298,6 +1313,8 @@ function showPage(route, editingItem = null, direction = 1) {
     unlockNotice = null;
   }
   page = route;
+  $('.browse-page').hidden = route !== 'browse';
+  if (previous === 'browse-search' && route === 'browse') closeHomeSearch();
   if (route === 'tracking' && !state.orders[history.state?.orderIndex]) return showPage('orders');
   updateBrowserChrome(route);
   if (route === 'grill-store') selectCartShop('grill');
@@ -1352,11 +1369,22 @@ function showPage(route, editingItem = null, direction = 1) {
     updateCart();
     return;
   }
+  if (route === 'browse' || route === 'browse-search') {
+    panel.close();
+    selectTab('home');
+    if (route === 'browse-search') {
+      if (!homeFeed.classList.contains('discovering')) openHomeSearch();
+      return;
+    }
+    showBrowsePage(history.state?.browse, direction < 0);
+    enterScreen($('.browse-page'), direction);
+    return;
+  }
   if (!route || tabRoutes.includes(route) || storeRoutes.includes(route)) {
     panel.close();
     if (storeRoutes.includes(route)) {
       updateStore();
-      if (!previous || tabRoutes.includes(previous)) enterScreen($('.store'), direction);
+      if (!previous || previous === 'browse' || tabRoutes.includes(previous)) enterScreen($('.store'), direction);
       return;
     }
     selectTab(route);
@@ -1398,6 +1426,8 @@ function openPage(route, replace = false, editingItem = null, productId = editin
   if (!tabRoutes.includes(route)) scrollPositions.delete(route);
   const fromStore = storeRoutes.includes(page) || page === 'product-detail' || page === 'coffee-spec' || page === 'extras' || page === 'pizza-grid' || page === 'pizza-double' || page === 'pizza-crust' || page === 'pizza-single' || (panel.open && history.state?.fromStore);
   const entry = {route, fromStore};
+  if (route === 'browse') entry.browse = {category:productId, sort:'Recommended', offers:false, fast:false, region};
+  if (storeRoutes.includes(route) && ['browse','browse-search'].includes(page)) entry.fromBrowse = true;
   if (route === 'pizza-single') entry.pizzaId = productId;
   if (route === 'coffee-spec') entry.coffeeId = productId;
   if (route === 'product-detail') entry.productId = productId;
@@ -1431,7 +1461,7 @@ function chooseField(key) {
   entry.innerHTML = `<form method="dialog"><strong>${titles[key]}</strong><textarea autofocus maxlength="240"></textarea>
     ${key === 'address' ? '<label>Recipient and phone<input maxlength="80"></label>' : ''}
     <div><button value="cancel">Cancel</button><button value="save">Done</button></div></form>`;
-  const original = key === 'city' ? cityName() : key === 'instructions' ? deliveryInstructions() : state[key];
+  const original = key === 'city' ? cityName() : key === 'address' ? deliveryAddress() : key === 'instructions' ? deliveryInstructions() : state[key];
   const defaultText = (key === 'instructions' && !state.instructions) || (key === 'city' && !state.cities?.[region]);
   const input = entry.querySelector('textarea');
   input.value = defaultText ? translateLabel(original) : original;
@@ -1440,8 +1470,13 @@ function chooseField(key) {
     const value = input.value.trim();
     if (entry.returnValue === 'save' && (value || ['note','instructions'].includes(key))) {
       if (key === 'city') (state.cities ||= {})[region] = defaultText && value === translateLabel(original) ? original : value;
-      else state[key] = defaultText && value === translateLabel(original) ? '' : value;
-      if (key === 'address') state.recipient = entry.querySelector('input').value.trim();
+      else if (key === 'address' && region === 'QA') {
+        state.qaAddress = value;
+        state.qaRecipient = entry.querySelector('input').value.trim();
+      } else {
+        state[key] = defaultText && value === translateLabel(original) ? '' : value;
+        if (key === 'address') state.recipient = entry.querySelector('input').value.trim();
+      }
       updateStore();
       if (panel.open) render();
     }
@@ -1518,6 +1553,7 @@ document.addEventListener('click', event => {
   if (!button) return;
   const data = button.dataset;
   if (data.track !== undefined) openPage('tracking', false, null, Number(data.track));
+  else if (data.page === 'home' && history.state?.fromBrowse && button.closest('.store-nav')) closePage();
   else if (data.page) openPage(data.page);
   else if ('back' in data) closePage();
   else if (data.product) add(data.product);

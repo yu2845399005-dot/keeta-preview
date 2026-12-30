@@ -3,7 +3,8 @@ const searchResults = $('.search-results');
 const resultList = $('.result-list');
 const resultSort = $('.result-sort');
 const sortSheet = $('#sort-sheet');
-const sortOptions = [...sortSheet.querySelectorAll('input')];
+const sortOptions = sortSheet.querySelector('.sort-options');
+const restaurantSortOptions = ['Recommended','Rating','Delivery time'];
 const resultTabs = [...searchResults.querySelectorAll('.result-tabs button')];
 const resultFilters = [...searchResults.querySelectorAll('[data-filter-by]')];
 const storeProducts = {
@@ -262,11 +263,62 @@ const ksaWeekendShops = weekendShops.map(shop => ({
     ...item, price:item.price * 10, old:item.old ? item.old * 10 : 0
   }))
 }));
-sampleShops.push(...brazilShops, ...ksaShops, ...hkShops, ...weekendShops, ...ksaWeekendShops);
+// The Doha campaigns keep their own menu prices and cart IDs.
+const qaArt = name => 'assets/home/qa/' + name;
+const qaFeed = [
+  ['New Shan e lahore Restaurant', 'shan', 'Indian', '10-25', 1.9, 4.8, '20% off QR 60', [
+    ['Chicken Biryani','assets/pasta.jpg',2800], ['Beef Kebab','kofta.jpg',2400]
+  ], {top:true, reviews:'1000+', tiers:[[6000,20,1200]]}],
+  ["Hardee's SEFARAT", 'hardees', 'Burgers', '10-25', 1.9, 4.8, '', burgerMenu,
+    {rank:'#9 Steak', reviews:'1000+'}],
+  ['Joe and The Juice Ramada', 'joe', 'Coffee', '30-40', 3.6, 4.5, '15% off QR 60', [
+    ['Mango Shake','assets/home/juice-food',1500], ['Caffè Latte','assets/coffee-latte',1600]
+  ], {selection:'25% off select', tiers:[[6000,15,900]]}],
+  ['KFC SHOPPING VAUTIER PREMIUM', 'premium', 'Chicken', '35-40', 5.6, 4.2, 'Up to 50% off items', [
+    ['Chicken Salad',homeArt('feed-turkey'),2400,4800], ['French Fries','assets/fries',900]
+  ], {fee:6, reviews:'1000+'}]
+].map(([name, art, cuisine, time, distance, rating, offer, menu, details]) => ({
+  name, market:'QA', cuisine, time, distance, rating, offer, reviews:'500+', pickup:true, fee:0,
+  logo:qaArt(art + '.png'), photo:'home/hd/feed-' + (art === 'premium' ? 'turkey' : art) + '.webp',
+  products:menu.map(([name, photo, price, old]) => ({name, image:resultImage(photo), price, old})),
+  ...details
+}));
+
+const qaDeals = [
+  ['Bebax Coffee','pumpkin','Coffee','Pumpkin cold brew',2356,4283,'28','pumpkin-logo'],
+  ['Damasco','lotus','Dessert','Lotus Cheese Cake',2650,4417,'25','lotus-logo'],
+  ['Allo Luqaimat','luqaimat','Dessert','Classic Luqaimat',1871,2672,'36','allo.jpg'],
+  ['Eight Grill','iced','Coffee','Arabic coffee',1871,2672,'33','iced'],
+  ['McDonald’s','combo','Chicken','Keeta Exclusive Combo',2798,3996,'28','mcdonald.png'],
+  ['KFC','wrap','Chicken','All English Wrap',4113,5718,'25','kfc.png'],
+  ['Pizza Hut','penne','Pizza','Penne Pink Sauce',4417,5890,'36','pizza-hut.png',6]
+].map(([name, photo, cuisine, product, price, old, time, logo, fee = 0]) => ({
+  name, cuisine, time, market:'QA', fee, pickup:true, rating:4.7, reviews:'500+',
+  logo:logo.includes('.') ? qaArt(logo) : homeArt(logo),
+  offer:discountLabel(price, old),
+  products:[
+    {name:product, photo, price, old, image:photo === 'iced' ? homeArt('iced-item') :
+      ['combo','wrap','penne'].includes(photo) ? qaArt(photo + '.png') : homeArt(photo + '-item')},
+    cuisine === 'Coffee' ? {name:'Caffè Latte',price:1600,image:resultImage('assets/coffee-latte')} :
+      {name:'Coca Cola',price:600,image:resultImage('assets/cola')}
+  ]
+}));
+const qaBrands = [
+  ['Berry','berry','Desserts',sweetsMenu], ['Fereej','fereej','Grill',shawarmaMenu]
+].map(([name, logo, cuisine, menu]) => ({
+  name, cuisine, logo:qaArt(logo + '.png'), market:'QA', time:'15-30', fee:0, pickup:true,
+  rating:4.7, reviews:'500+', offer:'',
+  products:menu.map(([name, photo, price, old]) => ({name, image:resultImage(photo), price, old}))
+}));
+sampleShops.push(...brazilShops, ...ksaShops, ...hkShops, ...weekendShops, ...ksaWeekendShops,
+  ...qaFeed, ...qaDeals, ...qaBrands);
 const searchShops = [...orderableShops, ...sampleShops];
-const marketShops = () => searchShops.filter(shop => !shop.market || shop.market === region);
+const marketShops = () => searchShops.filter(shop => {
+  if (shop.market) return shop.market === region;
+  return region !== 'QA' || !qaDeals.some(deal => deal.name === shop.name);
+});
 for (const shop of sampleShops) {
-  const prefix = ksaWeekendShops.includes(shop) ? 'sample-ksa-' : 'sample-';
+  const prefix = shop.market === 'QA' ? 'sample-qa-' : ksaWeekendShops.includes(shop) ? 'sample-ksa-' : 'sample-';
   const key = prefix + shop.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   shop.route = key;
   shop.products = shop.products.map((item, index) => ({...item, id:key + '-' + index}));
@@ -292,11 +344,15 @@ function resultPhoto(item) {
   return item.image ? '<img class="photo" loading="lazy" decoding="async" src="' + item.image + '" alt="">' : picture(item.id);
 }
 
+function discountLabel(price, old) {
+  return old > price ? Math.round((1 - price / old) * 100) + '% off' : '';
+}
+
 function resultProduct(item) {
-  const discount = item.old ? Math.round((1 - item.price / item.old) * 100) : 0;
+  const discount = discountLabel(item.price, item.old);
   return `<button class="result-product" aria-label="${item.name}, ${kd(item.price)}">
     <span class="result-photo">${resultPhoto(item)}
-      ${discount ? '<em>' + discount + '% off</em>' : ''}
+      ${discount ? '<em>' + discount + '</em>' : ''}
     </span>
     <span class="result-price${discount ? ' discounted' : ''}">
       <small>${currency()}</small>${money(item.price)}
@@ -308,7 +364,7 @@ function resultProduct(item) {
 
 function resultCard(shop) {
   const card = document.createElement('article');
-  const fee = shop.route === 'grill-store' ? deliveryOffer() : !shop.fee ? '<b>Free</b>' : shop.market === 'HK' ? '$' + shop.fee : kd(shop.fee * 1000);
+  const fee = shop.route === 'grill-store' ? deliveryOffer() : !shop.fee ? '<b>Free</b>' : shopDeliveryLabel(shop);
   card.innerHTML = `<button class="result-shop">
     <img src="${shop.logo}" loading="lazy" decoding="async" alt="">
     <span class="result-info">
@@ -381,11 +437,36 @@ resultFilters.forEach(button => button.onclick = () => {
   button.ariaPressed = String(button.ariaPressed !== 'true');
   renderSearchResults();
 });
-resultSort.onclick = () => {
-  sortOptions.forEach(option => { option.checked = option.value === selectedSort; });
+let filterTrigger;
+let applyFilter;
+function openFilterSheet(button, title, options, current, select) {
+  filterTrigger = button;
+  applyFilter = select;
+  sortSheet.querySelector('h2').textContent = title;
+  sortOptions.replaceChildren(...options.map(value => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'filter-option';
+    input.value = value;
+    input.checked = value === current;
+    label.append(value, input);
+    return label;
+  }));
   sortSheet.showModal();
-  resultSort.setAttribute('aria-expanded', 'true');
-};
+  sortSheet.scrollTop = 0;
+  button.setAttribute('aria-expanded', 'true');
+}
+function openSortSheet(button, current, select) {
+  openFilterSheet(button, 'Sort by', restaurantSortOptions, current, select);
+}
+resultSort.onclick = () => openSortSheet(resultSort, selectedSort, value => {
+  if (selectedSort === value) return;
+  selectedSort = value;
+  resultSort.ariaPressed = String(selectedSort !== 'Recommended');
+  resultSort.firstChild.textContent = selectedSort === 'Recommended' ? 'Sort by' : selectedSort;
+  renderSearchResults();
+});
 sortSheet.querySelector('button').onclick = () => sortSheet.close();
 sortSheet.addEventListener('click', event => {
   if (event.target !== sortSheet) return;
@@ -395,20 +476,17 @@ sortSheet.addEventListener('click', event => {
   }
 });
 sortSheet.addEventListener('close', () => {
-  resultSort.setAttribute('aria-expanded', 'false');
-  resultSort.focus({preventScroll:true});
+  filterTrigger.setAttribute('aria-expanded', 'false');
+  filterTrigger.focus({preventScroll:true});
 });
-sortOptions.forEach(option => {
-  option.addEventListener('click', () => {
-    if (selectedSort !== option.value) {
-      selectedSort = option.value;
-      resultSort.ariaPressed = String(selectedSort !== 'Recommended');
-      resultSort.firstChild.textContent = selectedSort === 'Recommended' ? 'Sort by' : selectedSort;
-      renderSearchResults();
-    }
-    sortSheet.close();
-  });
-  option.addEventListener('keydown', event => {
-    if (event.key === 'Enter') option.click();
-  });
+sortOptions.addEventListener('click', event => {
+  if (!event.target.matches('input')) return;
+  applyFilter(event.target.value);
+  sortSheet.close();
+});
+sortOptions.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && event.target.matches('input')) {
+    event.preventDefault();
+    event.target.click();
+  }
 });
