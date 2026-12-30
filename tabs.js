@@ -106,7 +106,7 @@ function trackingBill(order) {
   const row = (label, value) => value ? `<p><span>${label}</span><span>${value < 0 ? '−' : ''}${amount(Math.abs(value))}</span></p>` : '';
   return `<details class="tracking-bill">
     <summary>Bill summary ${forward}</summary>
-    ${bill ? row('Items fee', bill.items) + row('Voucher', -bill.voucher) + row('Visa discount', -bill.visa)
+    ${bill ? row('Items fee', bill.items) + row('Delivery fee', bill.deliveryPaid) + row('Voucher', -bill.voucher) + row('Visa discount', -bill.visa)
       + row('Club discount', -bill.club) + (bill.fee ? row(bill.club ? 'Club fee' : 'Voucher pack', bill.fee) : '') : ''}
     <p><span>${escapeText(order.payment || '')}</span><strong>${amount(order.total)}</strong></p>
     <small>${order.date}</small>
@@ -196,7 +196,7 @@ function deliveredSummary(order, progress, logo) {
   const deduction = (title, value) => value ? row(title, '−' + amount(value), 'deduction') : '';
   const prices = bill ? row('Item total', amount(bill.items + (bill.promotions || 0))) +
     deduction('Discount', bill.promotions) + deduction('Voucher', bill.voucher) + deduction('Visa discount', bill.visa) +
-    deduction('Club discount', bill.club) + (bill.delivery === 0 ? '' : row('Delivery fee', '<s>' + amount(bill.delivery ?? 1000) + '</s> <b>Free</b>')) +
+    deduction('Club discount', bill.club) + (bill.delivery === 0 ? '' : row('Delivery fee', bill.deliveryPaid ? amount(bill.deliveryPaid) : '<s>' + amount(bill.delivery ?? 1000) + '</s> <b>Free</b>')) +
     (bill.fee ? row(bill.club ? 'Club fee' : 'Voucher pack', amount(bill.fee)) : '') : '';
   const number = order.number || String(order.placedAt || '');
   const details = `<div class="delivered-detail">${items}
@@ -490,7 +490,9 @@ function basketPage() {
     const isPizza=shop==='pizza',name=merchantNames[shop],route=merchantRoutes[shop];
     const subtotal=items.reduce((n,item)=>n+item.unit*item.quantity,0);
     const itemSavings=items.reduce((sum,item)=>sum+Math.max(0, lineListPrice(item)-item.unit)*item.quantity,0);
-    const benefits=[itemSavings?'Saved '+kd(itemSavings):'',state.mode==='Delivery'?'Free delivery':'Pickup'].filter(Boolean).join(' · ');
+    const fee = deliveryFee(shop, subtotal);
+    const shipping = state.mode === 'Pickup' ? 'Pickup' : fee ? kd(fee) + ' delivery' : 'Free delivery';
+    const benefits=[itemSavings?'Saved '+kd(itemSavings):'',shipping].filter(Boolean).join(' · ');
     return `<section class="basket-store" data-cart-shop="${shop}">
       <div class="basket-store-heading">
         <button class="basket-store-link" data-page="${route}"><strong>${name}</strong>${forward}</button>

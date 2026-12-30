@@ -306,7 +306,7 @@ function resultProduct(item) {
 
 function resultCard(shop) {
   const card = document.createElement('article');
-  const fee = !shop.fee ? '<b>Free</b>' : shop.market === 'HK' ? '$' + shop.fee : kd(shop.fee * 1000);
+  const fee = shop.route === 'grill-store' ? deliveryOffer() : !shop.fee ? '<b>Free</b>' : shop.market === 'HK' ? '$' + shop.fee : kd(shop.fee * 1000);
   card.innerHTML = `<button class="result-shop">
     <img src="${shop.logo}" loading="lazy" decoding="async" alt="">
     <span class="result-info">

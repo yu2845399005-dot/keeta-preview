@@ -1018,6 +1018,52 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
 .cart .cart-recs-panel .products article:not(:has(s)) .price { color:#000; }
 .cart .cart-recs-panel .products .inline-counter[data-open=false] { top:calc(124 * var(--u)); right:calc(12 * var(--u)); }
 .cart .cart-recs-panel .products .inline-counter[data-open=true] { top:calc(118 * var(--u)); right:calc(10 * var(--u)); }
+.cart .empty-cart {
+  display: flex;
+  flex-direction: column;
+  background: #f0f1f5;
+  padding-bottom: 0;
+}
+.cart .empty-cart .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(36px, 8dvh, 90px) var(--gutter);
+  background: white;
+  border-radius: 0 0 var(--round) var(--round);
+}
+.cart .empty-cart .empty img {
+  width: calc(112 * var(--u));
+  height: calc(112 * var(--u));
+  padding: calc(28 * var(--u));
+  border-radius: 50%;
+  background: var(--keeta-surface);
+}
+.cart .empty-cart .empty h2 {
+  margin: var(--small) 0 var(--gutter);
+  font-weight: 600;
+}
+.cart .empty-cart .empty button {
+  margin: 0;
+  min-height: 44px;
+  padding-inline: calc(48 * var(--u));
+}
+.cart .empty-cart .cart-recs-panel {
+  padding-bottom: calc(var(--round) + var(--bottom));
+}
+.cart .empty-cart .products {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(20 * var(--u));
+}
+.cart .empty-cart .products article { width: auto; container-type: inline-size; }
+.cart .empty-cart .products .inline-counter[data-open] {
+  top: calc(100cqw - 64 * var(--u));
+  right: calc(16 * var(--u));
+}
+.cart .empty-cart .products .price { font-size: var(--body); }
+.cart .empty-cart .products .price s { font-size: calc(19 * var(--u)); }
 .cart .preferences button { display:flex; align-items:center; gap:calc(12 * var(--u)); width:100%; min-height:calc(72 * var(--u)); padding:0 calc(4 * var(--u)); text-align:left; background:transparent; border:none; box-shadow:none; color:#666666; font-family:"Readex Pro",sans-serif; font-size:calc(24 * var(--u)); font-weight:300; line-height:normal; letter-spacing:0; border-radius:0; }
 .cart .preferences button + button { border-top:0; }
 .cart .preferences button > span:not(.forward) { flex:1; }
@@ -1604,49 +1650,18 @@ dialog .region-switch { position:absolute; --region-edge:8px; }
   .region-switch { --size:40px; }
 }
 
-.cart .empty-cart {
-  display: flex;
-  flex-direction: column;
-  background: #f0f1f5;
-  padding-bottom: 0;
+/* Free delivery progress */
+.store .details .free.charged { color: var(--market-ink); }
+:is(.saving, .promo-strip)[data-delivery="true"] {
+  --keeta-progress-track: #e8fcf8;
+  --keeta-progress-fill: #cffcf3;
 }
-.cart .empty-cart .empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: clamp(36px, 8dvh, 90px) var(--gutter);
-  background: white;
-  border-radius: 0 0 var(--round) var(--round);
+.checkout-page .promo-strip[data-delivery="true"] { background: var(--keeta-progress-track); }
+.checkout-page .promo-strip[data-delivery="true"] .promo-mark-offer { opacity: 1; transform: none; }
+:is(.saving, .promo-strip)[data-delivery="true"] .saving-icon .promo-ticket {
+  content: url("assets/grill/delivery-badge.svg");
 }
-.cart .empty-cart .empty img {
-  width: calc(112 * var(--u));
-  height: calc(112 * var(--u));
-  padding: calc(28 * var(--u));
-  border-radius: 50%;
-  background: var(--keeta-surface);
+:is(.saving, .promo-strip)[data-delivery="true"] .saving-icon img[src="assets/ticket.svg"] {
+  content: url("assets/grill/delivery-symbol.svg");
 }
-.cart .empty-cart .empty h2 {
-  margin: var(--small) 0 var(--gutter);
-  font-weight: 600;
-}
-.cart .empty-cart .empty button {
-  margin: 0;
-  min-height: 44px;
-  padding-inline: calc(48 * var(--u));
-}
-.cart .empty-cart .cart-recs-panel {
-  padding-bottom: calc(var(--round) + var(--bottom));
-}
-.cart .empty-cart .products {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: calc(20 * var(--u));
-}
-.cart .empty-cart .products article { width: auto; container-type: inline-size; }
-.cart .empty-cart .products .inline-counter[data-open] {
-  top: calc(100cqw - 64 * var(--u));
-  right: calc(16 * var(--u));
-}
-.cart .empty-cart .products .price { font-size: var(--body); }
-.cart .empty-cart .products .price s { font-size: calc(19 * var(--u)); }
+:is(.saving, .promo-strip)[data-delivery="true"] strong em { color: #00a175; }

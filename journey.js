@@ -177,7 +177,9 @@ voucherRibbonAsset.src = 'assets/voucher/ribbons.svg';
 voucherRibbonAsset.decode?.().catch(() => {});
 let voucherCelebrationVersion = 0;
 let voucherStripTimer;
-const promotionTiers=new Map();let unlockedShop=null,unlockedTier=0,unlockTimer,unlockStageTimer,unlockReadyAt=0;let voucherSuccessVisible=false;
+const promotionTiers = new Map();
+let unlockNotice, unlockTimer, promotionShop;
+let voucherSuccessVisible = false;
 function playMotion(element, frames, duration, map = feedbackMotion) {
   if (!element || reducedMotion.matches || !element.getClientRects().length || !element.animate) return;
   map.get(element)?.cancel();
@@ -274,7 +276,7 @@ const offerFee=()=>clubSelected()?currentPrices().club.fee:packSelected()?curren
 const storeDiscount = () => regularDiscount() + (packSelected() ? packBenefit() : 0);
 const visaSaving = () => Math.min(visaDiscount(), Math.max(0, total() - storeDiscount() - clubExtra()));
 const discount = () => storeDiscount() + visaSaving();
-const payAmount=()=>Math.max(0,total()-discount()-clubExtra()+offerFee());
+const payAmount=()=>Math.max(0,total()-discount()-clubExtra()+offerFee()) + deliveryFee();
 function sanitizePromotion(){
  if(!saving())state.voucher=false;
  if(state.upsell==='club'&&!clubEligible()||state.upsell==='pack'&&!packEligible())state.upsell='';
@@ -614,6 +616,13 @@ function updateStore() {
       '<div><strong>15-30min</strong>Pickup</div><div><strong>Free</strong>Pickup</div><div><strong>Keeta</strong>Pickup</div>';
   }
   updateStaticPrices(deliveryDetails);
+  if (isGrill() && state.mode === 'Delivery') {
+    const fee = deliveryDetails.querySelector('strong.free');
+    const amount = deliveryFee();
+    fee.classList.toggle('charged', !!amount);
+    const label = amount ? kd(amount) : 'Free <s>' + kd(currentPrices().delivery) + '</s>';
+    if (fee.innerHTML !== label) fee.innerHTML = label;
+  }
   $$('[data-product]').forEach(button => {
     const qty = state.cart.filter(item => item.id === button.dataset.product).reduce((sum, item) => sum + item.quantity, 0);
     button.querySelector('.dish')?.setAttribute('data-count', qty || '');
@@ -772,55 +781,88 @@ function heading(title, extra = '') {
 }
 function storePromotion() {
   const subtotal = total();
+  const threshold = currentPrices().freeDeliveryAt;
+  const delivery = isGrill() && state.mode === 'Delivery';
+  const earned = delivery && !deliveryFee();
   const tier = eligibleOffer(subtotal);
   const next = offerTiers().slice().reverse().find(([minimum]) => subtotal < minimum);
-  const crossing = unlockedShop === state.cartShop && unlockedTier === tier && !!tier;
-  const pending = crossing && Date.now() < unlockReadyAt;
-  const unlocked = !next || (crossing && !pending);
-  const label = unlocked ? '<em>' + voucherRate() + ' off</em> coupon unlocked!' :
-    'Add ' + kd(next[0] - subtotal) + ' for <em>' + next[1] + '% off</em>';
-  return {unlocked, pending, progress:pending || unlocked ? 100 : subtotal / next[0] * 100, label};
+  if (delivery && (!earned || unlockNotice === 'delivery')) {
+    return {
+      delivery:true, unlocked:earned, progress:Math.min(100, subtotal / threshold * 100),
+      label:earned ? 'You’ve got <em>Free delivery!</em>' :
+        'Add ' + deliveryAmount(threshold - subtotal) + ' to get <em>Free delivery</em>'
+    };
+  }
+  const unlocked = !next || (tier && unlockNotice === 'voucher');
+  return {
+    delivery:false, unlocked:!!unlocked, progress:unlocked ? 100 : subtotal / next[0] * 100,
+    label:unlocked ? '<em>' + voucherRate() + ' off</em> coupon unlocked!' :
+      'Add ' + kd(next[0] - subtotal) + ' for <em>' + next[1] + '% off</em>'
+  };
 }
-function updateStorePromotion(){
- const shop=state.cartShop,tier=eligibleOffer(total()),previous=promotionTiers.get(shop);
-  promotionTiers.set(shop,tier || null);
- if(previous!==undefined && tier && (!previous || tier[0]>previous[0]) &&['store','pizza-store','extras','meal','pizza-grid','pizza-double','pizza-crust','pizza-single'].includes(page)){
-  unlockedShop=shop;unlockedTier=tier;clearTimeout(unlockTimer);clearTimeout(unlockStageTimer);
-  unlockReadyAt=Date.now()+(reducedMotion.matches?0:420);
-  unlockStageTimer=setTimeout(()=>updateStorePromotion(),reducedMotion.matches?0:430);
-  unlockTimer=setTimeout(()=>{unlockedShop=null;unlockedTier=0;updateStorePromotion();},2300);
- }else if(unlockedShop===shop&&tier!==unlockedTier){unlockedShop=null;unlockedTier=0;clearTimeout(unlockTimer);clearTimeout(unlockStageTimer);}
- const s=storePromotion();
- for(const b of $$('.saving')){
-  const was=b.dataset.unlocked==='true',label=b.querySelector('strong'),a=label.getBoundingClientRect();
-  b.dataset.unlocked=String(s.unlocked);b.style.setProperty('--progress',s.progress+'%');
-  const icon=b.querySelector('.saving-icon');
-  if(icon&&!icon.querySelector('.promo-ticket'))icon.outerHTML=offerIcon();
-  const extra=b.closest('.extras');
-  if(!s.pending){
-    setMotionContent(label,s.label,true);
-    if(s.unlocked!==was&&!reducedMotion.matches){
-      const z=label.getBoundingClientRect(),dx=(a.left+a.width/2)-(z.left+z.width/2);
-      playMotion(label,[{opacity:.72,transform:'translateX('+dx+'px) scale(.97)'},{opacity:1,transform:'none'}],360);
+
+function updateStorePromotion() {
+  const shop = state.cartShop;
+  const tier = eligibleOffer(total());
+  const earned = isGrill() && state.mode === 'Delivery' && !deliveryFee();
+  const previous = promotionTiers.get(shop);
+  promotionTiers.set(shop, {tier, earned});
+  const inStore = storeRoutes.includes(page) || ['cart','extras','meal','pizza-grid','pizza-double','pizza-crust','pizza-single','coffee-spec'].includes(page);
+  const crossedDelivery = previous && earned && !previous.earned;
+  const crossedVoucher = previous && tier && (!previous.tier || tier[0] > previous.tier[0]);
+  if (!inStore || promotionShop !== shop || !previous || previous.earned !== earned || previous.tier !== tier) {
+    promotionShop = shop;
+    clearTimeout(unlockTimer);
+    unlockNotice = null;
+    if (inStore && (crossedDelivery || crossedVoucher)) {
+      unlockNotice = crossedDelivery ? 'delivery' : 'voucher';
+      unlockTimer = setTimeout(() => {
+        unlockNotice = null;
+        updateStorePromotion();
+      }, reducedMotion.matches ? 900 : 1800);
     }
   }
-  b.disabled=s.unlocked&&!extra;
- }
+  const promotion = storePromotion();
+  for (const strip of $$('.saving')) {
+    strip.dataset.delivery = String(promotion.delivery);
+    strip.style.setProperty('--progress', promotion.progress + '%');
+    const badge = strip.querySelector('.saving-icon');
+    if (badge && !badge.querySelector('.promo-ticket')) badge.outerHTML = offerIcon();
+    const label = strip.querySelector('strong');
+    const wasUnlocked = strip.dataset.unlocked === 'true';
+    const before = label.getBoundingClientRect();
+    strip.dataset.unlocked = String(promotion.unlocked);
+    setMotionContent(label, promotion.label, true);
+    if (wasUnlocked !== promotion.unlocked && !reducedMotion.matches) {
+      const after = label.getBoundingClientRect();
+      const offset = before.left + before.width / 2 - after.left - after.width / 2;
+      playMotion(label, [{opacity:.72, transform:'translateX(' + offset + 'px) scale(.97)'},
+        {opacity:1, transform:'none'}], 360);
+    }
+    strip.disabled = promotion.unlocked && !strip.closest('.extras');
+  }
+  if (panel.open && panel.classList.contains('cart')) updateCartPromotion(panel.querySelector('.promo-strip'));
 }
-function cartPromotion() {
+
+function cartPromotion(promotion) {
   const tier = eligibleOffer(total());
-  if (!tier) return storePromotion().label;
+  if (promotion.delivery || !tier) return promotion.label;
   const available = '<em>' + voucherRate() + ' off</em> available at checkout';
   const next = offerTiers()[0];
   return tier === next ? available : available + '<small>Add ' + kd(next[0] - total()) +
     ' for ' + next[1] + '% off ' + icon('up') + '</small>';
 }
-function updateCartPromotion(strip){
- if(!strip)return;
- strip.dataset.eligible=String(!!saving());strip.disabled=eligibleOffer(total()) === offerTiers()[0];
- strip.style.setProperty('--progress',storePromotion().progress+'%');
- setMotionContent(strip.querySelector('strong'),cartPromotion(),true);
+
+function updateCartPromotion(strip) {
+  if (!strip) return;
+  const promotion = storePromotion();
+  strip.dataset.delivery = String(promotion.delivery);
+  strip.dataset.eligible = String(promotion.unlocked || !!saving());
+  strip.disabled = promotion.unlocked && (promotion.delivery || eligibleOffer(total()) === offerTiers()[0]);
+  strip.style.setProperty('--progress', promotion.progress + '%');
+  setMotionContent(strip.querySelector('strong'), cartPromotion(promotion), true);
 }
+
 function emptyStoreCart() {
   const menu = history.state?.fromStore ? 'data-back' : 'data-page="' + merchantRoutes[state.cartShop] + '"';
   const picks = $$('#promo .product-card').slice(0, 3).map(button =>
@@ -850,8 +892,8 @@ function cartPage() {
       <button data-field="note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 5.5 4h11L19 9.5M3 10c0 2.5 3.2 3.5 5 1.5 1.8 2 4.9 1 5-1.5 1 2 4 2.5 5.5.5M5 12v7h7M14 17l5-5 3 3-5 5-4 1z"/></svg><span>Note to restaurant</span>${state.note ? icon('check') : forward}</button>
     </div></div>
     <div class="cart-recs-panel"><h2>Anything else?</h2><div class="rail products">${(searchMerchants.get(state.cartShop)?.ids || (isGrill()?grillIds:state.cartShop==='coffee'?coffeeIds:state.cartShop==='pizza'?pizzaIds:['cola','sprite','curly','pie','fries'])).map(id=>card(id)).join('')}</div></div>
-  </div>` + bar('Check out','checkout') + `<button class="promo-strip" data-page="extras" data-eligible="${!!saving()}" style="--progress:${storePromotion().progress}%" ${eligibleOffer(total()) === offerTiers()[0] ? 'disabled' : ''}>
-    ${offerIcon()}<strong>${cartPromotion()}</strong>
+  </div>` + bar('Check out','checkout') + `<button class="promo-strip" data-page="extras">
+    ${offerIcon()}<strong></strong>
     <span class="add">Add items <img src="assets/up.svg" alt=""></span></button>`;
 }
 const extraIds = ['fries','cola','pie','sprite','curly','orange','meal','classic','double','chicken','bacon'];
@@ -862,7 +904,7 @@ function extraFilters() {
 }
 function setupExtras() {
   const filters = extraFilters();
-  const items = (searchMerchants.get(state.cartShop)?.ids || (isGrill()?grillIds:state.cartShop==='coffee'?coffeeIds:state.cartShop==='pizza'?['pizzaSingle',...pizzaIds,'pizzaDeal','pizzaDouble']:extraIds)).map(id => {
+  const items = (searchMerchants.get(state.cartShop)?.ids || (isGrill()?['orangeSoda','paratha','chickpeas','dal','biryani','prawn','salmon']:state.cartShop==='coffee'?coffeeIds:state.cartShop==='pizza'?['pizzaSingle',...pizzaIds,'pizzaDeal','pizzaDouble']:extraIds)).map(id => {
     const info = id === 'curry' ? ['Spicy Chili Oil Noodles, San Francisco'] : [];
     return row(id, info);
   });
@@ -942,7 +984,7 @@ function summary() {
     ${reveal('voucher','Voucher','<em>'+summaryValue(storeDiscount(),true)+'</em>',Boolean(storeDiscount()))}
     ${reveal('visa','Visa discount','<em>'+summaryValue(visaSaving(),true)+'</em>',Boolean(visaSaving()))}
     ${reveal('pack','Voucher pack','<span>'+summaryValue(currentPrices().pack.fee)+'</span>',pack)}
-    ${reveal('delivery',club?'Free delivery '+clubBadge:'Delivery Fee',club?'<span class="free"><s>−'+kd(currentPrices().delivery)+'</s></span>':'<span class="free"><s>'+kd(currentPrices().delivery)+'</s> Free</span>',state.mode==='Delivery')}
+    ${reveal('delivery',club?'Free delivery '+clubBadge:'Delivery Fee',deliveryFee() ? '<span>'+summaryValue(deliveryFee())+'</span>' : club?'<span class="free"><s>−'+kd(currentPrices().delivery)+'</s></span>':'<span class="free"><s>'+kd(currentPrices().delivery)+'</s> Free</span>',state.mode==='Delivery')}
     ${reveal('club','Club fee','<span>'+summaryValue(currentPrices().club.fee)+'</span>',club)}
   </section>`;
 }
@@ -952,6 +994,7 @@ const deliveryInstructions = () => state.instructions || 'Hand it to me';
 const recipient = () => state.recipient ?? 'Lee +1 404 2324 2434';
 const checkoutArrow = '<img class="checkout-arrow" src="assets/checkout-arrow.svg" alt="">';
 function checkoutPromoMode(){
+ if (deliveryFee()) return 'delivery';
  if(clubSelected()||clubEligible()&&!voucherSuccessVisible)return 'club';
  if(packSelected()||packEligible())return 'pack';
  if(regularDiscount())return 'applied';
@@ -975,7 +1018,7 @@ function checkoutFooter() {
       <button data-action="pay">Pay</button>
     </div>
   </div>
-  <button class="promo-strip${applied?' applied':''}" data-promo-mode="${mode}" data-selected="${upsell&&selected}" data-action="${action}" aria-pressed="${upsell&&selected}" aria-label="${upsell?(selected?'Remove ':'Add ')+(club?'Club':'voucher pack'):(applied?'Undo':saving()?'Apply':'Add item')}">
+  <button class="promo-strip${applied?' applied':''}" data-promo-mode="${mode}" data-delivery="${mode === 'delivery'}" data-selected="${upsell&&selected}" data-action="${action}" aria-pressed="${upsell&&selected}" aria-label="${upsell?(selected?'Remove ':'Add ')+(club?'Club':'voucher pack'):(applied?'Undo':saving()?'Apply':'Add item')}">
     <span class="voucher-mark-wrap" aria-hidden="true"><span class="promo-mark promo-mark-offer">${offerIcon()}</span><span class="promo-mark promo-mark-club">${promoTicket('club')}</span><span class="promo-mark promo-mark-pack">${promoTicket('pack')}</span><span class="promo-mark promo-mark-applied">${promoTicket("applied")}</span></span>
     <span class="promo-copy">
       <strong aria-live="polite">${label}</strong>
@@ -1050,6 +1093,7 @@ function escapeText(text) {
 function reviewPage() {
   draftOrder = {name:activeShopName(), shop:state.cartShop, items: structuredClone(state.cart), mode: state.mode, address: state.address, payment: state.payment,
     total: payAmount(), saved: discount() + memberSaving() + clubExtra() - offerFee(), market: region, eta: estimatedEnd(), bill: {
+      deliveryPaid: deliveryFee(),
       items: total() + memberSaving(), delivery: state.mode === 'Delivery' ? currentPrices().delivery : 0,
       promotions: itemPrices().reduce((sum, item) => sum + item.saving, 0),
       voucher: storeDiscount(), visa: visaSaving(), club: clubExtra() + memberSaving(), fee: offerFee()
@@ -1158,6 +1202,7 @@ function patchCheckout(target, updated) {
   const nextStrip = updated.querySelector('.promo-strip');
   const applied = nextStrip.classList.contains('applied');
   strip.classList.toggle('applied', applied);strip.classList.remove('is-dismissed');
+  strip.dataset.delivery=nextStrip.dataset.delivery;
   strip.dataset.promoMode=nextStrip.dataset.promoMode;strip.dataset.selected=nextStrip.dataset.selected;
   setMotionContent(strip.querySelector('.voucher-action-label'),nextStrip.querySelector('.voucher-action-label').innerHTML,true);
   strip.querySelector('.pack-details').hidden=nextStrip.querySelector('.pack-details').hidden;
@@ -1212,7 +1257,11 @@ function showPage(route, editingItem = null, direction = 1) {
   clearInterval(countdown);
   clearInterval(trackingTimer);
   clearTimeout(voucherStripTimer);
-  if(route==='checkout'&&previous!=='checkout')voucherSuccessVisible=false;
+  if (route === 'checkout' && previous !== 'checkout') {
+    voucherSuccessVisible = false;
+    clearTimeout(unlockTimer);
+    unlockNotice = null;
+  }
   page = route;
   if (route === 'tracking' && !state.orders[history.state?.orderIndex]) return showPage('orders');
   updateBrowserChrome(route);
@@ -1444,8 +1493,8 @@ document.addEventListener('click', event => {
     jump(data.section);
   } else if (data.mode) {
     state.mode = data.mode;
+    updateStore();
     if (page === 'checkout') render();
-    else updateStore();
   } else if (data.filter) {
     if (filter !== Number(data.filter)) filterExtras(Number(data.filter));
   } else if (data.plus) changeLine(data.plus, 1);

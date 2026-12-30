@@ -8,7 +8,7 @@ const marketPrices = {
     pizzas: [4000, 3500, 3500, 5000, 4500, 3500], ranch: 4500,
     pizzaSize: [0, 1000, 2000], crust: [0, 0, 0, 500, 650], toppings: [250, 500, 200, 200, 350, 200],
     sides: [1250, 1000, 2500, 750], drinks: [4000, 3000], cup: [0, 500, 1000],
-    upgrades: [300, 400, 500], delivery: 1000, minimum: 500, filters: [1000, 2000],
+    upgrades: [300, 400, 500], delivery: 1000, freeDeliveryAt: 2000, minimum: 500, filters: [1000, 2000],
     offers: {burger: [[3000, 30, 1200], [2500, 20, 800]], grill: [[2500, 20, 1000]],
       pizza: [[7500, 15, 1500]], coffee: [[2000, 20, 700]]},
     club: {fee: 299, oldFee: 3500, maxExtra: 1200}, pack: {fee: 290, maxVoucher: 1000}
@@ -20,7 +20,7 @@ const marketPrices = {
     pizzas: [4000, 3500, 3500, 5500, 4500, 3500], ranch: 4500,
     pizzaSize: [0, 1000, 2000], crust: [0, 0, 0, 600, 800], toppings: [300, 500, 200, 200, 400, 200],
     sides: [1600, 1200, 2900, 1000], drinks: [1600, 1400], cup: [0, 400, 800],
-    upgrades: [400, 500, 600], delivery: 700, minimum: 500, filters: [1000, 2000],
+    upgrades: [400, 500, 600], delivery: 700, freeDeliveryAt: 2500, minimum: 500, filters: [1000, 2000],
     offers: {burger: [[3500, 30, 1500], [3000, 20, 1000]], grill: [[3000, 20, 1200]],
       pizza: [[7500, 15, 1500]], coffee: [[1600, 20, 600]]},
     club: {fee: 350, oldFee: 2500, maxExtra: 1200}, pack: {fee: 350, maxVoucher: 1000}
@@ -32,7 +32,7 @@ const marketPrices = {
     pizzas: [9000, 8000, 8000, 11500, 10000, 8000], ranch: 9800,
     pizzaSize: [0, 2500, 5000], crust: [0, 0, 0, 1200, 1500], toppings: [800, 1200, 500, 500, 1000, 500],
     sides: [2500, 2000, 4800, 1800], drinks: [3600, 2800], cup: [0, 600, 1200],
-    upgrades: [500, 700, 1000], delivery: 1000, minimum: 1200, filters: [2000, 5000],
+    upgrades: [500, 700, 1000], delivery: 1000, freeDeliveryAt: 5000, minimum: 1200, filters: [2000, 5000],
     offers: {burger: [[5500, 30, 2200], [4500, 20, 1500]], grill: [[6000, 20, 2000]],
       pizza: [[16000, 15, 3000]], coffee: [[3500, 20, 1000]]},
     club: {fee: 600, oldFee: 3900, maxExtra: 2000}, pack: {fee: 600, maxVoucher: 1500}
@@ -66,6 +66,19 @@ function menuPrices(market) {
 
 const menuByMarket = Object.fromEntries(Object.keys(marketPrices).map(market => [market, menuPrices(market)]));
 const currentPrices = () => marketPrices[region];
+// Item discounts and Club prices count towards the threshold. Checkout vouchers do not.
+function deliveryFee(shop = state.cartShop, subtotal = total()) {
+  if (state.mode !== 'Delivery' || shop !== 'grill') return 0;
+  return subtotal < currentPrices().freeDeliveryAt ? currentPrices().delivery : 0;
+}
+
+function deliveryAmount(value) {
+  return kd(value).replace(/([.,]\d*?)0+$/, '$1').replace(/[.,]$/, '');
+}
+
+function deliveryOffer() {
+  return deliveryAmount(currentPrices().delivery) + ' · Free at ' + deliveryAmount(currentPrices().freeDeliveryAt);
+}
 const sampleTiers = [[3000, 30, 900], [2000, 30, 600]];
 const offerTiers = (shop = state.cartShop, market = region) =>
   marketPrices[market].offers[shop] || sampleTiers;

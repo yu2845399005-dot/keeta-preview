@@ -55,7 +55,7 @@ const restaurants = [
   {name:storeName, photo:'cover.png', rating:4.8, reviews:'500+', time:'15-30', cuisine:'Lanches',
     top:true, offer:'30% off'},
   {name:grillName, photo:'grill/prawn.jpg', rating:4.8, reviews:'500+', time:'15-30',
-    distance:1.5, cuisine:'Indian', offer:'Save more with Club'},
+    distance:1.5, cuisine:'Indian', fee:true, offer:'Save more with Club'},
   {name:pizzaShopName, photo:'pizza', rating:4.8, reviews:'500+', time:'20-35',
     distance:1.9, cuisine:'Pizza', offer:'25% off selected pizzas'},
   {name:coffeeShopName, photo:'coffee-latte.png', rating:4.8, reviews:'500+', time:'10-20',
@@ -145,7 +145,7 @@ function renderBrands(expanded = false) {
   brandRail.innerHTML = entries.map(({name, logo, route, time}) =>
     `<button data-brand="${name}" data-page="${route}" aria-label="${name}">
       <img src="${logo}" alt="">
-      ${brazil ? '' : `<span><strong>${name}</strong><small><b>Free</b> · ${time} min</small></span>`}
+      ${brazil ? '' : `<span><strong>${name}</strong><small>${route === 'grill-store' ? deliveryAmount(currentPrices().delivery) : '<b>Free</b>'} · ${time} min</small></span>`}
     </button>`
   ).join('');
   brandRail.scrollLeft = 0;
@@ -286,7 +286,7 @@ function restaurantCard(shop) {
   const isCoffee = shop.name === coffeeShopName;
   const isGrillShop = shop.name === grillName;
   const logo = shop.market === 'HK' ? '<img src="'+shop.logo+'" alt="">' : shop.route ? '' : isGrillShop ? '<img src="'+merchantLogo('grill')+'" alt="">' : isCoffee ? '<img src="assets/coffee-logo.svg" alt="">' : isBurger ? '<img src="assets/home/biryani.png" alt="">' : isPizza ? '<img src="'+pizzaArt.logo+'" alt="">' : '';
-  const fee = shop.fee ? '<span data-delivery-fee></span>' : '<b>Free</b>';
+  const fee = isGrillShop ? deliveryOffer() : shop.fee ? '<span data-delivery-fee></span>' : '<b>Free</b>';
   const offer = isGrillShop ? '<span class="restaurant-offers"><em class="club-listing"><img src="assets/grill/badge.svg" alt="">Save more with Club</em></span>' : shop.offer ? `<span class="restaurant-offers">
     <em>${shop.route || shop.selection || isBurger ? '<img src="assets/home/offer-ticket.png" alt="">' : ''}${shop.offer}
       ${isBurger ? kd(offerTiers('burger')[0][0]) + '+' : ''}${!shop.route && shop.selection ? '<span data-offer-amount></span>' : ''}</em>
@@ -509,7 +509,7 @@ function showSuggestions() {
     name.textContent = shop.name;
     const details = document.createElement('small');
     const delivery = document.createElement('b');
-    delivery.textContent = shop.fee ? kd(shop.fee * 1000) : 'Free';
+    delivery.textContent = shop.name === grillName ? deliveryOffer() : shop.fee ? kd(shop.fee * 1000) : 'Free';
     details.append(delivery, ' · ' + shop.time.replace('-', '–') + ' min');
     if (shop.distance) details.append(' · ' + shop.distance + ' km');
     label.append(name, details);
