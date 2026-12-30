@@ -105,6 +105,35 @@ const sampleShops = [
 }));
 const pizzaMenu = sampleShops.find(shop => shop.name === 'Pizza Hut');
 sampleShops.push({...pizzaMenu, name:'Papa Johns', logo:'assets/search/papa.png', time:'15-29', offer:'20% off'});
+const ksaShops = [
+  ["Let's Pizza spaghetti barbecue", 'pizza', 'Pizza', [
+    ['Penne Pink Sauce', 'penne', 44170, 58900],
+    ['Pepperoni Pizza', 'assets/pizza/signature-0-menu.webp', 1800],
+    ['Margherita', 'assets/pizza/signature-2-menu.webp', 1600]
+  ]],
+  ['Coffee House', 'pumpkin', 'Coffee', [
+    ['Pumpkin cold brew', 'pumpkin', 23560, 42830],
+    ['Arabic coffee', 'assets/home/br/iced.png', 18710, 26720],
+    ['Caffè Latte', 'assets/coffee-latte', 1600]
+  ]],
+  ['Sweet Bites', 'lotus', 'Dessert', [
+    ['Lotus Cheese Cake', 'lotus', 26500, 44170],
+    ['Classic Luqaimat', 'luqaimat', 18710, 26720],
+    ['Chocolate Cake', 'assets/home/chocolate', 1400]
+  ]],
+  ['Chicken Kitchen', 'combo', 'Chicken', [
+    ['Keeta Exclusive Combo', 'combo', 27980, 39960],
+    ['All English Wrap', 'wrap', 41130, 57180],
+    ['Pro', 'assets/home/br/pro.png', 23400, 52000]
+  ]]
+].map(([name, logo, cuisine, menu]) => ({
+  name, cuisine, time:'15-30', logo:resultImage('assets/home/ksa/' + logo),
+  market:'KSA', rating:4.7, reviews:'500+', pickup:true, fee:0, offer:'',
+  products:menu.map(([name, image, price, old]) => ({
+    name, price, old, photo:image.split('/').pop().split('.')[0],
+    image:resultImage(image.startsWith('assets/') ? image : 'assets/home/ksa/' + image)
+  }))
+}));
 const brazilShops = [
   ['Brilhantini', 'cupcake', 'Dessert', '20-30', [
     ['Fatia Café com chocolate meio amargo', 'cup', 2340, 5200],
@@ -138,14 +167,15 @@ const brazilShops = [
     name, price, old, photo, image:resultImage(photo.includes('/') || photo.includes('.') ? photo : 'assets/home/br/' + photo)
   }))
 }));
-const brazilFeed = [
+const feedDetails = [
   {photo:'home/br/shan.png', top:true, distance:1.9, reviews:'1000+', offer:'20% off R$80'},
   {photo:'home/br/hardees.png', rank:'#9 Steak', distance:1.9, reviews:'1000+'},
   {photo:'home/br/joe.png', rating:4.5, distance:3.6, offer:'15% off R$60', selection:'25% off select'},
   {photo:'home/br/turkey.png', rating:4.2, distance:5.6, fee:3, rank:'#10 Steak', reviews:'1000+'}
 ];
-brazilFeed.forEach((data, index) => Object.assign(brazilShops[index + 5], data));
-sampleShops.push(...brazilShops);
+const brazilFeed = brazilShops.slice(-feedDetails.length);
+brazilFeed.forEach((shop, index) => Object.assign(shop, feedDetails[index]));
+sampleShops.push(...brazilShops, ...ksaShops);
 const searchShops = [...orderableShops, ...sampleShops];
 const marketShops = () => searchShops.filter(shop => !shop.market || shop.market === region);
 for (const shop of sampleShops) {
@@ -159,6 +189,9 @@ for (const shop of sampleShops) {
   searchMerchants.set(key, shop);
   if (state.carts[key]?.length || state.orders.some(order => order.shop === key)) registerSearchProducts(shop);
 }
+const ksaFeed = brazilFeed.map(shop => ({
+  ...shop, offer:shop.offer.replace(/R\$\d+/, 'KD 6.000')
+}));
 function registerSearchProducts(shop) {
   if (catalog[shop.ids[0]]) return;
   for (const item of shop.products) catalog[item.id] = [item.name, item.price, item.old || 0, item.image];
