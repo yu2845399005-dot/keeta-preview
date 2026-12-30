@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="meal.css?v=20261229-1652">
   <link rel="stylesheet" href="pizza.css?v=20261229-1645">
   <link rel="stylesheet" href="journey.css?v=20261230-1036">
-  <link rel="stylesheet" href="home.css?v=20261230-1210">
+  <link rel="stylesheet" href="home.css?v=20261230-1225">
   <link rel="stylesheet" href="tabs.css?v=20261230-1028">
   <link rel="preload" as="image" href="assets/grill/cover.jpg" fetchpriority="low">
   <link rel="preload" as="image" href="assets/grill/offer.svg" fetchpriority="low">
@@ -23,14 +23,14 @@
   <script defer src="preview-assets.js"></script>
   <script defer src="pizza-art.js?v=20261229-1605"></script>
   <script defer src="tabs.js?v=20261229-1818"></script>
-  <script defer src="journey.js?v=20261230-1133"></script>
-  <script defer src="home.js?v=20261230-1215"></script>
-  <script defer src="search-results.js?v=20261230-1210"></script>
-  <script defer src="search-product.js?v=20261230-1210"></script>
+  <script defer src="journey.js?v=20261230-1225"></script>
+  <script defer src="home.js?v=20261230-1225"></script>
+  <script defer src="search-results.js?v=20261230-1225"></script>
+  <script defer src="search-product.js?v=20261230-1225"></script>
   <script defer src="meal.js?v=20261229-1615"></script>
   <script defer src="pizza.js?v=20261229-1645"></script>
   <script defer src="coffee.js?v=20261229-1705"></script>
-  <script defer src="region.js?v=20261230-1133"></script>
+  <script defer src="region.js?v=20261230-1225"></script>
 </head>
 <body>
   <main class="home">
@@ -113,6 +113,7 @@
           <button data-free-delivery aria-pressed="false">Free Delivery</button>
           <button data-fast aria-pressed="false">Under 30 min</button>
           <button data-rated aria-pressed="false">Ratings 4.0</button>
+          <button data-new aria-pressed="false">New</button>
         </div>
         <div class="restaurant-list"></div>
       </div>
@@ -246,6 +247,7 @@
     <div class="region-options" id="region-options" role="group" aria-label="Region" hidden>
       <button data-region-choice="KSA" aria-pressed="true">KSA</button>
       <button data-region-choice="BR" aria-pressed="false">巴西</button>
+      <button data-region-choice="HK" aria-pressed="false">香港</button>
     </div>
     <button class="region-ball" aria-label="切换地区" aria-expanded="false" aria-controls="region-options"></button>
   </div>

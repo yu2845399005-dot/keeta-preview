@@ -883,3 +883,111 @@ html .home-feed.discovering { background:white; }
 [data-region="KSA"] .brands button:nth-child(3) strong { white-space:nowrap; }
 [data-region="KSA"] .restaurant-photo img:first-child { object-fit:cover; border-radius:var(--gutter); }
 [data-region="KSA"] .restaurant-info strong { font-size:var(--body); }
+
+/* Hong Kong home */
+[data-region="HK"] [data-free-delivery], :root:not([data-region="HK"]) [data-new] { display:none; }
+[data-region="HK"] .home-body { padding-top:calc(24 * var(--u)); }
+[data-region="HK"] .category-grid:first-child { row-gap:calc(40 * var(--u)); }
+[data-region="HK"] .category-progress { margin-top:calc(32 * var(--u)); }
+[data-region="HK"] .banners { margin-top:calc(36 * var(--u)); }
+.hk-banner {
+  display:flex;
+  position:relative;
+  flex-direction:column;
+  align-items:flex-start;
+  width:calc(662 * var(--u));
+  height:calc(200 * var(--u));
+  padding:calc(29 * var(--u)) calc(43 * var(--u));
+  overflow:hidden;
+  text-align:left;
+  border-radius:var(--gutter);
+  background:#ffe566;
+  font-size:calc(20 * var(--u));
+  line-height:calc(28 * var(--u));
+}
+.hk-banner strong { font-size:calc(36 * var(--u)); line-height:calc(50 * var(--u)); }
+.hk-banner .hk-claim {
+  margin-top:auto;
+  background:#000;
+  color:white;
+  font-size:var(--small);
+  font-weight:500;
+  border-radius:calc(8 * var(--u));
+  padding:calc(8 * var(--u)) calc(16 * var(--u));
+  line-height:calc(30 * var(--u));
+}
+.hk-banner img {
+  position:absolute;
+  width:calc(318 * var(--u));
+  right:calc(-14 * var(--u));
+  top:calc(39 * var(--u));
+  height:calc(168 * var(--u));
+  object-fit:contain;
+}
+.hk-banner:nth-child(2) {
+  color:white;
+  background:linear-gradient(to right,#009963 66%,#00b978 66%);
+}
+.hk-banner:nth-child(2) img { top:calc(19 * var(--u)); height:calc(216 * var(--u)); }
+[data-region="HK"] .home-offers { margin-top:calc(60 * var(--u)); }
+.hk-premium {
+  padding-block:var(--gutter);
+  border-radius:var(--round);
+  background:linear-gradient(transparent,white),linear-gradient(155deg,#f0e6d599,#fff7e799,#f4f2e199);
+}
+.hk-premium h2 img { width:calc(234 * var(--u)); height:calc(48 * var(--u)); transform:none; }
+.hk-premium .rail button { width:calc(434 * var(--u)); gap:calc(6 * var(--u)); color:#666; }
+.hk-premium .rail strong { color:#000; font-weight:500; }
+.hk-premium-photo {
+  position:relative;
+  overflow:hidden;
+  width:100%;
+  height:calc(266 * var(--u));
+  border-radius:var(--gutter);
+  margin-bottom:calc(8 * var(--u));
+}
+.hk-premium-photo img:first-child { width:100%; height:100%; object-fit:cover; }
+.hk-premium-photo::after {
+  content:"";
+  position:absolute;
+  inset:auto 0 0;
+  height:calc(140 * var(--u));
+  background:linear-gradient(transparent,rgba(23,20,20,.6) 44%,#171414);
+}
+.hk-premium-photo img + img, .hk-premium-photo strong {
+  position:absolute;
+  z-index:1;
+  left:calc(16 * var(--u));
+}
+.hk-premium-photo img + img {
+  bottom:calc(66 * var(--u));
+  width:calc(44 * var(--u));
+  height:calc(44 * var(--u));
+  border-radius:calc(12 * var(--u));
+}
+.hk-premium .hk-premium-photo strong {
+  bottom:calc(16 * var(--u));
+  color:white;
+  font-size:var(--body);
+  font-weight:600;
+}
+[data-region="HK"] .daily-offers { margin-top:calc(30 * var(--u)); }
+[data-region="HK"] .home-body .brand-heading h2 { font-size:var(--round); }
+[data-region="HK"] .home-body > .brand-heading { margin:calc(60 * var(--u)) 0 var(--small); }
+[data-region="HK"] .br-offer-price { color:var(--red); }
+[data-region="HK"] .br-offer-art { border-radius:var(--gutter); }
+[data-region="HK"] .br-offer-art em { box-shadow:0 0 0 calc(8 * var(--u)) white; }
+[data-region="HK"] .brands img {
+  width:calc(112 * var(--u));
+  height:calc(112 * var(--u));
+  border-radius:var(--gutter);
+  padding:0;
+  background:none;
+  object-fit:cover;
+}
+[data-region="HK"] .brands button { padding:0; gap:calc(16 * var(--u)); }
+[data-region="HK"] .brands button:nth-child(3) img { padding:calc(16 * var(--u)); background:#eb0000; }
+[data-region="HK"] .brands button:nth-child(4) img { padding:calc(13 * var(--u)); background:white; }
+[data-region="HK"] .brands button:first-child img { background:white; }
+[data-region="HK"] .restaurant-info strong { font-size:var(--body); }
+[data-region="HK"] .restaurant-photo img + img { border-radius:calc(12 * var(--u)); }

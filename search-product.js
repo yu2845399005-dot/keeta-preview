@@ -8,7 +8,8 @@ function configureSearchMerchant(shop) {
   $('.store .identity h1').firstChild.textContent = shop.name + ' ';
   $('.store-title').textContent = shop.name;
   $('.store .identity p').textContent = shop.cuisine + ' · ' + shop.time + 'min';
-  $('.store .identity p:last-child').textContent = shop.fee ? kd(shop.fee * 1000) + ' delivery' : 'Free delivery';
+  const fee = shop.market === 'HK' ? '$' + shop.fee : kd(shop.fee * 1000);
+  $('.store .identity p:last-child').textContent = shop.fee ? fee + ' delivery' : 'Free delivery';
   $('.store .photos img:first-child').src = second.image;
   $('.store .photos img:last-child').src = first.image;
   $('.store .offers').innerHTML = shop.offer ? '<div><img src="assets/offer.svg" alt=""><strong>' + shop.offer + '</strong></div>' : '';

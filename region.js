@@ -13,7 +13,7 @@ function showRegionOptions(open) {
 
 function applyRegion() {
   document.documentElement.dataset.region = region;
-  regionBall.setAttribute('aria-label', '切换地区，当前'+(region === 'BR' ? '巴西' : 'KSA'));
+  regionBall.setAttribute('aria-label', '切换地区，当前' + regionChoices.find(button => button.dataset.regionChoice === region).textContent);
   regionChoices.forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.regionChoice === region));
   });

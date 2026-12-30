@@ -2,14 +2,19 @@ const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const regions = {
   KSA: {city: 'Riyadh', unit: 'KD', header: '#FFE41E'},
-  BR: {city: 'Sao Paulo', unit: 'R$', header: '#00D89B'}
+  BR: {city: 'Sao Paulo', unit: 'R$', header: '#00D89B'},
+  HK: {city: 'Hong Kong', unit: '$', header: '#FFE41E'}
 };
-let region = sessionStorage.getItem('keeta-region') === 'BR' ? 'BR' : 'KSA';
+const savedRegion = sessionStorage.getItem('keeta-region');
+let region = Object.hasOwn(regions, savedRegion) ? savedRegion : 'KSA';
 document.documentElement.dataset.region = region;
 const currency = (market = region) => regions[market].unit;
 // The demo uses the same amounts for both markets, with 1 KD displayed as R$ 10,00.
-const money = (fils, market = region) => market === 'BR' ? (fils / 100).toFixed(2).replace('.', ',') : (fils / 1000).toFixed(3);
-const kd = (fils, market = region) => currency(market) + ' ' + money(fils, market);
+function money(fils, market = region) {
+  if (market === 'HK') return (fils / 100).toFixed(2);
+  return market === 'BR' ? (fils / 100).toFixed(2).replace('.', ',') : (fils / 1000).toFixed(3);
+}
+const kd = (fils, market = region) => currency(market) + (market === 'HK' ? '' : ' ') + money(fils, market);
 const cityName = () => state.cities?.[region] || (region === 'KSA' && state.city) || regions[region].city;
 const storeName = 'Biryani Pot - Savour';
 const coffeeShopName = 'Café Verde';
@@ -768,7 +773,7 @@ function storePromotion(){
  const crossing=unlockedShop===state.cartShop&&unlockedTier===tier&&tier>0,pending=crossing&&Date.now()<unlockReadyAt;
  const unlocked=!pending&&(tier===2000||crossing);
  const label = unlocked ? '<em>30% off</em> coupon unlocked!' :
-   'Add '+(region==='BR'?kd(goal-subtotal):'KD '+Number(money(goal-subtotal)))+' to save '+(tier?'an extra ':'')+'<em>'+(region==='BR'?kd(1000):'KD 1')+'</em>';
+   'Add '+(region==='KSA'?'KD '+Number(money(goal-subtotal)):kd(goal-subtotal))+' to save '+(tier?'an extra ':'')+'<em>'+(region==='KSA'?'KD 1':kd(1000))+'</em>';
  return {unlocked, pending, progress:pending||unlocked?100:Math.min(100,subtotal/goal*100), label};
 }
 function updateStorePromotion(){
@@ -828,6 +833,7 @@ function cartPage() {
 }
 const extraIds = ['curry','brisket','burger','noodles','soup','fries','cola','pie','sprite','curly','orange','meal','classic','double','chicken','bacon'];
 function extraFilters() {
+  if (region === 'HK') return ['Recommended', '$0 - $10', '$10 - $20', '$20+'];
   return region==='BR' ? ['Recommended','R$ 0 - R$ 10','R$ 10 - R$ 20','R$ 20+'] : ['Recommended', 'KWD 0 - KWD1', 'KWD 1 - KWD2', 'KWD 2+'];
 }
 function setupExtras() {

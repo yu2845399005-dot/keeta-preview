@@ -44,6 +44,7 @@ const groceryMenu = [
   ['Fanta Orange', 'assets/orange', 600], ['Chocolate', 'assets/home/chocolate', 900]
 ];
 function resultImage(name) {
+  if (name.startsWith('data:')) return name;
   const path = name.startsWith('assets/') ? name : 'assets/search/' + name;
   const file = path.includes('.') ? path : path + '.png';
   return typeof previewAsset === 'function' ? previewAsset(file) : file;
@@ -175,7 +176,52 @@ const feedDetails = [
 ];
 const brazilFeed = brazilShops.slice(-feedDetails.length);
 brazilFeed.forEach((shop, index) => Object.assign(shop, feedDetails[index]));
-sampleShops.push(...brazilShops, ...ksaShops);
+const hkDrinks = [
+  ['Iced Green Tea & Lemonade', 'assets/coffee-tea.svg', 1300],
+  ['Mango Shake', 'assets/home/juice-food', 1500],
+  ['Caffè Latte', 'assets/coffee-latte', 1600]
+];
+const hkShops = [
+  ['sen-ryo（MOKO）', 'sen-logo.jpg', 'Japanese', [
+    ['Japanese Noodles', 'sen', 6800], ['Healthy Salad', 'assets/home/hk/healthy.png', 3200], ['Rice Noodles', 'assets/search/rice-noodles.jpg', 4800]
+  ], {cover:'sen.png', distance:0.4, time:'30', tier:'$$$'}],
+  ['Bushra', 'bushra-logo', 'Grill', [
+    ['Spring Rolls', 'bushra.webp', 4800], ['Prawn Skewers', 'assets/grill/prawn.jpg', 6800]
+  ], {cover:'bushra.webp', distance:0.4, time:'30', tier:'$$', fee:6}],
+  ['The One Lemon Tea', 'lemon', 'Tea', hkDrinks],
+  ['CHICHA s', 'chicha', 'Tea', hkDrinks],
+  ['Hong Kong Desserts', 'dessert', 'Dessert', sweetsMenu],
+  ['Breakfast House', 'wrap-logo', 'Meals', [
+    ['All English Wrap', 'wrap', 4113, 5718], ['Caffè Latte', 'assets/coffee-latte', 1600]
+  ]],
+  ['Chicken Kitchen HK', 'combo-logo', 'Chicken', [
+    ['Keeta Exclusive Combo', 'combo', 2798, 3996], ...burgerMenu
+  ]],
+  ['Pasta House', 'penne-logo', 'Italian', [
+    ['Penne Pink Sauce', 'penne', 4417, 5890], ['Creamy Pasta', 'pasta', 2798],
+    ['Pro', 'assets/home/br/pro.png', 2417, 5890]
+  ]],
+  ['DONYIN DINER', 'donyin-logo', 'Japanese', [
+    ['Rice Noodles', 'assets/search/rice-noodles.jpg', 1500], ['Chilli Noodles', 'assets/search/chilli-noodles.jpg', 1900]
+  ], {photo:'search/rice-noodles.jpg', time:'25', reviews:'1000+orders', distance:1.9, offer:'20% off $80', michelin:true}],
+  ['Family Kitchen', 'diner-logo', 'Meals', shawarmaMenu,
+    {photo:'pasta.jpg', time:'10', reviews:'500+orders', distance:1.9, isNew:true}],
+  ['Spicy Hot Pot（Mong Kok Branch）', 'hotpot-logo', 'Chinese', [
+    ['Spicy Hot Pot', 'hotpot', 5800], ['Chilli Noodles', 'assets/search/chilli-noodles.jpg', 1900]
+  ], {photo:'home/hk/hotpot.png', time:'30', reviews:'1000+orders', rating:4.5, distance:3.6, offer:'15% off $60', selection:'25% off select', michelin:true}],
+  ['YAKISSOBA ESTILO', 'yakisoba-logo', 'Japanese', [
+    ['Chilli Noodles', 'assets/search/chilli-noodles.jpg', 1900], ['Rice Noodles', 'assets/search/rice-noodles.jpg', 1500]
+  ], {photo:'search/chilli-noodles.jpg', time:'40', rating:4.2, reviews:'2000+orders', rank:'#2 Steak', distance:5.6, fee:6}]
+].map(([name, logo, cuisine, menu, details]) => ({
+  name, cuisine, market:'HK', logo:resultImage('assets/home/hk/' + logo),
+  time:'15-25', rating:4.8, reviews:'100+orders', pickup:true, fee:0, offer:'', ...details,
+  products:menu.map(([name, photo, price, old]) => ({
+    name, price, old, photo, image:resultImage(['sen','bushra.webp','wrap','combo','penne','hotpot'].includes(photo)
+      ? 'assets/home/hk/' + photo : photo)
+  }))
+}));
+const hkFeed = hkShops.filter(shop => shop.photo);
+sampleShops.push(...brazilShops, ...ksaShops, ...hkShops);
 const searchShops = [...orderableShops, ...sampleShops];
 const marketShops = () => searchShops.filter(shop => !shop.market || shop.market === region);
 for (const shop of sampleShops) {
@@ -220,7 +266,7 @@ function resultProduct(item) {
 
 function resultCard(shop) {
   const card = document.createElement('article');
-  const fee = !shop.fee ? '<b>Free</b>' : kd(shop.fee * 1000);
+  const fee = !shop.fee ? '<b>Free</b>' : shop.market === 'HK' ? '$' + shop.fee : kd(shop.fee * 1000);
   card.innerHTML = `<button class="result-shop">
     <img src="${shop.logo}" loading="lazy" decoding="async" alt="">
     <span class="result-info">
@@ -271,8 +317,10 @@ function showSearchResults(query, scope) {
   resultTabs.forEach(button => button.ariaPressed = String(button.textContent === selectedTab));
   resultFilters.forEach(button => button.ariaPressed = 'false');
   const matches = value => value.toLowerCase().includes(query);
+  const pickup = region === 'HK' && query === 'pickup';
+  if (pickup) resultFilters.find(button => button.dataset.filterBy === 'pickup').ariaPressed = 'true';
   matchingShops = marketShops().filter(shop =>
-    matches(shop.name) || matches(shop.cuisine) || matches(shop.offer || '') ||
+    pickup || matches(shop.name) || matches(shop.cuisine) || matches(shop.offer || '') ||
     matches(shop.keywords || '') || shop.products.some(item => matches(item.name))
   );
   matchingShops.sort((a, b) => Number(matches(b.name)) - Number(matches(a.name)));

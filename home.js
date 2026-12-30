@@ -11,6 +11,10 @@ const homeCategories = [
   ['Chinese','chinese'], ['Brasileira','brazilian'], ['Sweets','sweets'], ['Cafeteria','coffee'],
   ['Ice Cream','ice-cream'], ['Saudável','healthy']
 ];
+const hkCategories = [
+  ['Pickup','pickup'], ['Meal for one','meal'], ['Koupon','koupon'], ['Super Saver','saver'], ['Coffee','coffee'],
+  ['Pizza','pizza'], ['Japanese','japanese'], ['Burgers','burger'], ['Healthy','healthy'], ['Desserts','dessert']
+];
 const categoryPages = [
   homeCategories,
   [['Steak','steak'], ['Cake','cake'], ['Chocolate','chocolate'], ['Burgers','snacks'], ['Noodles','chinese'],
@@ -25,6 +29,11 @@ const brands = [
 const brazilBrands = [
   ['Brilhantini','br/cupcake'], ['Pirus','br/satay'], ['Café São Paulo','br/cafe'],
   ['Pizza Hut','br/pizza'], ['M Grill','br/m'], ['Chicohamburger','br/chico']
+];
+const hkBrands = [
+  ['The One Lemon Tea','hk/lemon',20], ['CHICHA s','hk/chicha',15],
+  ['McDonald','hk/mcdonald',20,'sample-mcdonald-s'], ['HEYTEA','hk/heytea',20,'sample-heytea'],
+  ["Let's Pizza spaghetti barbecue",'hk/pizza-logo',15,'sample-let-s-pizza-spaghetti-barbecue'], ['SATAY KING','hk/satay',15,'sample-satay-king']
 ];
 const bannerRail = $('.banners');
 const ksaBanners = bannerRail.innerHTML;
@@ -106,7 +115,7 @@ for (const rail of [categoryRail, bannerRail, brandRail, $('.br-vouchers'), $('.
 }
 function renderBrands(expanded = false) {
   const brazil = region === 'BR';
-  const cards = brazil ? brazilBrands : brands;
+  const cards = region === 'HK' ? hkBrands : brazil ? brazilBrands : brands;
   brandRail.classList.toggle('expanded', expanded);
   brandButton.ariaExpanded = String(expanded);
   brandButton.firstChild.textContent = expanded ? 'View Less' : 'View More';
@@ -128,11 +137,12 @@ function renderBrands(expanded = false) {
 
 function homeOfferGroup(flash, offers) {
   const brazil = region === 'BR';
-  const title = brazil ? (flash ? 'Flash friday' : 'Daily offers') : (flash ? 'Gathering offers' : 'Offers for you');
+  const hk = region === 'HK';
+  const title = hk ? 'Gathering' : brazil ? (flash ? 'Flash friday' : 'Daily offers') : (flash ? 'Gathering offers' : 'Offers for you');
   const subtitle = brazil ? 'Starting from 4 pm' : 'Up to 50% off';
   const icon = brazil ? 'br/flash' : 'ksa/badge';
-  const action = brazil ? (flash ? 'From <b>R$10</b>' : 'up to 60% off') : (flash ? '' : 'View More');
-  const price = value => brazil ? money(value) : money(value).replace(/0$/, '');
+  const action = hk ? 'up to 40% off' : brazil ? (flash ? 'From <b>R$10</b>' : 'up to 60% off') : (flash ? '' : 'View More');
+  const price = value => region === 'KSA' ? money(value).replace(/0$/, '') : money(value);
   const products = offers.map(([photo, percent, minutes, deliveryFee]) => {
     const shop = marketShops().find(shop => shop.products.some(item => item.photo === photo));
     const item = shop.products.find(item => item.photo === photo);
@@ -140,8 +150,8 @@ function homeOfferGroup(flash, offers) {
     return `<button data-shop="${shop.route}" data-item="${item.id}">
       <span class="br-offer-art">
         <img loading="lazy" src="${item.image}" alt="">
-        ${flash || brazil || photo === 'pro' ? `<em>${percent}% ${flash && brazil ? 'OFF' : 'off'}</em>` : ''}
-        ${flash || !brazil ? '' : `<img class="br-offer-logo" src="${shop.logo}" alt="">`}
+        ${flash || region !== 'KSA' || photo === 'pro' ? `<em>${percent}% ${flash && brazil ? 'OFF' : 'off'}</em>` : ''}
+        ${flash || region === 'KSA' ? '' : `<img class="br-offer-logo" src="${shop.logo}" alt="">`}
       </span>
       <span class="br-offer-price"><small>${currency()}</small>${price(item.price)}<s>${currency()}${price(item.old)}</s></span>
       <span class="br-offer-name">${item.name}</span>
@@ -158,18 +168,51 @@ function homeOfferGroup(flash, offers) {
   </section>`;
 }
 
+function renderHongKongOffers() {
+  bannerRail.innerHTML = ['gathering', 'tea'].map((photo, index) =>
+    `<button data-claim-gathering class="hk-banner">
+      <strong>Best for Gathering</strong><span>${index ? 'Happy' : 'happy'} hour deal</span>
+      <span class="hk-claim">Claim Now</span><img src="assets/home/hk/${photo}.png" alt="">
+    </button>`
+  ).join('');
+  const premium = hkShops.filter(shop => shop.cover).map(shop =>
+    `<button data-page="${shop.route}">
+      <span class="hk-premium-photo">
+        <img src="assets/home/hk/${shop.cover}" alt=""><img src="${shop.logo}" alt="">
+        <strong>${shop.name}</strong>
+      </span>
+      <span>★ <strong>${shop.rating}</strong> · ${shop.tier} · ${shop.reviews}</span>
+      <span>${shop.fee ? '$' + shop.fee : '<b>Free</b>'} · ${shop.time} min · ${shop.distance} km</span>
+    </button>`
+  ).join('');
+  $('.home-offers').innerHTML = `<section class="hk-premium">
+    <div class="brand-heading">
+      <h2><img src="assets/home/hk/premium.png" alt="Keeta Premium"></h2>
+      <button data-show-offers>Exclusive Experience<img src="assets/chevron.svg" alt=""></button>
+    </div>
+    <div class="rail">${premium}</div>
+  </section>` + homeOfferGroup(false, [
+    ['combo',30,28], ['wrap',30,25], ['penne',25,36,'$6'], ['assets/home/br/pro.png',25,33]
+  ]);
+}
+
 function renderHomeOffers() {
   const vouchers = $('.br-vouchers');
   const offers = $('.home-offers');
   vouchers.hidden = region !== 'BR';
-  if (region !== 'BR') {
-    vouchers.replaceChildren();
+  vouchers.replaceChildren();
+  if (region === 'HK') {
+    bannerRail.dataset.market = 'HK';
+    renderHongKongOffers();
+    return;
+  }
+  if (region === 'KSA') {
     offers.innerHTML = homeOfferGroup(true, [
       ['pumpkin',45,28], ['lotus',40,25], ['luqaimat',30,36], ['iced',30,33]
     ]) + homeOfferGroup(false, [
       ['combo',30,28], ['wrap',30,25], ['penne',25,36,'KD 0.600'], ['pro',25,33]
     ]);
-    if (bannerRail.dataset.market === 'BR') bannerRail.innerHTML = ksaBanners;
+    if (bannerRail.dataset.market !== 'KSA') bannerRail.innerHTML = ksaBanners;
     bannerRail.dataset.market = 'KSA';
     return;
   }
@@ -191,22 +234,26 @@ function renderHomeOffers() {
   ]);
 }
 
-$('.br-vouchers').onclick = event => {
-  if (!event.target.closest('[data-use-voucher]')) return;
-  const filters = $('.home-filters');
-  const top = filters.getBoundingClientRect().top - homeFeed.getBoundingClientRect().top;
+function scrollToHomeSection(section) {
+  const top = section.getBoundingClientRect().top - homeFeed.getBoundingClientRect().top;
   const header = homeFeed.querySelector('header').offsetHeight;
   const collapsed = $('.city-row').offsetHeight;
   homeFeed.scrollTo({
     top: homeFeed.scrollTop + top - header + collapsed - 12,
     behavior: reducedMotion.matches ? 'auto' : 'smooth'
   });
-  sortButton.focus({preventScroll:true});
+  section.querySelector('button')?.focus({preventScroll:true});
+}
+$('.br-vouchers').onclick = event => {
+  if (event.target.closest('[data-use-voucher]')) scrollToHomeSection($('.home-filters'));
+};
+bannerRail.onclick = event => {
+  if (event.target.closest('[data-claim-gathering]')) scrollToHomeSection($('.daily-offers'));
 };
 
 $('.home-offers').onclick = event => {
   const button = event.target.closest('button');
-  if (!button) return;
+  if (!button || button.dataset.page) return;
   if (button.hasAttribute('data-show-offers')) {
     const rail = button.closest('section').querySelector('.rail');
     rail.scrollTo({left:rail.scrollLeft ? 0 : rail.scrollWidth, behavior:reducedMotion.matches ? 'auto' : 'smooth'});
@@ -221,7 +268,7 @@ function restaurantCard(shop) {
   const isPizza = shop.name === pizzaShopName;
   const isCoffee = shop.name === coffeeShopName;
   const isGrillShop = shop.name === grillName;
-  const logo = shop.route ? '' : isGrillShop ? '<img src="'+merchantLogo('grill')+'" alt="">' : isCoffee ? '<img src="assets/coffee-logo.svg" alt="">' : isBurger ? '<img src="assets/home/biryani.png" alt="">' : isPizza ? '<img src="'+pizzaArt.logo+'" alt="">' : '';
+  const logo = shop.market === 'HK' ? '<img src="'+shop.logo+'" alt="">' : shop.route ? '' : isGrillShop ? '<img src="'+merchantLogo('grill')+'" alt="">' : isCoffee ? '<img src="assets/coffee-logo.svg" alt="">' : isBurger ? '<img src="assets/home/biryani.png" alt="">' : isPizza ? '<img src="'+pizzaArt.logo+'" alt="">' : '';
   const fee = shop.fee ? '<span data-delivery-fee></span>' : '<b>Free</b>';
   const offer = isGrillShop ? '<span class="restaurant-offers"><em class="club-listing"><img src="assets/grill/badge.svg" alt="">Save more with Club</em></span>' : shop.offer ? `<span class="restaurant-offers">
     <em>${shop.route || shop.selection || isBurger ? '<img src="assets/home/offer-ticket.png" alt="">' : ''}${shop.offer}
@@ -230,7 +277,8 @@ function restaurantCard(shop) {
   return `<button class="restaurant" ${shop.route ? 'data-page="' + shop.route + '"' : isGrillShop ? 'data-page="grill-store"' : isCoffee ? 'data-page="coffee-store"' : isBurger ? 'data-page="store"' : isPizza ? 'data-pizza-shop data-page="pizza-store"' : 'data-preview'}>
     <span class="restaurant-photo"><img loading="lazy" src="${isPizza ? pizzaArt.hero : previewAsset(`assets/${shop.photo}`)}" alt="">${logo}</span>
     <span class="restaurant-info"><strong>${shop.name}</strong>
-      <span><img class="rating-star" src="assets/home/rating-star.svg" alt="Rating"><b>${shop.rating}</b> (${shop.reviews})
+      <span><img class="rating-star" src="assets/home/rating-star.svg" alt="Rating"><b>${shop.rating}</b> ${shop.market === 'HK' ? shop.reviews : '(' + shop.reviews + ')'}
+        ${shop.michelin ? ' · <b>MICHELIN</b>' : ''}
         ${shop.top ? ' · <img src="assets/home/top-badge.png" alt=""><b>TOP</b>' : ''}</span>
       ${shop.rank ? '<span><img src="assets/home/rank.png" alt="">' + shop.rank + ' <img class="rank-arrow" src="assets/chevron.svg" alt=""></span>' : ''}
       <span>${fee} · ${shop.time}min${shop.distance ? ' · ' + shop.distance + 'km' : ''}</span>
@@ -241,7 +289,7 @@ function restaurantCard(shop) {
 function updateHomePrices() {
   updateStaticPrices(restaurantList);
   restaurantList.querySelectorAll('[data-delivery-fee]').forEach(node => {
-    node.innerHTML = region==='BR' ? 'R$3' : '<img src="assets/home/delivery-fee.png" alt="SAR">6';
+    node.innerHTML = region === 'HK' ? '$6' : region==='BR' ? 'R$3' : '<img src="assets/home/delivery-fee.png" alt="SAR">6';
   });
   restaurantList.querySelectorAll('[data-offer-amount]').forEach(node => {
     node.innerHTML = region==='BR' ? ' R$ 60' : '<img src="assets/home/currency.png" alt="SAR">60';
@@ -250,11 +298,16 @@ function updateHomePrices() {
 
 function refreshHomeRegion() {
   const brazil = region === 'BR';
+  const hk = region === 'HK';
+  $('[data-new]').ariaPressed = 'false';
   $('[data-free-delivery]').ariaPressed = 'false';
   $('[data-fast]').ariaPressed = $('[data-rated]').ariaPressed = 'false';
   $('.br-benefits').hidden = !brazil;
   renderHomeOffers();
   renderBrands();
+  const offers = $('.home-offers');
+  if (hk) bannerRail.after(offers);
+  else brandRail.after(offers);
   cuisineButton.dataset.label = brazil ? 'Meal vouchers' : 'Cuisines';
   cuisineButton.firstChild.textContent = cuisineButton.dataset.label;
   cuisineButton.ariaPressed = 'false';
@@ -264,15 +317,20 @@ function refreshHomeRegion() {
   $('.bottom-tabs [data-page="home"] img:last-child').src = brazil ? 'assets/home/br-home.svg' : 'assets/home/home.svg';
   $('.bottom-tabs [data-page="profile"] img:last-child').src = brazil ? 'assets/home/br-profile.svg' : 'assets/tabs/profile-active.svg';
   categoryRail.querySelectorAll('.category-grid:first-child button').forEach((button, i) => {
-    const [name, image] = (brazil ? brazilCategories : homeCategories)[i];
+    const [name, image] = (hk ? hkCategories : brazil ? brazilCategories : homeCategories)[i];
     button.lastChild.textContent = button.dataset.category = name;
-    const path = 'assets/home/' + (brazil ? 'br/' : '') + image + '.png';
+    const path = 'assets/home/' + (hk ? 'hk/' : brazil ? 'br/' : '') + image + '.png';
     button.querySelector('img').src = typeof previewAsset === 'function' ? previewAsset(path) : path;
   });
+  bannerRail.scrollLeft = categoryRail.scrollLeft = 0;
   if (!homeFeed.classList.contains('discovering')) homeFeed.scrollTop = 0;
 }
 
 let searchScope = '';
+function homeRestaurants() {
+  const regionalFeed = region === 'HK' ? hkFeed : region === 'BR' ? brazilFeed : ksaFeed;
+  return [...restaurants, ...regionalFeed];
+}
 function displayRestaurants(scope = searchScope) {
   searchScope = scope;
   const query = homeSearch.value.toLowerCase().trim();
@@ -288,13 +346,14 @@ function displayRestaurants(scope = searchScope) {
   homeFeed.classList.remove('showing-results');
   $('.search-results').hidden = true;
   const matchesMenu = Object.keys(catalog).some(id => !id.startsWith('sample-') && !coffeeIds.includes(id) && !grillIds.includes(id) && catalog[id][0].toLowerCase().includes(query));
-  const feed = [...restaurants, ...(region === 'BR' ? brazilFeed : ksaFeed)];
+  const feed = homeRestaurants();
   const filtered = feed.filter(shop => {
     if (scope === 'Grocery') return false;
     if (homeFilter.cuisine && (region === 'BR' ? !shop.offer.includes(homeFilter.cuisine) : homeFilter.cuisine !== shop.cuisine)) return false;
     if ($('[data-free-delivery]').ariaPressed === 'true' && shop.fee) return false;
     if ($('[data-fast]').ariaPressed === 'true' && Number(shop.time.split('-')[1]) > 30) return false;
     if ($('[data-rated]').ariaPressed === 'true' && shop.rating < 4) return false;
+    if ($('[data-new]').ariaPressed === 'true' && !shop.isNew) return false;
     if (shop.name === grillName && ('indian grill club'.includes(query) || grillIds.some(id => catalog[id][0].toLowerCase().includes(query)))) return true;
     if (shop.name === coffeeShopName && (shop.cuisine.toLowerCase().includes(query) || 'coffee'.includes(query) || coffeeIds.some(id=>catalog[id][0].toLowerCase().includes(query)))) return true;
     return shop.name.toLowerCase().includes(query) || (shop.name === storeName && matchesMenu);
@@ -347,8 +406,8 @@ function chooseHomeFilter(button, key, options) {
 for (const button of [cuisineButton, sortButton]) button.dataset.label = button.textContent.trim();
 sortButton.onclick = () => chooseHomeFilter(sortButton, 'sort', ['Recommended','Rating','Delivery time']);
 cuisineButton.onclick = () => chooseHomeFilter(cuisineButton, 'cuisine', region === 'BR'
-  ? ['All vouchers','20% off','15% off'] : ['All cuisines','Lanches','Indian','Pizza','Cafeteria','Turkish']);
-for (const button of $$('[data-fast], [data-rated], [data-free-delivery]')) {
+  ? ['All vouchers','20% off','15% off'] : ['All cuisines', ...new Set(homeRestaurants().map(shop => shop.cuisine))]);
+for (const button of $$('[data-fast], [data-rated], [data-free-delivery], [data-new]')) {
   button.onclick = () => {
     button.ariaPressed = button.ariaPressed !== 'true';
     displayRestaurants();
@@ -606,9 +665,11 @@ brandButton.onclick = () => renderBrands(!brandRail.classList.contains('expanded
 $('.home-categories').onclick = event => {
   const category = event.target.closest('button')?.dataset.category;
   if (category === 'Coupons') $('.br-vouchers').scrollIntoView({block:'center', behavior:'smooth'});
-  else if (category && region === 'BR') {
+  else if (region === 'HK' && ['Koupon','Super Saver'].includes(category)) scrollToHomeSection($('.daily-offers'));
+  else if (category && region !== 'KSA') {
     openHomeSearch();
-    submitHomeSearch(category);
+    const terms = {'Meal for one':'Meals', Desserts:'Dessert', Healthy:'Salad'};
+    submitHomeSearch(terms[category] || category);
   } else if (category === 'Vouchers') openPage('extras');
   else if (category === 'Coffee' || category === 'Cafeteria') openPage('coffee-store');
   else if (category === 'Curry') openPage('grill-store');
