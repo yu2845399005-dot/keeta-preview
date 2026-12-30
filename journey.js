@@ -1177,6 +1177,7 @@ function render(reset = false) {
   updateStore();
 }
 function showPage(route, editingItem = null, direction = 1) {
+  if (route === 'weekend' && region !== 'BR') route = '';
   const previous = page;
   const previousView = tabRoutes.includes(previous) ? tabPanel : panel;
   const previousScroll = previousView.querySelector('.flow-scroll');

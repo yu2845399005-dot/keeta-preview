@@ -56,6 +56,7 @@ regionChoices.forEach(button => button.addEventListener('click', () => {
   if (region !== button.dataset.regionChoice) {
     region = button.dataset.regionChoice;
     sessionStorage.setItem('keeta-region', region);
+    if (page === 'weekend' && region !== 'BR') openPage('home');
     applyRegion();
     placeRegionSwitch();
   }

@@ -221,7 +221,20 @@ const hkShops = [
   }))
 }));
 const hkFeed = hkShops.filter(shop => shop.photo);
-sampleShops.push(...brazilShops, ...ksaShops, ...hkShops);
+const weekendShops = [
+  ['Doces de Ouro Brasil', 'Dessert', 'cake', 'Coffee slice with dark chocolate', 2340, 5200, 60, 25],
+  ['Buzz Café', 'Coffee', 'breakfast', 'Classic Breakfast', 2750, 3900, 45, 28],
+  ['Feijoada Mooca (Feijão Preto)', 'Brazilian', 'feijoada', 'Individual Feijoada', 2925, 4200, 35, 36],
+  ['Fanis Burguer - Hamburgueria Artesanal', 'Burgers', 'salad', 'Fanis Salad', 2853, 3620, 30, 36]
+].map(([name, cuisine, photo, product, price, old, discount, time]) => ({
+  name, cuisine, time:String(time), market:'BR', logo:'assets/home/weekend/' + photo + '-logo.webp',
+  reviews:'500+', rating:4.8, fee:0, pickup:true, offer:discount + '% off',
+  products:[
+    {name:product, price, old, discount, image:'assets/home/weekend/' + photo + (photo === 'salad' ? '.png' : '.webp')},
+    {name:'Coca Cola', price:500, image:'assets/cola.png'}
+  ]
+}));
+sampleShops.push(...brazilShops, ...ksaShops, ...hkShops, ...weekendShops);
 const searchShops = [...orderableShops, ...sampleShops];
 const marketShops = () => searchShops.filter(shop => !shop.market || shop.market === region);
 for (const shop of sampleShops) {

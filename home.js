@@ -158,12 +158,13 @@ function homeOfferGroup(flash, offers) {
       <span class="br-offer-time">${fee} · ${minutes} min</span>
     </button>`;
   }).join('');
+  const heading = `<h2>${flash ? '<img src="assets/home/' + icon + '.png" alt="">' : ''}${title}
+    ${flash ? '<small>' + subtitle + '</small>' : ''}</h2>`;
+  const more = `${action}<img src="assets/chevron.svg" alt="">`;
   return `<section class="${flash ? 'featured-offers' : 'daily-offers'}">
-    <div class="brand-heading">
-      <h2>${flash ? '<img src="assets/home/' + icon + '.png" alt="">' : ''}${title}
-        ${flash ? '<small>' + subtitle + '</small>' : ''}</h2>
-      <button data-show-offers aria-label="More ${title}">${action}<img src="assets/chevron.svg" alt=""></button>
-    </div>
+    ${brazil && flash
+      ? `<button class="brand-heading weekend-entry" data-page="weekend">${heading}<span>${more}</span></button>`
+      : `<div class="brand-heading">${heading}<button data-show-offers aria-label="More ${title}">${more}</button></div>`}
     <div class="rail">${products}</div>
   </section>`;
 }
@@ -306,8 +307,9 @@ function refreshHomeRegion() {
   renderHomeOffers();
   renderBrands();
   const offers = $('.home-offers');
-  if (hk) bannerRail.after(offers);
-  else brandRail.after(offers);
+  const brandHeading = brandButton.parentElement;
+  if (hk) bannerRail.after(offers, brandHeading, brandRail);
+  else bannerRail.after(brandHeading, brandRail, offers);
   cuisineButton.dataset.label = brazil ? 'Meal vouchers' : 'Cuisines';
   cuisineButton.firstChild.textContent = cuisineButton.dataset.label;
   cuisineButton.ariaPressed = 'false';
@@ -386,17 +388,17 @@ function displayRestaurants(scope = searchScope) {
   discovery.hidden = !homeFeed.classList.contains('discovering') || Boolean(query);
   if (query && homeFeed.scrollTop) homeFeed.scrollTop = 0;
 }
-function chooseHomeFilter(button, key, options) {
+function chooseHomeFilter(button, key, options, filters = homeFilter, refresh = displayRestaurants) {
   const dialog = document.createElement('dialog');
   dialog.className = 'entry home-choice';
   dialog.innerHTML = `<form method="dialog">${options.map(name =>
     `<button value="${name}">${name}</button>`).join('')}</form>`;
   dialog.addEventListener('close', () => {
     if (dialog.returnValue) {
-      homeFilter[key] = dialog.returnValue === options[0] ? '' : dialog.returnValue;
-      button.firstChild.textContent = homeFilter[key] || button.dataset.label;
-      button.setAttribute('aria-pressed', Boolean(homeFilter[key]));
-      displayRestaurants();
+      filters[key] = dialog.returnValue === options[0] ? '' : dialog.returnValue;
+      button.firstChild.textContent = filters[key] || button.dataset.label;
+      button.setAttribute('aria-pressed', Boolean(filters[key]));
+      refresh();
     }
     dialog.remove();
   });
