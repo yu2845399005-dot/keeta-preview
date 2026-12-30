@@ -231,7 +231,7 @@ let page = '';
 /* The system status bar/overscroll should follow the currently visible screen. */
 const chromeMeta = document.querySelector('meta[name="theme-color"]');
 function updateBrowserChrome(route = page) {
-  const isHome = !route || route === 'home';
+  const isHome = (!route || route === 'home') && !$('.home-feed').classList.contains('discovering');
   const scrolled = $('.home-feed').scrollTop > Math.max(10, $('.home-feed').clientWidth * .12);
   const color = isHome && !scrolled ? regions[region].header : '#ffffff';
   if (chromeMeta?.content !== color) chromeMeta.content = color;

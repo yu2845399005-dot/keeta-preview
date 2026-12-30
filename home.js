@@ -47,7 +47,7 @@ homeFeed.addEventListener('scroll', () => {
   previousOffset = offset;
   const fade = Math.min(1, offset / (homeFeed.clientWidth * .12));
   homeFeed.style.setProperty('--header-opacity', fade);
-  if (!delta || document.activeElement === homeSearch) return;
+  if (!delta || homeFeed.classList.contains('discovering')) return;
   if (Math.sign(delta) !== scrollDirection) travel = 0;
   scrollDirection = Math.sign(delta);
   travel += Math.abs(delta);
@@ -182,6 +182,7 @@ function displayRestaurants() {
   }
   updateHomePrices();
   $('.home-body').classList.toggle('searching', Boolean(query));
+  discovery.hidden = !homeFeed.classList.contains('discovering') || Boolean(query);
   if (query && homeFeed.scrollTop) homeFeed.scrollTop = 0;
 }
 function chooseHomeFilter(button, key, options) {
@@ -210,10 +211,94 @@ for (const button of $$('[data-fast], [data-rated]')) {
     displayRestaurants();
   };
 }
-homeSearch.addEventListener('input', displayRestaurants);
-homeSearch.addEventListener('blur', () => {
-  if (homeFeed.scrollTop < homeFeed.clientWidth * .18) homeFeed.classList.remove('compact');
+const discovery = $('.search-discovery');
+const recentSection = $('.recent-searches');
+const recentTerms = recentSection.querySelector('.search-terms');
+const historyKey = 'keeta-search-history';
+let recentSearches = JSON.parse(localStorage.getItem(historyKey) ?? 'null') ?? ['Shawarma', 'Burger', 'Big Bear Bar', 'Rice noodles'];
+const searchBrands = [
+  ['popeyes', 'Popeyes', 28], ['papa', 'Papa Johns', 29, 15],
+  ['jollibee', 'Jollibee', 30], ['pizza-hut', 'Pizza Hut', 31, 16],
+  ['texas', 'Texas Chicken', 32], ['papa-alt', 'Papa Johns', 33, 17],
+  ['mcdonald', "McDonald’s", 34], ['maraheb', 'Maraheb', 35, 20],
+  ['burger-king', 'Burger King', 36], ['mandi', 'Mandi Street', 37, 18],
+  ['brand-11', '', 39], ['pizza-hut-alt', 'Pizza Hut', 40, 19]
+];
+$('.search-brands').innerHTML = searchBrands.map(([logo, name, minutes, fee]) =>
+  `<button aria-label="${name || 'Restaurant'}" data-brand-search="${name}">
+    <img src="assets/search/${logo}.png" alt="">
+    ${fee ? '$' + fee : '<b>Free</b>'} · ${minutes}min
+  </button>`
+).join('');
+
+function showRecentSearches() {
+  recentSection.hidden = !recentSearches.length;
+  recentTerms.replaceChildren(...recentSearches.map(term => {
+    const button = document.createElement('button');
+    button.textContent = term;
+    return button;
+  }));
+}
+function saveRecentSearches() {
+  localStorage.setItem(historyKey, JSON.stringify(recentSearches));
+  showRecentSearches();
+}
+showRecentSearches();
+recentSection.querySelector('button').onclick = () => {
+  recentSearches = [];
+  saveRecentSearches();
+};
+
+let searchOrigin = 0;
+function openHomeSearch() {
+  if (homeFeed.classList.contains('discovering')) return;
+  searchOrigin = homeFeed.scrollTop;
+  homeFeed.classList.remove('compact');
+  homeFeed.classList.add('discovering');
+  homeSearch.placeholder = 'Burger';
+  discovery.hidden = Boolean(homeSearch.value.trim());
+  homeFeed.scrollTop = 0;
+  updateBrowserChrome();
+}
+function closeHomeSearch() {
+  homeSearch.blur();
+  homeFeed.classList.remove('discovering');
+  homeSearch.placeholder = "McDonald's";
+  homeSearch.value = '';
+  displayRestaurants();
+  homeFeed.scrollTop = searchOrigin;
+  updateBrowserChrome();
+}
+function submitHomeSearch(term) {
+  homeSearch.value = term;
+  recentSearches = [term, ...recentSearches.filter(value => value.toLowerCase() !== term.toLowerCase())].slice(0, 10);
+  saveRecentSearches();
+  displayRestaurants();
+  homeSearch.blur();
+}
+homeSearch.addEventListener('focus', openHomeSearch);
+$('.home-search').onclick = event => {
+  if (!event.target.closest('button')) homeSearch.focus();
+};
+$('.search-back').onclick = closeHomeSearch;
+$('.search-row').onsubmit = event => {
+  event.preventDefault();
+  openHomeSearch();
+  submitHomeSearch(homeSearch.value.trim() || homeSearch.placeholder);
+};
+discovery.onclick = event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.matches('[data-brand-search]')) {
+    toast('Restaurant unavailable in this demo');
+  } else if (button.closest('.search-terms')) {
+    submitHomeSearch(button.textContent.trim());
+  }
+};
+homeFeed.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && homeFeed.classList.contains('discovering')) closeHomeSearch();
 });
+homeSearch.addEventListener('input', displayRestaurants);
 brandButton.onclick = () => {
   const expanded = brandRail.classList.toggle('expanded');
   brandButton.ariaExpanded = expanded;

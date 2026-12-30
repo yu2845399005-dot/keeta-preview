@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="meal.css?v=20261229-1652">
   <link rel="stylesheet" href="pizza.css?v=20261229-1645">
   <link rel="stylesheet" href="journey.css?v=20261230-1036">
-  <link rel="stylesheet" href="home.css?v=20261230-1036">
+  <link rel="stylesheet" href="home.css?v=20261230-1052">
   <link rel="stylesheet" href="tabs.css?v=20261230-1028">
   <link rel="preload" as="image" href="assets/grill/cover.jpg" fetchpriority="low">
   <link rel="preload" as="image" href="assets/grill/offer.svg" fetchpriority="low">
@@ -23,8 +23,8 @@
   <script defer src="preview-assets.js"></script>
   <script defer src="pizza-art.js?v=20261229-1605"></script>
   <script defer src="tabs.js?v=20261229-1818"></script>
-  <script defer src="journey.js?v=20261230-1036"></script>
-  <script defer src="home.js?v=20261230-1036"></script>
+  <script defer src="journey.js?v=20261230-1052"></script>
+  <script defer src="home.js?v=20261230-1052"></script>
   <script defer src="meal.js?v=20261229-1615"></script>
   <script defer src="pizza.js?v=20261229-1645"></script>
   <script defer src="coffee.js?v=20261229-1705"></script>
@@ -39,11 +39,34 @@
           <button data-field="city"><span>Riyadh</span> <img src="assets/up.svg" alt=""></button>
           <button data-page="orders"><img src="assets/home/bell.svg" alt="Order updates"></button>
         </div>
-        <label class="home-search">
-          <img src="assets/search.svg" alt="">
-          <input type="search" placeholder="McDonald's" aria-label="Search restaurants and dishes">
-        </label>
+        <form class="search-row" role="search">
+          <button type="button" class="search-back" aria-label="Back"><img src="assets/search/back.png" alt=""></button>
+          <div class="home-search">
+            <img src="assets/search.svg" alt="">
+            <input type="search" placeholder="McDonald's" enterkeyhint="search" aria-label="Search restaurants and dishes">
+            <button type="submit" aria-label="Search"><img src="assets/search/search.png" alt=""></button>
+          </div>
+        </form>
       </header>
+      <div class="search-discovery" hidden>
+        <section class="recent-searches">
+          <div><h2>Recent searched</h2><button aria-label="Clear recent searches"><img src="assets/search/clear.png" alt=""></button></div>
+          <div class="search-terms"></div>
+        </section>
+        <section>
+          <h2>Popular searches</h2>
+          <div class="search-terms popular-terms">
+            <button><img src="assets/search/offer.png" alt="">buy 1 get 1</button>
+            <button><img src="assets/search/sweets.png" alt="">Sweets</button>
+            <button><img src="assets/search/kebab.png" alt="">Kebab</button>
+            <button><img src="assets/search/chinese.png" alt="">Chinese</button>
+          </div>
+        </section>
+        <section>
+          <h2>Popular brands</h2>
+          <div class="search-brands"></div>
+        </section>
+      </div>
       <div class="home-body">
         <div class="br-benefits" hidden>
           <span><img src="assets/home/br-coupon.svg" alt="">Up to 35% off</span>
