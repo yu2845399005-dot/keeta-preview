@@ -386,6 +386,10 @@ html .home-feed.discovering { background:white; }
 .store.sample-merchant .identity h1 { font-size:var(--title); white-space:normal; line-height:1.25; }
 .store.sample-merchant .logo { flex:none; aspect-ratio:1; object-fit:cover; }
 .store.sample-merchant .highlights [hidden] { display:none; }
+.store.sample-merchant .highlights > div:first-child {
+  min-width:calc(191 * var(--u));
+  width:max-content;
+}
 .store.sample-merchant .photos img { aspect-ratio:1; object-fit:cover; }
 .store.sample-merchant .offers:empty { display:none; }
 .store.sample-merchant .details { height:auto; }

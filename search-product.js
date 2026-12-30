@@ -22,7 +22,8 @@ function configureSearchMerchant(shop) {
   if (cover.complete) fitCover();
   else cover.addEventListener('load', fitCover, {once:true});
   $('.store .offers').innerHTML = shop.offer ? '<div><img src="assets/offer.svg" alt=""><strong>' + shop.offer + '</strong></div>' : '';
-  $('.store .highlights > div:first-child').innerHTML = '<img src="assets/star.svg" alt="">' + shop.rating + ' <span>(' + shop.reviews + ')</span>';
+  const ratingCount = shop.reviews.replace(/\s*orders$/i, '');
+  $('.store .highlights > div:first-child').innerHTML = '<img src="assets/star.svg" alt="">' + shop.rating + ' <span>(' + ratingCount + ')</span>';
   $('.store .highlights > div:nth-child(2)').hidden = !shop.top;
   const labels = ['Popular', shop.cuisine === 'Grocery' ? 'Groceries' : 'Menu', 'More items'];
   categories.forEach((button, index) => {
