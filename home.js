@@ -150,10 +150,13 @@ function refreshHomeRegion() {
   updateHomePrices();
 }
 
-function displayRestaurants() {
+let searchScope = '';
+function displayRestaurants(scope = searchScope) {
+  searchScope = scope;
   const query = homeSearch.value.toLowerCase().trim();
   const matchesMenu = Object.keys(catalog).some(id => !coffeeIds.includes(id) && !grillIds.includes(id) && catalog[id][0].toLowerCase().includes(query));
   const filtered = restaurants.filter(shop => {
+    if (scope === 'Grocery') return false;
     if (homeFilter.cuisine && homeFilter.cuisine !== shop.cuisine) return false;
     if ($('[data-fast]').ariaPressed === 'true' && Number(shop.time.split('-')[1]) > 30) return false;
     if ($('[data-rated]').ariaPressed === 'true' && shop.rating < 4) return false;
@@ -175,13 +178,17 @@ function displayRestaurants() {
   });
   if (cards.length !== previous.length || cards.some((card, i) => card !== previous[i])) {
     restaurantList.replaceChildren(...cards);
-    if (!cards.length) restaurantList.innerHTML = '<p>No restaurants found</p>';
+    if (!cards.length) restaurantList.innerHTML = scope === 'Grocery' ? '<p>No grocery results found</p>' : '<p>No restaurants found</p>';
     if (!reducedMotion.matches && previous.length) {
       restaurantList.animate([{opacity: .65}, {opacity: 1}], {duration: 180, easing: 'ease-out'});
     }
   }
   updateHomePrices();
+  $('.home-body').classList.toggle('grocery-results', scope === 'Grocery');
   $('.home-body').classList.toggle('searching', Boolean(query));
+  homeFeed.classList.remove('suggesting');
+  suggestions.hidden = true;
+  resetSearch.hidden = !query;
   discovery.hidden = !homeFeed.classList.contains('discovering') || Boolean(query);
   if (query && homeFeed.scrollTop) homeFeed.scrollTop = 0;
 }
@@ -212,6 +219,98 @@ for (const button of $$('[data-fast], [data-rated]')) {
   };
 }
 const discovery = $('.search-discovery');
+const suggestions = $('.search-suggestions');
+const resetSearch = $('.search-reset');
+const suggestedTerms = ['Shawarma', 'Shakes', 'Shakshuka', 'Shaved ice', 'Burger', 'Pizza', 'Coffee', 'Sweets', 'Kebab', 'Chinese'];
+const suggestedShops = [
+  {name:'Shake Shack', time:'20–30', distance:1.2, logo:'assets/search/shake-shack.png'},
+  ...restaurants
+];
+
+function suggestionRow(term, kind = 'keyword', icon = 'assets/search/keyword.png') {
+  const row = document.createElement('button');
+  row.className = kind;
+  row.dataset.term = term;
+  const image = document.createElement('img');
+  image.src = icon;
+  image.alt = '';
+  const label = document.createElement('span');
+  row.append(image, label);
+  suggestions.append(row);
+  return label;
+}
+
+function showSuggestions() {
+  const term = homeSearch.value.trim();
+  const query = term.toLowerCase();
+  suggestions.replaceChildren();
+  suggestions.hidden = !query;
+  homeFeed.classList.toggle('suggesting', Boolean(query));
+  discovery.hidden = Boolean(query);
+  resetSearch.hidden = !homeSearch.value;
+  $('.home-body').classList.remove('searching');
+  homeFeed.scrollTop = 0;
+  if (!query) return;
+
+  const matches = value => value.toLowerCase().startsWith(query);
+  const addKeyword = (value, history = false) => {
+    const label = suggestionRow(value);
+    const suffix = document.createElement('strong');
+    suffix.textContent = value.slice(term.length);
+    label.append(value.slice(0, term.length), suffix);
+    if (history) {
+      const badge = document.createElement('small');
+      badge.className = 'history';
+      badge.textContent = 'History searched';
+      label.parentNode.append(badge);
+    }
+  };
+  const recent = recentSearches.filter(matches).slice(0, 2);
+  recent.forEach(value => addKeyword(value, true));
+  suggestedShops.filter(shop => matches(shop.name)).slice(0, 2).forEach(shop => {
+    const card = document.createElement('template');
+    if (!shop.logo) card.innerHTML = restaurantCard(shop);
+    const logo = shop.logo || card.content.querySelector('.restaurant-photo img:last-child').src;
+    const label = suggestionRow(shop.name, 'merchant', logo);
+    const name = document.createElement('strong');
+    name.textContent = shop.name;
+    const details = document.createElement('small');
+    const delivery = document.createElement('b');
+    delivery.textContent = shop.fee ? kd(shop.fee * 1000) : 'Free';
+    details.append(delivery, ' · ' + shop.time.replace('-', '–') + ' min');
+    if (shop.distance) details.append(' · ' + shop.distance + ' km');
+    label.append(name, details);
+    const route = card.content.firstElementChild?.dataset.page;
+    if (route) label.parentNode.dataset.page = route;
+  });
+  for (const scope of ['Food', 'Grocery']) {
+    const label = suggestionRow(term, 'scope');
+    const subtitle = document.createElement('small');
+    subtitle.textContent = 'in ' + scope;
+    label.append(term, subtitle);
+    label.parentNode.dataset.scope = scope;
+  }
+  const terms = new Set([...suggestedTerms, ...Object.values(catalog).map(item => item[0])]);
+  const used = new Set([query, ...recentSearches.map(value => value.toLowerCase())]);
+  [...terms].filter(value => matches(value) && !used.has(value.toLowerCase())).slice(0, 3)
+    .forEach(value => addKeyword(value));
+  const exact = suggestionRow(term, 'exact');
+  const keyword = document.createElement('strong');
+  keyword.textContent = '“' + term + '”';
+  exact.append('Search for ', keyword);
+}
+
+resetSearch.onclick = () => {
+  homeSearch.value = '';
+  homeSearch.focus();
+  showSuggestions();
+};
+suggestions.onclick = event => {
+  const row = event.target.closest('button');
+  if (!row || row.dataset.page) return;
+  if (row.classList.contains('merchant')) return toast('Restaurant unavailable in this demo');
+  submitHomeSearch(row.dataset.term, row.dataset.scope);
+};
 const recentSection = $('.recent-searches');
 const recentTerms = recentSection.querySelector('.search-terms');
 const historyKey = 'keeta-search-history';
@@ -251,12 +350,15 @@ recentSection.querySelector('button').onclick = () => {
 
 let searchOrigin = 0;
 function openHomeSearch() {
-  if (homeFeed.classList.contains('discovering')) return;
+  if (homeFeed.classList.contains('discovering')) {
+    showSuggestions();
+    return;
+  }
   searchOrigin = homeFeed.scrollTop;
   homeFeed.classList.remove('compact');
   homeFeed.classList.add('discovering');
   homeSearch.placeholder = 'Burger';
-  discovery.hidden = Boolean(homeSearch.value.trim());
+  showSuggestions();
   homeFeed.scrollTop = 0;
   updateBrowserChrome();
 }
@@ -265,15 +367,15 @@ function closeHomeSearch() {
   homeFeed.classList.remove('discovering');
   homeSearch.placeholder = "McDonald's";
   homeSearch.value = '';
-  displayRestaurants();
+  displayRestaurants('');
   homeFeed.scrollTop = searchOrigin;
   updateBrowserChrome();
 }
-function submitHomeSearch(term) {
+function submitHomeSearch(term, scope = '') {
   homeSearch.value = term;
   recentSearches = [term, ...recentSearches.filter(value => value.toLowerCase() !== term.toLowerCase())].slice(0, 10);
   saveRecentSearches();
-  displayRestaurants();
+  displayRestaurants(scope);
   homeSearch.blur();
 }
 homeSearch.addEventListener('focus', openHomeSearch);
@@ -298,7 +400,7 @@ discovery.onclick = event => {
 homeFeed.addEventListener('keydown', event => {
   if (event.key === 'Escape' && homeFeed.classList.contains('discovering')) closeHomeSearch();
 });
-homeSearch.addEventListener('input', displayRestaurants);
+homeSearch.addEventListener('input', showSuggestions);
 brandButton.onclick = () => {
   const expanded = brandRail.classList.toggle('expanded');
   brandButton.ariaExpanded = expanded;

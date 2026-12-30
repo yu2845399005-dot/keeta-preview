@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="meal.css?v=20261229-1652">
   <link rel="stylesheet" href="pizza.css?v=20261229-1645">
   <link rel="stylesheet" href="journey.css?v=20261230-1036">
-  <link rel="stylesheet" href="home.css?v=20261230-1052">
+  <link rel="stylesheet" href="home.css?v=20261230-1101">
   <link rel="stylesheet" href="tabs.css?v=20261230-1028">
   <link rel="preload" as="image" href="assets/grill/cover.jpg" fetchpriority="low">
   <link rel="preload" as="image" href="assets/grill/offer.svg" fetchpriority="low">
@@ -24,7 +24,7 @@
   <script defer src="pizza-art.js?v=20261229-1605"></script>
   <script defer src="tabs.js?v=20261229-1818"></script>
   <script defer src="journey.js?v=20261230-1052"></script>
-  <script defer src="home.js?v=20261230-1052"></script>
+  <script defer src="home.js?v=20261230-1101"></script>
   <script defer src="meal.js?v=20261229-1615"></script>
   <script defer src="pizza.js?v=20261229-1645"></script>
   <script defer src="coffee.js?v=20261229-1705"></script>
@@ -44,10 +44,12 @@
           <div class="home-search">
             <img src="assets/search.svg" alt="">
             <input type="search" placeholder="McDonald's" enterkeyhint="search" aria-label="Search restaurants and dishes">
+            <button type="button" class="search-reset" aria-label="Clear search" hidden><img src="assets/search/reset.png" alt=""></button>
             <button type="submit" aria-label="Search"><img src="assets/search/search.png" alt=""></button>
           </div>
         </form>
       </header>
+      <div class="search-suggestions" aria-label="Search suggestions" hidden></div>
       <div class="search-discovery" hidden>
         <section class="recent-searches">
           <div><h2>Recent searched</h2><button aria-label="Clear recent searches"><img src="assets/search/clear.png" alt=""></button></div>
