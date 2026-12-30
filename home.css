@@ -81,7 +81,7 @@ html[data-input-mode="keyboard"] .home-search:has(input:focus-visible) { outline
 .discovering .city-row, .discovering .home-search > img,
 .discovering .home-body:not(.searching), .suggesting .home-body { display:none; }
 html .home-feed.discovering { background:white; }
-.discovering header { background:white; padding-bottom:calc(12 * var(--u)); }
+.home-feed.discovering header { background:white; padding-bottom:calc(12 * var(--u)); clip-path:none; }
 .discovering .search-row {
   display:flex;
   align-items:center;
@@ -93,6 +93,7 @@ html .home-feed.discovering { background:white; }
 .search-back { width:calc(36 * var(--u)); height:calc(80 * var(--u)); }
 .search-back img { width:100%; }
 .home-feed.discovering .home-search {
+  transition:background-color .2s, box-shadow .2s;
   flex:1;
   min-width:0;
   margin:0;
@@ -117,9 +118,9 @@ html .home-feed.discovering { background:white; }
   height:100%;
 }
 .discovering .home-search .search-reset[hidden] { display:none; }
-.suggesting header { padding-bottom:0; }
+.home-feed.suggesting header { padding-bottom:0; }
 .suggesting .search-row { gap:calc(20 * var(--u)); }
-.suggesting .home-search { padding-right:calc(8 * var(--u)); box-shadow:none; }
+.home-feed.suggesting .home-search { padding-right:calc(8 * var(--u)); box-shadow:none; }
 .suggesting .home-search input { font-size:max(16px, calc(30 * var(--u))); }
 .suggesting .home-search button[type="submit"] {
   position:relative;
@@ -137,6 +138,19 @@ html .home-feed.discovering { background:white; }
   background:#dadbe0;
 }
 .search-suggestions { padding:var(--u) 0 calc(var(--bottom) + var(--u)); }
+@media (prefers-reduced-motion:no-preference) {
+  .home-feed.discovering .search-row { transition:gap .18s cubic-bezier(.22,.85,.23,1); }
+  .home-feed.discovering header { transition:padding-bottom .18s cubic-bezier(.22,.85,.23,1); }
+  .discovering .search-back, .discovering .home-search button { animation:search-control-in .2s ease-out; }
+  .discovering .home-search .search-reset { animation-duration:.14s; }
+  @keyframes search-control-in {
+    from { opacity:0; transform:scale(.9); }
+    to { opacity:1; transform:scale(1); }
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .home-feed header, .home-feed .home-search, .home-feed .city-row { transition:none; }
+}
 .search-suggestions button {
   width:100%;
   min-height:calc(104 * var(--u));

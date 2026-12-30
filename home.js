@@ -240,9 +240,29 @@ function suggestionRow(term, kind = 'keyword', icon = 'assets/search/keyword.png
   return label;
 }
 
+function suggestionKey(row) {
+  if (row.dataset.scope) return row.dataset.scope;
+  if (row.classList.contains('exact')) return 'exact';
+  return row.className + ':' + row.dataset.term;
+}
+
+function revealSearchContent(element, distance = 10) {
+  playMotion(element, [
+    {opacity: .35, translate: '0 ' + distance + 'px'},
+    {opacity: 1, translate: 'none'}
+  ], 220, screenMotion);
+}
+
 function showSuggestions() {
   const term = homeSearch.value.trim();
   const query = term.toLowerCase();
+  const firstInput = suggestions.hidden;
+  const previous = new Map();
+  if (!firstInput && !reducedMotion.matches) {
+    for (const row of suggestions.children) {
+      previous.set(suggestionKey(row), row.getBoundingClientRect().top);
+    }
+  }
   suggestions.replaceChildren();
   suggestions.hidden = !query;
   homeFeed.classList.toggle('suggesting', Boolean(query));
@@ -250,7 +270,10 @@ function showSuggestions() {
   resetSearch.hidden = !homeSearch.value;
   $('.home-body').classList.remove('searching');
   homeFeed.scrollTop = 0;
-  if (!query) return;
+  if (!query) {
+    if (!firstInput) revealSearchContent(discovery);
+    return;
+  }
 
   const matches = value => value.toLowerCase().startsWith(query);
   const addKeyword = (value, history = false) => {
@@ -298,13 +321,29 @@ function showSuggestions() {
   const keyword = document.createElement('strong');
   keyword.textContent = '“' + term + '”';
   exact.append('Search for ', keyword);
+  if (firstInput) {
+    revealSearchContent(suggestions, 8);
+  } else if (!reducedMotion.matches) {
+    const rows = [...suggestions.children];
+    const positions = rows.map(row => row.getBoundingClientRect().top);
+    rows.forEach((row, index) => {
+      const top = previous.get(suggestionKey(row));
+      const offset = top == null ? 6 : top - positions[index];
+      if (Math.abs(offset) < 1) return;
+      playMotion(row, [
+        {opacity: top == null ? .5 : 1, translate: '0 ' + offset + 'px'},
+        {opacity: 1, translate: 'none'}
+      ], 160);
+    });
+  }
 }
 
 resetSearch.onclick = () => {
   homeSearch.value = '';
-  homeSearch.focus();
-  showSuggestions();
+  if (document.activeElement === homeSearch) showSuggestions();
+  else homeSearch.focus();
 };
+resetSearch.addEventListener('pointerdown', event => event.preventDefault());
 suggestions.onclick = event => {
   const row = event.target.closest('button');
   if (!row || row.dataset.page) return;
@@ -349,26 +388,47 @@ recentSection.querySelector('button').onclick = () => {
 };
 
 let searchOrigin = 0;
+function moveSearchField(before) {
+  if (reducedMotion.matches) return;
+  const field = homeSearch.parentElement;
+  screenMotion.get(field)?.cancel();
+  const after = field.getBoundingClientRect();
+  const margin = parseFloat(getComputedStyle(field).marginRight);
+  playMotion(field, [
+    {
+      translate: (before.left - after.left) + 'px ' + (before.top - after.top) + 'px',
+      marginRight: (margin + after.width - before.width) + 'px'
+    },
+    {translate: 'none', marginRight: margin + 'px'}
+  ], 260, screenMotion);
+}
+
 function openHomeSearch() {
   if (homeFeed.classList.contains('discovering')) {
     showSuggestions();
     return;
   }
+  const before = homeSearch.parentElement.getBoundingClientRect();
   searchOrigin = homeFeed.scrollTop;
   homeFeed.classList.remove('compact');
   homeFeed.classList.add('discovering');
   homeSearch.placeholder = 'Burger';
   showSuggestions();
   homeFeed.scrollTop = 0;
+  moveSearchField(before);
+  if (!discovery.hidden) revealSearchContent(discovery, 14);
   updateBrowserChrome();
 }
 function closeHomeSearch() {
+  const before = homeSearch.parentElement.getBoundingClientRect();
   homeSearch.blur();
   homeFeed.classList.remove('discovering');
   homeSearch.placeholder = "McDonald's";
   homeSearch.value = '';
   displayRestaurants('');
   homeFeed.scrollTop = searchOrigin;
+  moveSearchField(before);
+  revealSearchContent($('.home-body'), 8);
   updateBrowserChrome();
 }
 function submitHomeSearch(term, scope = '') {
@@ -377,6 +437,7 @@ function submitHomeSearch(term, scope = '') {
   saveRecentSearches();
   displayRestaurants(scope);
   homeSearch.blur();
+  revealSearchContent($('.home-body'), 8);
 }
 homeSearch.addEventListener('focus', openHomeSearch);
 $('.home-search').onclick = event => {
@@ -385,7 +446,7 @@ $('.home-search').onclick = event => {
 $('.search-back').onclick = closeHomeSearch;
 $('.search-row').onsubmit = event => {
   event.preventDefault();
-  openHomeSearch();
+  if (!homeFeed.classList.contains('discovering')) openHomeSearch();
   submitHomeSearch(homeSearch.value.trim() || homeSearch.placeholder);
 };
 discovery.onclick = event => {
