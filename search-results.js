@@ -58,8 +58,8 @@ const sampleShops = [
   ['Shawarma House', 'walke', 'Shawarma', '15-25', 1.8, 4.7, '25% off', shawarmaMenu],
   ['Big Bear Bar', 'burger-king', 'Burgers', '25-40', 3.1, 4.4, '', burgerMenu],
   ['Kebab Corner', 'mandi', 'Grill', '15-30', 1.5, 4.6, '20% off', shawarmaMenu],
-  ['Rice Noodles & Co.', 'chinese', 'Chinese', '20-35', 2.1, 4.5, 'buy 1 get 1', [
-    ['Rice Noodles', 'chinese', 1500, 3000], ['Chilli Noodles', 'chinese', 1900],
+  ['Rice Noodles & Co.', 'chinese', 'Chinese', '20-35', 2.1, 4.5, 'Buy 1 get 1', [
+    ['Rice Noodles', 'rice-noodles.jpg', 1500, 3000], ['Chilli Noodles', 'chilli-noodles.jpg', 1900],
     ['Stuffed Mushrooms', 'mushrooms', 1200], ['Chicken Rice', 'assets/pasta.jpg', 2200]
   ]],
   ['Sweet Corner', 'sweets', 'Sweets', '15-25', 1.1, 4.7, '25% off', sweetsMenu],
@@ -73,7 +73,7 @@ const sampleShops = [
   ]],
   ['Burger King', 'burger-king', 'Burgers', '15-25', 1.4, 4.6, '20% off', burgerMenu],
   ['Popeyes', 'popeyes', 'Chicken', '15-28', 1.8, 4.7, '15% off', burgerMenu],
-  ['Jollibee', 'jollibee', 'Chicken', '20-30', 1.6, 4.5, 'buy 1 get 1', burgerMenu],
+  ['Jollibee', 'jollibee', 'Chicken', '20-30', 1.6, 4.5, 'Buy 1 get 1', burgerMenu],
   ['Texas Chicken', 'texas', 'Chicken', '20-32', 2.3, 4.4, '', burgerMenu],
   ['McDonald’s', 'mcdonald', 'Burgers', '15-34', 2.5, 4.6, '20% off', burgerMenu],
   ['Maraheb', 'maraheb', 'Grill', '20-35', 2.1, 4.8, '15% off', shawarmaMenu],
@@ -81,7 +81,7 @@ const sampleShops = [
   ['Walnut Market', 'assets/home/healthy', 'Grocery', '10-20', 0.9, 4.7, '', groceryMenu],
   ['Sham Market', 'assets/home/juice-card', 'Grocery', '15-25', 1.5, 4.5, '10% off', groceryMenu],
   ['Fresh Basket', 'chinese', 'Grocery', '20-35', 2.6, 4.4, '', [
-    ['Rice Noodles', 'chinese', 1100], ['Mango Cake', 'sweets', 900], ...groceryMenu
+    ['Rice Noodles', 'rice-noodles.jpg', 1100], ['Mango Cake', 'sweets', 900], ...groceryMenu
   ]]
 ].map(([name, logo, cuisine, time, distance, rating, offer, menu], index) => ({
   name, logo:resultImage(logo), cuisine, time, distance, rating, offer,
