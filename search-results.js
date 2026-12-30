@@ -250,7 +250,7 @@ const weekendShops = [
   reviews:'500+', rating:4.8, fee:0, pickup:true, offer:discount + '% off',
   products:[
     {name:product, price, old, discount, image:'assets/home/weekend/' + photo + (photo === 'salad' ? '.png' : '.webp')},
-    {name:'Coca Cola', price:500, image:'assets/cola.png'}
+    {name:'Coca Cola', price:500, image:resultImage('assets/cola')}
   ]
 }));
 // The KSA campaign uses the same four dishes, with prices stored in thousandths.
