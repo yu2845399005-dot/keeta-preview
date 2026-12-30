@@ -2,7 +2,7 @@
 const regionSwitch = $('.region-switch');
 const regionBall = regionSwitch.querySelector('.region-ball');
 const regionOptions = regionSwitch.querySelector('.region-options');
-const regionChoices = [...regionOptions.querySelectorAll('button')];
+const regionChoices = [...regionOptions.querySelectorAll('[data-region-choice]')];
 let drag = null;
 let dock = {side: 'right', fraction: .55};
 
@@ -16,7 +16,7 @@ function applyRegion() {
   sanitizePromotion();
   if (!searchMerchants.has(configuredShop)) $('.store .offers').innerHTML = storeOffers(configuredShop);
   document.documentElement.dataset.region = region;
-  regionBall.setAttribute('aria-label', '切换地区，当前' + regionChoices.find(button => button.dataset.regionChoice === region).textContent);
+  updateLanguageControl();
   regionChoices.forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.regionChoice === region));
   });
@@ -129,5 +129,13 @@ document.addEventListener('keydown', event => {
     regionBall.focus({preventScroll:true});
   }
 }, true);
+regionOptions.querySelectorAll('[data-language]').forEach(button => {
+  button.addEventListener('click', () => {
+    showRegionOptions(false);
+    setLanguage(button.dataset.language);
+    regionBall.focus({preventScroll:true});
+  });
+});
 placeRegionSwitch();
 applyRegion();
+setLanguage(language);

@@ -1563,7 +1563,7 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
   width: var(--size);
   height: var(--size);
   left: calc(100% - var(--region-edge) - var(--size));
-  top: clamp(64px, calc(var(--dock-y, 55%) - var(--size) / 2), max(64px, calc(100% - 118px)));
+  top: clamp(80px, calc(var(--dock-y, 55%) - var(--size) / 2), max(80px, calc(100% - 110px)));
   font: 500 14px/1.25 "Readex Pro", system-ui, sans-serif;
   transition: left .24s cubic-bezier(.22,.85,.23,1), top .24s cubic-bezier(.22,.85,.23,1);
 }
@@ -1611,26 +1611,40 @@ dialog .region-switch { position:absolute; --region-edge:8px; }
 .region-ball[aria-expanded=true]::before { background:var(--market-selected); }
 .region-options:not([hidden]) {
   position:absolute;
-  display:flex;
-  gap:4px;
+  display:grid;
+  gap:8px;
   right:calc(100% + 8px);
   top:50%;
   transform:translateY(-50%);
-  padding:5px;
-  border-radius:24px;
-  background:rgba(26,26,26,.88);
+  padding:10px;
+  border-radius:20px;
+  background:rgba(26,26,26,.94);
   box-shadow:0 4px 16px #0002;
   backdrop-filter:blur(16px);
   -webkit-backdrop-filter:blur(16px);
   animation:region-open .18s ease-out;
 }
 .region-switch[data-side="left"] .region-options { left:calc(100% + 8px); right:auto; }
+.region-group {
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+  gap:4px;
+  width:min(258px, calc(100vw - 94px));
+}
+.region-group > span {
+  grid-column:1 / -1;
+  color:#ddd;
+  font-size:12px;
+  padding:0 8px;
+  text-align:left;
+}
 .region-options button {
   color:white;
-  min-width:60px;
+  min-width:0;
+  font-size:13px;
   min-height:38px;
-  font:inherit;
-  white-space:nowrap;
+  padding:0 2px;
+  white-space:normal;
   border-radius:20px;
 }
 .region-options button[aria-pressed=true] { background:var(--market-selected); color:#000; }
@@ -1665,3 +1679,62 @@ dialog .region-switch { position:absolute; --region-edge:8px; }
   content: url("assets/grill/delivery-symbol.svg");
 }
 :is(.saving, .promo-strip)[data-delivery="true"] strong em { color: #00a175; }
+
+:lang(zh-HK) body, :lang(zh-HK) button, :lang(zh-HK) textarea, :lang(zh-HK) input {
+  font-family:"Readex Pro", "PingFang HK", "Microsoft JhengHei", sans-serif;
+}
+html:not(:lang(en)) .checkout-page .flow-title > strong { font-size:calc(34 * var(--u)); }
+html:not(:lang(en)) .checkout-page .options button { font-size:calc(22 * var(--u)); }
+html:not(:lang(en)) .promo-strip strong, html:not(:lang(en)) .saving strong {
+  font-size:calc(25 * var(--u));
+  line-height:1.28;
+  white-space:normal;
+}
+html:not(:lang(en)) .promo-strip .promo-copy { min-width:0; white-space:normal; }
+html:not(:lang(en)) .promo-strip .add, html:not(:lang(en)) .saving .add { font-size:calc(22 * var(--u)); }
+html:not(:lang(en)) .checkout-page .promo-strip .voucher-action-label { white-space:normal; }
+html:not(:lang(en)) .home-categories button { font-size:calc(22 * var(--u)); }
+html:not(:lang(en)) .meal-price .next, html:not(:lang(en)) .flow-total button { font-size:calc(29 * var(--u)); }
+html:not(:lang(en)) .group h3 { gap:calc(8 * var(--u)); }
+html:not(:lang(en)) .group h3 span { flex:none; }
+html:not(:lang(en)) .categories button { white-space:nowrap; }
+html:not(:lang(en)) .result-tabs { gap:calc(20 * var(--u)); }
+html:not(:lang(en)) .weekend-vouchers small { font-size:calc(21 * var(--u)); }
+html:not(:lang(en)) .delivered-hero h2 { font-size:calc(48 * var(--u)); }
+
+:lang(pt-BR) .br-benefits:not([hidden]) {
+  font-size:calc(21 * var(--u));
+  gap:calc(6 * var(--u));
+  padding-inline:calc(8 * var(--u));
+}
+:lang(pt-BR) .br-vouchers strong, :lang(pt-BR) .weekend-vouchers strong { font-size:calc(29 * var(--u)); }
+:lang(pt-BR) .br-vouchers small { font-size:calc(19 * var(--u)); }
+:lang(pt-BR) .presets label > span:first-of-type { font-size:calc(21 * var(--u)); padding-right:calc(32 * var(--u)); }
+:lang(pt-BR) .result-tabs button { font-size:calc(28 * var(--u)); padding-inline:calc(14 * var(--u)); }
+:lang(pt-BR) .home-categories button { font-size:calc(21 * var(--u)); }
+:lang(pt-BR) .promo-strip .pack-details { white-space:normal; }
+:lang(pt-BR) .promo-strip .promo-action .voucher-action-label { font-size:calc(22 * var(--u)); }
+:lang(pt-BR) .promo-strip .promo-action { padding-inline:calc(4 * var(--u)); }
+:lang(pt-BR) .store .offers > div { width:auto; }
+:lang(pt-BR) .store .offers strong { font-size:calc(25 * var(--u)); }
+:lang(pt-BR) .store .offers p { font-size:calc(22 * var(--u)); }
+html:not(:lang(en)) .home-offers .brand-heading button { font-size:calc(23 * var(--u)); }
+html:not(:lang(en)) .home-offers .brand-heading h2 { font-size:calc(30 * var(--u)); }
+html:not(:lang(en)) .home-offers .brand-heading h2 small { font-size:calc(22 * var(--u)); }
+html:not(:lang(en)) .restaurant-offers em, html:not(:lang(en)) .result-info em { font-size:calc(22 * var(--u)); }
+html:not(:lang(en)) .region-group > button { font-size:clamp(11px, 3.4vw, 13px); }
+
+:lang(pt-BR) .store .offers > div { min-width:calc(400 * var(--u)); }
+:lang(pt-BR) .store .offers > div strong { white-space:normal; line-height:1.2; }
+:lang(pt-BR) .store .offers > div p { white-space:normal; }
+:lang(pt-BR) .store .offers > div { height:calc(140 * var(--u)); }
+:lang(pt-BR) .region-options button { font-size:clamp(11px, 3.3vw, 13px); }
+:lang(pt-BR) .voucher-info-label { font-size:calc(26 * var(--u)); }
+:lang(pt-BR) .br-vouchers small { font-size:calc(18 * var(--u)); }
+:lang(pt-BR) .promo-strip .promo-copy .pack-details { font-size:calc(20 * var(--u)); line-height:1.2; }
+:lang(pt-BR) .review .saved h2 {
+  font-size:calc(43 * var(--u));
+  line-height:calc(66 * var(--u));
+  letter-spacing:-.02em;
+}
+:lang(pt-BR) .review .saved h2 em { white-space:nowrap; }

@@ -2,6 +2,8 @@
 const searchResults = $('.search-results');
 const resultList = $('.result-list');
 const resultSort = $('.result-sort');
+const sortSheet = $('#sort-sheet');
+const sortOptions = [...sortSheet.querySelectorAll('input')];
 const resultTabs = [...searchResults.querySelectorAll('.result-tabs button')];
 const resultFilters = [...searchResults.querySelectorAll('[data-filter-by]')];
 const storeProducts = {
@@ -14,13 +16,13 @@ const productArt = {
   'assets/home/ksa/pumpkin':'pumpkin-item', 'assets/home/ksa/lotus':'lotus-item',
   'assets/home/ksa/luqaimat':'luqaimat-item', 'assets/home/br/iced.png':'iced-item',
   'assets/home/ksa/combo':'combo', 'assets/home/ksa/wrap':'wrap',
-  'assets/home/ksa/penne':'penne', 'assets/home/br/cup':'cup-item',
+  'assets/home/ksa/penne':'pasta', 'assets/home/br/cup':'cup-item',
   'assets/home/br/breakfast':'breakfast-item', 'assets/home/br/brigadeiro':'brigadeiro-item',
-  'assets/home/br/iced':'iced-item', 'assets/home/br/feijoada':'pizza-meal',
-  'assets/home/br/salad':'bento', 'assets/home/br/coxinha':'cheese-pizza',
+  'assets/home/br/iced':'iced-item', 'assets/home/br/feijoada':'brazilian',
+  'assets/home/br/salad':'healthy', 'assets/home/br/coxinha':'penne',
   'assets/home/br/pro':'rice-bowl', 'assets/home/br/pro.png':'rice-bowl',
-  'assets/home/hk/wrap':'hk-wrap', 'assets/home/hk/combo':'hk-combo',
-  'assets/home/hk/penne':'hk-penne', 'assets/home/hk/healthy.png':'healthy',
+  'assets/home/hk/wrap':'wrap', 'assets/home/hk/combo':'hk-combo',
+  'assets/home/hk/penne':'pasta', 'assets/home/hk/healthy.png':'healthy',
   'assets/home/ice-cream':'ice-cream', 'assets/home/healthy':'healthy',
   'assets/home/heytea':'heytea', 'assets/home/satay':'satay', 'assets/home/ksa/pizza':'pizza-hut',
   'assets/home/juice-food':'mango-drink', 'pasta':'pasta', 'cheese':'cheese',
@@ -249,7 +251,7 @@ const weekendShops = [
   name, cuisine, time:String(time), market:'BR', logo:'assets/home/weekend/' + photo + '-logo.webp',
   reviews:'500+', rating:4.8, fee:0, pickup:true, offer:discount + '% off',
   products:[
-    {name:product, price, old, discount, image:'assets/home/weekend/' + photo + (photo === 'salad' ? '.png' : '.webp')},
+    {name:product, price, old, discount, image:resultImage('assets/home/br/' + (photo === 'cake' ? 'cup' : photo))},
     {name:'Coca Cola', price:500, image:resultImage('assets/cola')}
   ]
 }));
@@ -354,14 +356,16 @@ function showSearchResults(query, scope) {
   selectedSort = 'Recommended';
   resultSort.firstChild.textContent = 'Sort by';
   resultSort.ariaPressed = 'false';
-  resultTabs.forEach(button => button.ariaPressed = String(button.textContent === selectedTab));
+  resultTabs.forEach(button => button.ariaPressed = String(button.dataset.scope === selectedTab));
   resultFilters.forEach(button => button.ariaPressed = 'false');
-  const matches = value => value.toLowerCase().includes(query);
-  const pickup = region === 'HK' && query === 'pickup';
+  const matches = value => matchesSearch(value, query);
+  const burger = searchKey(query) === searchKey(translateLabel('Burger')) || query === 'burger';
+  const pickup = region === 'HK' && ['pickup',searchKey(translateLabel('Pickup'))].includes(searchKey(query));
   if (pickup) resultFilters.find(button => button.dataset.filterBy === 'pickup').ariaPressed = 'true';
   matchingShops = marketShops().filter(shop =>
-    pickup || matches(shop.name) || matches(shop.cuisine) || matches(shop.offer || '') ||
-    matches(shop.keywords || '') || shop.products.some(item => matches(item.name))
+    pickup || (burger && ['Burgers','Lanches'].includes(shop.cuisine)) || matches(shop.name) || matches(shop.cuisine) || matches(shop.offer || '') ||
+    matches(shop.keywords || '') || shop.products.some(item => matches(item.name)) ||
+    (shop.route === 'store' && Object.values(menus).flat().some(id => matches(catalog[id][0])))
   );
   matchingShops.sort((a, b) => Number(matches(b.name)) - Number(matches(a.name)));
   searchResults.hidden = false;
@@ -369,7 +373,7 @@ function showSearchResults(query, scope) {
 }
 
 resultTabs.forEach(button => button.onclick = () => {
-  selectedTab = button.textContent;
+  selectedTab = button.dataset.scope;
   resultTabs.forEach(tab => tab.ariaPressed = String(tab === button));
   renderSearchResults();
 });
@@ -378,19 +382,33 @@ resultFilters.forEach(button => button.onclick = () => {
   renderSearchResults();
 });
 resultSort.onclick = () => {
-  const dialog = document.createElement('dialog');
-  dialog.className = 'entry home-choice';
-  dialog.innerHTML = '<form method="dialog"><button>Recommended</button><button>Rating</button><button>Delivery time</button></form>';
-  dialog.querySelectorAll('button').forEach(button => button.value = button.textContent);
-  dialog.addEventListener('close', () => {
-    if (dialog.returnValue) {
-      selectedSort = dialog.returnValue;
+  sortOptions.forEach(option => { option.checked = option.value === selectedSort; });
+  sortSheet.showModal();
+  resultSort.setAttribute('aria-expanded', 'true');
+};
+sortSheet.querySelector('button').onclick = () => sortSheet.close();
+sortSheet.addEventListener('click', event => {
+  if (event.target !== sortSheet) return;
+  const bounds = sortSheet.getBoundingClientRect();
+  if (event.clientY < bounds.top || event.clientX < bounds.left || event.clientX > bounds.right) {
+    sortSheet.close();
+  }
+});
+sortSheet.addEventListener('close', () => {
+  resultSort.setAttribute('aria-expanded', 'false');
+  resultSort.focus({preventScroll:true});
+});
+sortOptions.forEach(option => {
+  option.addEventListener('click', () => {
+    if (selectedSort !== option.value) {
+      selectedSort = option.value;
       resultSort.ariaPressed = String(selectedSort !== 'Recommended');
       resultSort.firstChild.textContent = selectedSort === 'Recommended' ? 'Sort by' : selectedSort;
       renderSearchResults();
     }
-    dialog.remove();
+    sortSheet.close();
   });
-  document.body.append(dialog);
-  dialog.showModal();
-};
+  option.addEventListener('keydown', event => {
+    if (event.key === 'Enter') option.click();
+  });
+});

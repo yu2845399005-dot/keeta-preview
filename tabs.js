@@ -63,7 +63,7 @@ function orderCard(order, index) {
   const qty = sample ? order.photos.length : order.items.reduce((n, item) => n + item.quantity, 0);
   const title = qty > 1 ? qty + ' items' : '1 × ' + (sample ? 'Sour and Spicy Fish' : catalog[order.items[0].id][0]);
   const detail = sample ? (multiple ? '2 × Sour and Spicy Fish Roti...' : 'Sour and Spicy Fish Rice Combo')
-    : qty === 1 ? order.items[0].description || order.mode
+    : qty === 1 ? order.items[0].description ? itemDescription(order.items[0]) : order.mode
     : order.items.map(item => item.quantity + ' × ' + catalog[item.id][0]).join(', ');
   const photos = sample ? order.photos.map(photo => `<img src="${previewAsset(`assets/tabs/${photo}.png`)}" alt="">`)
     : order.items.slice(0, 3).map(item => picture(item.id));
@@ -176,7 +176,7 @@ function deliveryTracking(order, progress, logo) {
       </button>
       <div class="tracking-address">${icon('checkout-pin')}<div><strong>To Home</strong>
         <p>${escapeText(order.address)}</p>
-        <button data-action="editOrderInstructions">${escapeText(order.instructions || 'Add delivery instructions')} ${forward}</button></div>
+        <button data-action="editOrderInstructions" ${order.instructions ? 'translate="no"' : ''}>${escapeText(order.instructions || 'Add delivery instructions')} ${forward}</button></div>
         <button class="contact-icon" data-action="editOrderAddress" aria-label="Edit address">${trackingIcon('edit')}</button>
       </div>
       <div class="tracking-payment">${cardLogo(order.payment)}<div>${escapeText(order.payment)} · ${kd(order.total, order.market)}<small>${order.date}</small></div></div>
@@ -189,7 +189,7 @@ function deliveredSummary(order, progress, logo) {
   const count = order.items.reduce((sum, item) => sum + item.quantity, 0);
   const photos = order.items.flatMap(item => Array(Math.min(item.quantity, 4)).fill(picture(item.id))).slice(0, 4);
   const items = order.items.map(item => `<div class="delivered-item">
-    ${picture(item.id)}<div>${catalog[item.id][0]}${item.description ? '<small>' + escapeText(item.description) + '</small>' : ''}</div>
+    ${picture(item.id)}<div>${catalog[item.id][0]}${item.description ? '<small>' + itemDescription(item) + '</small>' : ''}</div>
     <small>× ${item.quantity}</small></div>`).join('');
   const bill = order.bill;
   const row = (title, value, style = '') => `<p class="${style}"><span>${title}</span><span>${value}</span></p>`;
@@ -210,7 +210,7 @@ function deliveredSummary(order, progress, logo) {
   </div>`;
   const single = order.items[0];
   const preview = count === 1 ? `<div class="delivered-item single-item">${picture(single.id)}
-    <div>1 × ${catalog[single.id][0]}${single.description ? '<small>' + escapeText(single.description) + '</small>' : ''}</div></div>`
+    <div>1 × ${catalog[single.id][0]}${single.description ? '<small>' + itemDescription(single) + '</small>' : ''}</div></div>`
     : `<div class="delivered-photos">${photos.join('')}<span>${count}<small>items</small></span></div>`;
   return `<div class="delivered-products">
     <div class="delivered-merchant"><img src="${logo}" alt="">
@@ -297,7 +297,7 @@ function trackingPage() {
     <section class="tracking-items">
       <div class="tracking-merchant"><img src="${logo}" alt=""><strong>${order.name}</strong><strong>${kd(order.total, order.market)}</strong></div>
       ${order.items.map(item => `<div class="tracking-line">${picture(item.id)}<div>${item.quantity} × ${catalog[item.id][0]}
-        ${item.description ? '<small>' + escapeText(item.description) + '</small>' : ''}</div></div>`).join('')}
+        ${item.description ? '<small>' + itemDescription(item) + '</small>' : ''}</div></div>`).join('')}
       ${trackingBill(order)}
     </section>
   </div>`;
@@ -330,7 +330,7 @@ function editOrderField(field, title) {
 }
 function demoChat(target) {
   const order = currentOrder();
-  const messages = (order.messages?.[target] || []).map(text => '<p>' + escapeText(text) + '</p>').join('');
+  const messages = (order.messages?.[target] || []).map(text => '<p translate="no">' + escapeText(text) + '</p>').join('');
   trackingDialog(target + ' · Demo chat', messages, {value:''}, value => {
     if (!value) return;
     ((order.messages ||= {})[target] ||= []).push(value);
@@ -365,7 +365,7 @@ const trackingActions = {
         if (!value) return;
         order.issue = value;
         updateStore();
-        trackingDialog('Issue recorded', '<p>Demo · ' + escapeText(value) + '</p>');
+        trackingDialog('Issue recorded', '<p>Demo · <span translate="no">' + escapeText(value) + '</span></p>');
       });
   },
   courierTip(button) {
@@ -374,7 +374,7 @@ const trackingActions = {
     const label = currency(order.market);
     const value = choice === 'Others' ? '' : choice;
     trackingDialog('Tip Hassan', '<p>Demo · ' + label + '</p>', {value, button:'Confirm'}, input => {
-      const tip = Number(input);
+      const tip = Number(language === 'pt-BR' ? input.replace(',', '.') : input);
       if (!(tip > 0 && Number.isFinite(tip))) return;
       trackingDialog('Tip confirmed', '<p>Demo · ' + label + ' ' + tip + '</p>');
     });
@@ -474,7 +474,7 @@ function basketLine(item, index) {
   return `<div class="line basket-line" data-item="${item.id}">
     ${picture(item.id)}
     <div class="basket-line-copy"><strong>${name}</strong>
-      ${item.description ? `<p class="muted">${item.description}</p>` : ''}
+      ${item.description ? `<p class="muted">${itemDescription(item)}</p>` : ''}
       <div class="basket-line-bottom"><div class="basket-price"><span class="line-price">${kd(item.unit * item.quantity)}</span>${priceDetail}</div>
         <div class="line-controls"><div class="counter">
           <button aria-label="Decrease" data-minus="${index}">${icon('minus')}</button><span>${item.quantity}</span>
@@ -512,7 +512,7 @@ function profilePage() {
     ['Address book','address.svg','data-field="address"'],
     ['My favorites','favorite.svg','data-page="store"'],
     ['On-time Promise','promise.svg'], ['Delivery code','delivery.png'],
-    ['Language','language.png'], ['Settings','settings.svg']
+    ['Language','language.png','data-change-language'], ['Settings','settings.svg']
   ];
   return status() + `<div class="profile-tools">
     <button data-info="Scan"><img src="assets/tabs/scan.svg" alt="Scan"></button>
@@ -520,13 +520,13 @@ function profilePage() {
   </div><div class="flow-scroll">
     <button class="profile-name" data-info="Alex Smith">
       <span><strong>Alex Smith</strong>Show Profile${forward}</span>
-      <img src="assets/tabs/avatar.png" alt="">
+      <img src="assets/tabs/avatar.png.webp" alt="">
     </button>
     <div class="profile-links">
-      <button data-page="extras"><img src="assets/tabs/vouchers.png" alt=""><strong>9 Vouchers</strong>
+      <button data-page="extras"><img src="assets/tabs/vouchers.png.webp" alt=""><strong>9 Vouchers</strong>
         <small>Up to <em>50%</em> off</small></button>
-      <button data-info="Wallet"><img src="assets/tabs/wallet.png" alt=""><strong>Wallet</strong><small>${kd(2500)}</small></button>
-      <button data-page="orders"><img src="assets/tabs/orders.png" alt=""><strong>Orders</strong></button>
+      <button data-info="Wallet"><img src="assets/tabs/wallet.png.webp" alt=""><strong>Wallet</strong><small>${kd(2500)}</small></button>
+      <button data-page="orders"><img src="assets/tabs/orders.png.webp" alt=""><strong>Orders</strong></button>
     </div>
     <button class="referral" data-info="Refer & Earn 30% off">
       <span><strong>Refer &amp; Earn 30% off</strong>Rewards for friends too</span>
@@ -534,7 +534,7 @@ function profilePage() {
     </button>
     <div class="profile-rows">${rows.map(([title, image, action]) =>
       `<button ${action || 'data-info="' + title + '"'}><img src="${previewAsset(`assets/tabs/${image}`)}" alt="">${title}
-        ${title === 'Language' ? '<small>English</small>' : ''}${forward}</button>`).join('')}
+        ${title === 'Language' ? '<small translate="no">' + languageNames[language] + '</small>' : ''}${forward}</button>`).join('')}
     </div>
   </div>`;
 }
@@ -554,6 +554,11 @@ tabPanel.addEventListener('click', event => {
   if (!button) return;
   const shop=button.closest('[data-cart-shop]')?.dataset.cartShop;
   if(shop)selectCartShop(shop);
+  if (button.hasAttribute('data-change-language')) {
+    showRegionOptions(true);
+    regionOptions.querySelector('[data-language="' + language + '"]').focus({preventScroll:true});
+    return;
+  }
   const {info} = button.dataset;
   if (info) toast(info === 'Wallet' ? kd(2500) : info);
 });

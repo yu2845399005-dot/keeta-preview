@@ -5,6 +5,7 @@ function configureSearchMerchant(shop) {
   const [first, second] = shop.products;
   store.style.setProperty('--sample-cover', 'url("' + first.image + '")');
   store.style.removeProperty('--sample-cover-size');
+  store.classList.toggle('plate-cover', first.image.endsWith('/brazilian.webp') || first.image.endsWith('/healthy.webp'));
   $('.store .logo').src = shop.logo;
   $('.store .identity h1').firstChild.textContent = shop.name + ' ';
   $('.store-title').textContent = shop.name;
@@ -14,7 +15,7 @@ function configureSearchMerchant(shop) {
   $('.store .photos img:first-child').src = second.image;
   const cover = $('.store .photos img:last-child');
   const fitCover = () => {
-    if (cover.naturalWidth && cover.naturalWidth < 480 && !first.image.endsWith('.svg')) {
+    if (cover.naturalWidth && cover.naturalWidth < 480 && !first.image.endsWith('.svg') && !store.classList.contains('plate-cover')) {
       store.style.setProperty('--sample-cover-size', 'min(100%, ' + cover.naturalWidth + 'px) auto');
     }
   };
@@ -39,7 +40,6 @@ function configureSearchMerchant(shop) {
   <section id="canteen"><h2>More items</h2>${items.slice(split).join('')}</section>`;
   details = burgerStoreSnapshot.details.replace('15-30min', shop.time + 'min');
   $('.details').dataset.mode = '';
-  content.scrollTop = 0;
   setupExtras();
 }
 

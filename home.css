@@ -290,6 +290,103 @@ html .home-feed.discovering { background:white; }
 }
 .result-filters img { width:var(--body); }
 .result-filters button[aria-pressed=true] { background:var(--market-selected); }
+.result-sort[aria-expanded=true] img { transform:rotate(180deg); }
+.sort-sheet {
+  --u: min(100vw / 750, .64px);
+  width:min(100%, 480px);
+  max-width:none;
+  max-height:calc(100dvh - env(safe-area-inset-top));
+  margin:auto auto 0;
+  padding:0 0 max(calc(68 * var(--u)), env(safe-area-inset-bottom));
+  border:0;
+  border-radius:calc(32 * var(--u)) calc(32 * var(--u)) 0 0;
+  background:white;
+  color:black;
+  font:400 calc(32 * var(--u))/1.32 "Readex Pro", "PingFang HK", sans-serif;
+  overscroll-behavior:contain;
+  transform:translateY(100%);
+  transition:transform .28s cubic-bezier(.22,.85,.25,1), display .28s allow-discrete, overlay .28s allow-discrete;
+}
+.sort-sheet[open] { transform:none; }
+.sort-sheet::backdrop {
+  background:linear-gradient(#0009,#0009) center / min(100%, 480px) 100% no-repeat;
+  opacity:0;
+  transition:opacity .24s, display .28s allow-discrete, overlay .28s allow-discrete;
+}
+.sort-sheet[open]::backdrop { opacity:1; }
+@starting-style {
+  .sort-sheet[open] { transform:translateY(100%); }
+  .sort-sheet[open]::backdrop { opacity:0; }
+}
+.sort-sheet header {
+  position:relative;
+  display:grid;
+  place-items:center;
+  height:calc(114 * var(--u));
+  padding-top:calc(24 * var(--u));
+}
+.sort-sheet h2 { font:inherit; font-weight:500; }
+.sort-sheet header button {
+  position:absolute;
+  left:calc(4 * var(--u));
+  bottom:0;
+  width:calc(88 * var(--u));
+  height:calc(88 * var(--u));
+  display:grid;
+  place-items:center;
+}
+.sort-sheet header button::before, .sort-sheet header button::after {
+  content:"";
+  grid-area:1 / 1;
+  width:calc(35 * var(--u));
+  height:calc(4 * var(--u));
+  background:currentColor;
+  border-radius:99px;
+  transform:rotate(45deg);
+}
+.sort-sheet header button::after { transform:rotate(-45deg); }
+.sort-options { padding-inline:calc(24 * var(--u)); }
+.sort-options label {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:calc(20 * var(--u));
+  min-height:calc(100 * var(--u));
+  cursor:pointer;
+}
+.sort-options label + label { border-top:1px solid #e6e6e6; }
+.sort-options input {
+  appearance:none;
+  margin:0;
+  width:calc(30 * var(--u));
+  height:calc(30 * var(--u));
+  flex:none;
+  border:calc(3 * var(--u)) solid currentColor;
+  border-radius:50%;
+  color:black;
+  cursor:pointer;
+}
+.sort-options input:checked {
+  background:radial-gradient(circle, currentColor calc(8 * var(--u)), transparent calc(8 * var(--u) + .5px));
+}
+.sort-options input:focus-visible { outline:2px solid #9b7300; outline-offset:3px; }
+html[data-input-mode="pointer"] .sort-options input:focus-visible { outline:none; }
+.sort-sheet::after {
+  content:"";
+  position:absolute;
+  bottom:calc(15 * var(--u));
+  left:50%;
+  transform:translateX(-50%);
+  width:calc(268 * var(--u));
+  height:calc(10 * var(--u));
+  background:black;
+  border-radius:99px;
+  pointer-events:none;
+}
+@media (hover:none) and (pointer:coarse), (display-mode:standalone) {
+  .sort-sheet::after { display:none; }
+  .sort-sheet { padding-bottom:max(calc(24 * var(--u)), env(safe-area-inset-bottom)); }
+}
 .result-list { padding-top:calc(10 * var(--u)); }
 .result-list > p { margin:var(--gutter); color:#666; }
 .result-list article { padding-block:calc(30 * var(--u)); }
@@ -377,20 +474,45 @@ html .home-feed.discovering { background:white; }
 .result-list article { content-visibility:auto; contain-intrinsic-size:auto calc(528 * var(--u)); }
 .store.sample-merchant .hero::after {
   background:linear-gradient(#0006, transparent 40%, #211b15ad),
-    var(--sample-cover) center / var(--sample-cover-size, cover) no-repeat;
+    var(--sample-cover) center 54% / var(--sample-cover-size, cover) no-repeat;
 }
 .store.sample-merchant .hero::before {
   background:linear-gradient(transparent, #211b15 85%), var(--sample-cover) center / cover;
 }
 .store.sample-merchant .identity > div { min-width:0; }
+.store.sample-merchant .hero:has(.photos img[src$="/coffee-tea.svg"]:last-child)::after {
+  background:linear-gradient(#0003, transparent 45%, #122e20a8),
+    var(--sample-cover) center / auto 100% no-repeat, #1b3b2d;
+}
 .store.sample-merchant .identity h1 { font-size:var(--title); white-space:normal; line-height:1.25; }
-.store.sample-merchant .logo { flex:none; aspect-ratio:1; object-fit:cover; }
+.store.sample-merchant .logo { flex:none; aspect-ratio:1; object-fit:contain; }
+.store.sample-merchant .logo[src$="/maraheb.png"] { background:white; }
+/* These exported brand tiles already include rounded corners. Mask the white
+   outer pixels once, consistently at every display size. */
+img:is([src$="/br/satay.png"], [src$="/br/m.png"], [src$="/br/chico.png"],
+       [src$="/br/cafe.png"], [src$="/br/cupcake.png"], [src$="/br/pizza.png"]) {
+  clip-path:inset(1% round 33%);
+}
+img[src$="/search/mandi.png"] { clip-path:inset(3% round 50%); }
+.store.sample-merchant.plate-cover .hero::after {
+  background:linear-gradient(#0006, transparent 38%, #211b1577),
+    var(--sample-cover) center / auto 100% no-repeat, #fafafa;
+}
+.store.sample-merchant.plate-cover .hero::before {
+  background:linear-gradient(#211b1533, #211b15 76%), var(--sample-cover) center / cover, #bba288;
+}
 .store.sample-merchant .highlights [hidden] { display:none; }
 .store.sample-merchant .highlights > div:first-child {
   min-width:calc(191 * var(--u));
   width:max-content;
 }
 .store.sample-merchant .photos img { aspect-ratio:1; object-fit:cover; }
+/* Isolated dishes need the whole plate visible, including in small thumbnails. */
+img:is([src$="/brazilian.webp"],[src$="/healthy.webp"],[src$="/ice-cream.webp"],[src$="/noodles.webp"]) {
+  --dish-surface:#fafafa;
+}
+img[src$="/healthy.webp"] { --dish-padding:4%; }
+img[src$="/coffee-tea.svg"] { --dish-surface:#1b3b2d; }
 .store.sample-merchant .offers:empty { display:none; }
 .store.sample-merchant .details { height:auto; }
 .store.sample-merchant .offers { margin-top:calc(28 * var(--u)); }
@@ -414,11 +536,17 @@ html .home-feed.discovering { background:white; }
 }
 .product-detail .meal-hero { background:#f6f6f6; height:calc(580 * var(--u) + var(--top)); }
 .product-detail .meal-hero .photo { height:100%; border-radius:0; object-fit:cover; }
+.product-detail .meal-hero .photo:is([src$="/healthy.webp"],[src$="/brazilian.webp"],[src$="/ice-cream.webp"],[src$="/noodles.webp"],[src$="/coffee-tea.svg"]) {
+  --dish-padding:calc(48 * var(--u)) 0 calc(52 * var(--u));
+}
 .product-detail .meal-hero .compact-photo {
   margin-inline:auto;
   object-fit:contain;
 }
 .product-detail:has(.compact-photo) .meal-hero { background:white; }
+.product-detail:has(.compact-photo) .meal-hero:has([src$="/brazilian.webp"], [src$="/healthy.webp"]) {
+  background:#fafafa;
+}
 .product-detail:has(.compact-photo) .meal-nav .status { color:black; mix-blend-mode:normal; }
 .product-detail:has(.compact-photo) .meal-nav .status img,
 .product-detail:has(.compact-photo) .meal-nav .battery { filter:none; }
@@ -796,6 +924,9 @@ html .home-feed.discovering { background:white; }
   overflow:hidden;
 }
 .br-offer-art img { display:block; width:100%; height:100%; object-fit:cover; }
+.br-offer-art img:is([src$="/brazilian.webp"],[src$="/healthy.webp"]) {
+  --dish-padding:0 0 calc(26 * var(--u));
+}
 .br-offer-art .br-offer-logo {
   position:absolute;
   top:calc(16 * var(--u));
@@ -1004,3 +1135,11 @@ html .home-feed.discovering { background:white; }
 [data-region="HK"] .brands button:first-child img { background:white; }
 [data-region="HK"] .restaurant-info strong { font-size:var(--body); }
 [data-region="HK"] .restaurant-photo img + img { border-radius:calc(12 * var(--u)); }
+
+:is(.photo, .store.sample-merchant .photos img, .product-detail .meal-hero .photo,
+    .br-offer-art img, .weekend-photo img):is([src$="/brazilian.webp"],[src$="/healthy.webp"],
+    [src$="/noodles.webp"],[src$="/ice-cream.webp"],[src$="/coffee-tea.svg"]) {
+  object-fit:contain;
+  background-color:var(--dish-surface);
+  padding:var(--dish-padding, 0);
+}

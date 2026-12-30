@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,9 +10,9 @@
   <title>Keeta</title>
   <link rel="stylesheet" href="store.css?v=20261229-1145">
   <link rel="stylesheet" href="meal.css?v=20261229-1652">
-  <link rel="stylesheet" href="pizza.css?v=20261229-1645">
-  <link rel="stylesheet" href="journey.css?v=20261230-1525">
-  <link rel="stylesheet" href="home.css?v=20261230-1450">
+<link rel="stylesheet" href="pizza.css?v=20261229-1645">
+<link rel="stylesheet" href="journey.css?v=20261230-1546">
+  <link rel="stylesheet" href="home.css?v=20261230-1601">
   <link rel="stylesheet" href="weekend.css?v=20261230-1415">
   <link rel="stylesheet" href="tabs.css?v=20261230-1028">
   <link rel="preload" as="image" href="assets/grill/cover.jpg" fetchpriority="low">
@@ -23,17 +23,18 @@
   <link rel="preload" as="image" href="assets/beans.jpg" fetchpriority="low">
   <script defer src="preview-assets.js"></script>
   <script defer src="pizza-art.js?v=20261229-1605"></script>
-  <script defer src="tabs.js?v=20261230-1525"></script>
+  <script defer src="tabs.js?v=20261230-1546"></script>
   <script defer src="prices.js?v=20261230-1525"></script>
-  <script defer src="journey.js?v=20261230-1525"></script>
-  <script defer src="home.js?v=20261230-1525"></script>
-  <script defer src="search-results.js?v=20261230-1525"></script>
+  <script defer src="journey.js?v=20261230-1557"></script>
+  <script defer src="home.js?v=20261230-1546"></script>
+  <script defer src="search-results.js?v=20261230-1601"></script>
   <script defer src="weekend.js?v=20261230-1415"></script>
-  <script defer src="search-product.js?v=20261230-1450"></script>
+  <script defer src="search-product.js?v=20261230-1557"></script>
   <script defer src="meal.js?v=20261230-1510"></script>
   <script defer src="pizza.js?v=20261230-1510"></script>
   <script defer src="coffee.js?v=20261230-1510"></script>
-  <script defer src="region.js?v=20261230-1510"></script>
+  <script defer src="language.js?v=20261230-1546"></script>
+  <script defer src="region.js?v=20261230-1546"></script>
 </head>
 <body>
   <main class="home">
@@ -76,12 +77,12 @@
       </div>
       <div class="search-results" hidden>
         <div class="result-tabs" role="group" aria-label="Search category">
-          <button aria-pressed="true">All</button>
-          <button aria-pressed="false">Food</button>
-          <button aria-pressed="false">Grocery</button>
+          <button data-scope="All" aria-pressed="true">All</button>
+          <button data-scope="Food" aria-pressed="false">Food</button>
+          <button data-scope="Grocery" aria-pressed="false">Grocery</button>
         </div>
         <div class="rail result-filters">
-          <button class="result-sort">Sort by<img src="assets/search/sort.png" alt=""></button>
+          <button class="result-sort" aria-haspopup="dialog" aria-controls="sort-sheet" aria-expanded="false">Sort by<img src="assets/search/sort.png" alt=""></button>
           <button data-filter-by="pickup" aria-pressed="false"><img src="assets/search/pickup.png" alt="">Pick up</button>
           <button data-filter-by="offer" aria-pressed="false">Offers</button>
           <button data-filter-by="free" aria-pressed="false">Free delivery</button>
@@ -241,15 +242,35 @@
       </div>
     </div>
   </dialog>
+  <dialog id="sort-sheet" class="sort-sheet" aria-labelledby="sort-title">
+    <header>
+      <button type="button" aria-label="Close" autofocus></button>
+      <h2 id="sort-title">Sort by</h2>
+    </header>
+    <div class="sort-options" role="radiogroup" aria-labelledby="sort-title">
+      <label>Recommended<input type="radio" name="result-sort" value="Recommended" checked></label>
+      <label>Rating<input type="radio" name="result-sort" value="Rating"></label>
+      <label>Delivery time<input type="radio" name="result-sort" value="Delivery time"></label>
+    </div>
+  </dialog>
   <dialog class="journey" aria-label="Cart"></dialog>
   <dialog class="journey extras" aria-label="Add item"></dialog>
   <div class="region-switch">
-    <div class="region-options" id="region-options" role="group" aria-label="Region" hidden>
-      <button data-region-choice="KSA" aria-pressed="true">KSA</button>
-      <button data-region-choice="BR" aria-pressed="false">巴西</button>
-      <button data-region-choice="HK" aria-pressed="false">香港</button>
+    <div class="region-options" id="region-options" hidden>
+      <div class="region-group" role="group" aria-label="Region">
+        <span>Region</span>
+        <button data-region-choice="KSA" aria-pressed="true">KSA</button>
+        <button data-region-choice="BR" aria-pressed="false">Brazil</button>
+        <button data-region-choice="HK" aria-pressed="false">Hong Kong</button>
+      </div>
+      <div class="region-group" role="group" aria-label="Language">
+        <span>Language</span>
+        <button data-language="en" lang="en" aria-pressed="true">English</button>
+        <button data-language="zh-HK" lang="zh-HK" aria-pressed="false">繁體中文</button>
+        <button data-language="pt-BR" lang="pt-BR" aria-pressed="false">Português</button>
+      </div>
     </div>
-    <button class="region-ball" aria-label="切换地区" aria-expanded="false" aria-controls="region-options"></button>
+    <button class="region-ball" aria-label="Region and language" aria-expanded="false" aria-controls="region-options"></button>
   </div>
   <div class="notice" role="status"></div>
   <template id="payment-artwork">

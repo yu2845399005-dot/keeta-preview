@@ -21,9 +21,9 @@ const brazilCategories = [
   ['Ice Cream','ice-cream'], ['Healthy','healthy']
 ];
 const homeCategories = [
-  ['Vouchers','vouchers'], ['Pizza','pizza'], ['Japonesa','japanese'], ['Lanches','snacks'],
-  ['Chinese','chinese'], ['Brasileira','brazilian'], ['Sweets','sweets'], ['Cafeteria','coffee'],
-  ['Ice Cream','ice-cream'], ['Saudável','healthy']
+  ['Vouchers','vouchers'], ['Pizza','pizza'], ['Japanese','japanese'], ['Snacks','snacks'],
+  ['Chinese','chinese'], ['Brazilian','brazilian'], ['Sweets','sweets'], ['Coffee','coffee'],
+  ['Ice Cream','ice-cream'], ['Healthy','healthy']
 ];
 const hkCategories = [
   ['Pickup','pickup'], ['Meal for one','meal'], ['Koupon','koupon'], ['Super Saver','saver'], ['Coffee','coffee'],
@@ -52,14 +52,14 @@ const hkBrands = [
 const bannerRail = $('.banners');
 const ksaBanners = bannerRail.innerHTML;
 const restaurants = [
-  {name:storeName, photo:'cover.png', rating:4.8, reviews:'500+', time:'15-30', cuisine:'Lanches',
+  {name:storeName, photo:'cover.png', rating:4.8, reviews:'500+', time:'15-30', cuisine:'Burgers',
     top:true, offer:'30% off'},
   {name:grillName, photo:'grill/prawn.jpg', rating:4.8, reviews:'500+', time:'15-30',
     distance:1.5, cuisine:'Indian', fee:true, offer:'Save more with Club'},
   {name:pizzaShopName, photo:'pizza', rating:4.8, reviews:'500+', time:'20-35',
     distance:1.9, cuisine:'Pizza', offer:'25% off selected pizzas'},
   {name:coffeeShopName, photo:'coffee-latte.png', rating:4.8, reviews:'500+', time:'10-20',
-    distance:1.2, cuisine:'Cafeteria', offer:'50% off selected drinks'}
+    distance:1.2, cuisine:'Coffee', offer:'50% off selected drinks'}
 ];
 const cuisineButton = $('[data-cuisine]');
 const sortButton = $('[data-sort]');
@@ -235,8 +235,8 @@ function renderHomeOffers() {
   }
   bannerRail.dataset.market = 'BR';
   vouchers.innerHTML = Array.from({length:4}, () =>
-    `<button data-use-voucher aria-label="20% off, minimum order $250, browse restaurants"><strong>20% off</strong>
-      <small>Min. order $250</small><span>Use it</span></button>`
+    `<button data-use-voucher aria-label="20% off, minimum order R$ 250, browse restaurants"><strong>20% off</strong>
+      <small>Min. order R$ 250</small><span>Use it</span></button>`
   ).join('');
   bannerRail.innerHTML = [
     ['world','Abertura da Copa do Mundo','sample-chicohamburger'],
@@ -285,7 +285,7 @@ function restaurantCard(shop) {
   const isPizza = shop.name === pizzaShopName;
   const isCoffee = shop.name === coffeeShopName;
   const isGrillShop = shop.name === grillName;
-  const logo = shop.market === 'HK' ? '<img src="'+shop.logo+'" alt="">' : shop.route ? '' : isGrillShop ? '<img src="'+merchantLogo('grill')+'" alt="">' : isCoffee ? '<img src="assets/coffee-logo.svg" alt="">' : isBurger ? '<img src="assets/home/biryani.png" alt="">' : isPizza ? '<img src="'+pizzaArt.logo+'" alt="">' : '';
+  const logo = shop.market === 'HK' ? '<img src="'+shop.logo+'" alt="">' : shop.route ? '' : isGrillShop ? '<img src="'+merchantLogo('grill')+'" alt="">' : isCoffee ? '<img src="assets/coffee-logo.svg" alt="">' : isBurger ? '<img src="assets/home/biryani.png.webp" alt="">' : isPizza ? '<img src="'+pizzaArt.logo+'" alt="">' : '';
   const fee = isGrillShop ? deliveryOffer() : shop.fee ? '<span data-delivery-fee></span>' : '<b>Free</b>';
   const offer = isGrillShop ? '<span class="restaurant-offers"><em class="club-listing"><img src="assets/grill/badge.svg" alt="">Save more with Club</em></span>' : shop.offer ? `<span class="restaurant-offers">
     <em>${shop.route || shop.selection || isBurger ? '<img src="assets/home/offer-ticket.png" alt="">' : ''}${shop.offer}
@@ -362,7 +362,7 @@ function displayRestaurants(scope = searchScope) {
   }
   homeFeed.classList.remove('showing-results');
   $('.search-results').hidden = true;
-  const matchesMenu = Object.keys(catalog).some(id => !id.startsWith('sample-') && !coffeeIds.includes(id) && !grillIds.includes(id) && catalog[id][0].toLowerCase().includes(query));
+  const matchesMenu = Object.keys(catalog).some(id => !id.startsWith('sample-') && !coffeeIds.includes(id) && !grillIds.includes(id) && matchesSearch(catalog[id][0], query));
   const feed = homeRestaurants();
   const filtered = feed.filter(shop => {
     if (scope === 'Grocery') return false;
@@ -371,8 +371,8 @@ function displayRestaurants(scope = searchScope) {
     if ($('[data-fast]').ariaPressed === 'true' && Number(shop.time.split('-')[1]) > 30) return false;
     if ($('[data-rated]').ariaPressed === 'true' && shop.rating < 4) return false;
     if ($('[data-new]').ariaPressed === 'true' && !shop.isNew) return false;
-    if (shop.name === grillName && ('indian grill club'.includes(query) || grillIds.some(id => catalog[id][0].toLowerCase().includes(query)))) return true;
-    if (shop.name === coffeeShopName && (shop.cuisine.toLowerCase().includes(query) || 'coffee'.includes(query) || coffeeIds.some(id=>catalog[id][0].toLowerCase().includes(query)))) return true;
+    if (shop.name === grillName && ('indian grill club'.includes(query) || grillIds.some(id => matchesSearch(catalog[id][0], query)))) return true;
+    if (shop.name === coffeeShopName && (shop.cuisine.toLowerCase().includes(query) || 'coffee'.includes(query) || coffeeIds.some(id=>matchesSearch(catalog[id][0], query)))) return true;
     return shop.name.toLowerCase().includes(query) || (shop.name === storeName && matchesMenu);
   });
   if (homeFilter.sort === 'Rating') filtered.sort((a,b) => b.rating - a.rating);
@@ -485,12 +485,16 @@ function showSuggestions() {
     return;
   }
 
-  const matches = value => value.toLowerCase().startsWith(query);
+  const matches = value => matchesSearch(value, query, true);
   const addKeyword = (value, history = false) => {
     const label = suggestionRow(value);
     const suffix = document.createElement('strong');
-    suffix.textContent = value.slice(term.length);
-    label.append(value.slice(0, term.length), suffix);
+    const display = history ? value : translateLabel(value);
+    const suggestion = searchKey(display).startsWith(searchKey(term)) ? display : value;
+    label.parentNode.dataset.term = suggestion;
+    label.translate = false;
+    suffix.textContent = suggestion.slice(term.length);
+    label.append(suggestion.slice(0, term.length), suffix);
     if (history) {
       const badge = document.createElement('small');
       badge.className = 'history';
@@ -498,7 +502,7 @@ function showSuggestions() {
       label.parentNode.append(badge);
     }
   };
-  const recent = recentSearches.filter(matches).slice(0, 2);
+  const recent = recentSearches.filter(value => searchKey(value).startsWith(searchKey(query))).slice(0, 2);
   recent.forEach(value => addKeyword(value, true));
   marketShops().filter(shop => matches(shop.name)).slice(0, 2).forEach(shop => {
     const card = document.createElement('template');
@@ -520,7 +524,10 @@ function showSuggestions() {
     const label = suggestionRow(term, 'scope');
     const subtitle = document.createElement('small');
     subtitle.textContent = 'in ' + scope;
-    label.append(term, subtitle);
+    const input = document.createElement('span');
+    input.translate = false;
+    input.textContent = term;
+    label.append(input, subtitle);
     label.parentNode.dataset.scope = scope;
   }
   const terms = new Set([...suggestedTerms, ...marketShops().flatMap(shop => shop.products.map(item => item.name))]);
@@ -529,6 +536,7 @@ function showSuggestions() {
     .forEach(value => addKeyword(value));
   const exact = suggestionRow(term, 'exact');
   const keyword = document.createElement('strong');
+  keyword.translate = false;
   keyword.textContent = '“' + term + '”';
   exact.append('Search for ', keyword);
   if (firstInput) {
@@ -587,6 +595,7 @@ function showRecentSearches() {
   recentSection.hidden = !recentSearches.length;
   recentTerms.replaceChildren(...recentSearches.map(term => {
     const button = document.createElement('button');
+    button.translate = false;
     button.textContent = term;
     return button;
   }));
@@ -686,11 +695,11 @@ $('.home-categories').onclick = event => {
   else if (category && region !== 'KSA') {
     openHomeSearch();
     const terms = {'Meal for one':'Meals', Desserts:'Dessert', Healthy:'Salad'};
-    submitHomeSearch(terms[category] || category);
+    submitHomeSearch(translateLabel(terms[category] || category));
   } else if (category === 'Vouchers') openPage('extras');
   else if (category === 'Coffee' || category === 'Cafeteria') openPage('coffee-store');
   else if (category === 'Curry') openPage('grill-store');
-  else if (['Lanches','Burgers','Meals','Brisket','Soup'].includes(category)) openPage('store');
+  else if (['Snacks','Burgers','Meals','Brisket','Soup'].includes(category)) openPage('store');
   else if (category) {
     homeSearch.value = category;
     displayRestaurants();
