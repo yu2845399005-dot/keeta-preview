@@ -1311,7 +1311,14 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
   height: calc(11 * var(--u));
   vertical-align: middle;
 }
-.checkout-page .voucher-info { padding-block:calc(24 * var(--u)); background:#fff; }
+.checkout-page .voucher-info {
+  flex-direction:column;
+  justify-content:center;
+  gap:0;
+  min-height:calc(116 * var(--u));
+  padding-block:calc(32 * var(--u));
+  background:#fff;
+}
 .checkout-page .voucher-info button { width:100%; gap:calc(20 * var(--u)); text-align:left; }
 .checkout-page .summary .summary-club { display:inline-block; padding:0 calc(5 * var(--u)); border-radius:calc(4 * var(--u)); background:#9635e7; color:#fff; font-size:calc(16 * var(--u)); font-weight:500; font-style:normal; vertical-align:middle; }
 .checkout-page .summary[data-club="true"] [data-summary-row="promotions"] p,.checkout-page .summary[data-club="true"] [data-summary-row="voucher"] p,.checkout-page .summary[data-club="true"] [data-summary-row="delivery"] p,.checkout-page .summary[data-club="true"] [data-summary-row] em,.checkout-page .summary[data-club="true"] [data-summary-row="delivery"] .free { color:#7132b4; }
@@ -1398,7 +1405,6 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
 .voucher-details-sheet p { font-size:calc(28 * var(--u)); font-weight:300; line-height:1.4; margin:var(--gutter) 0; }
 @media(prefers-reduced-motion:reduce){.store .saving *,.extras .saving *,.checkout-page .promo-strip .promo-mark,.checkout-page .voucher-info .voucher-info-icon-stack img{transition:none;}}
 
-.checkout-page .voucher-info { display:block; min-height:calc(116 * var(--u)); padding-block:calc(32 * var(--u)); }
 .checkout-page .voucher-info .voucher-info-label { font-size:var(--body); line-height:calc(36 * var(--u)); font-weight:400; }
 .checkout-page .voucher-info .visa-offer {
   margin-top:var(--gutter);
