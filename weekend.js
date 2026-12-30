@@ -1,9 +1,20 @@
 // The campaign shares the demo's store, product detail and basket routes.
-const weekendFilters = {sort:'', cuisine:'', offers:false, free:false};
-const weekendClaims = new Set(JSON.parse(sessionStorage.getItem('weekend-claims') || '[]'));
+const weekendMarkets = {
+  BR: {shops:weekendShops, claimKey:'weekend-claims', minimum:'R$10', badge:'Até 60% OFF'},
+  KSA: {shops:ksaWeekendShops, claimKey:'weekend-claims-ksa', minimum:'KWD 10', badge:'Up to 60% Off'}
+};
+for (const campaign of Object.values(weekendMarkets)) {
+  campaign.filters = {sort:'', cuisine:'', offers:false, free:false};
+  campaign.claims = new Set(JSON.parse(sessionStorage.getItem(campaign.claimKey) || '[]'));
+}
+
+function campaignPrice(value) {
+  return region === 'KSA' ? money(value).slice(0, -1).replace('.', ',') : 'R$' + money(value);
+}
 
 function weekendPicks() {
-  const picks = weekendShops.filter(shop =>
+  const {shops, filters:weekendFilters} = weekendMarkets[region];
+  const picks = shops.filter(shop =>
     (!weekendFilters.cuisine || shop.cuisine === weekendFilters.cuisine) &&
     (!weekendFilters.offers || shop.offer) && (!weekendFilters.free || !shop.fee)
   );
@@ -13,18 +24,19 @@ function weekendPicks() {
     const [item] = shop.products;
     const quantity = (state.carts[shop.route] || []).reduce((sum, line) =>
       line.id === item.id ? sum + line.quantity : sum, 0);
+    const symbol = region === 'KSA' ? '<img src="assets/home/weekend/ksa-currency.svg" alt="KD">' : '';
     return `<article>
       <button class="weekend-item" data-weekend-product="${shop.route}">
         <span class="weekend-photo"><img src="${item.image}" alt=""><em>${item.discount}% off</em></span>
         <strong>${item.name}</strong>
-        <span class="weekend-price">R$${money(item.price, 'BR')}<s>R$${money(item.old, 'BR')}</s></span>
+        <span class="weekend-price">${symbol}${campaignPrice(item.price)}<s>${campaignPrice(item.old)}</s></span>
       </button>
       <button class="weekend-add" data-weekend-add="${shop.route}" aria-label="Add ${item.name}">
-        <img src="assets/home/weekend/plus.svg" alt="">${quantity ? '<b>' + quantity + '</b>' : ''}
+        <img src="assets/home/weekend/${region === 'KSA' ? 'ksa-' : ''}plus.svg" alt="">${quantity ? '<b>' + quantity + '</b>' : ''}
       </button>
       <button class="weekend-shop" data-page="${shop.route}">
         <img src="${shop.logo}" alt="">
-        <span><span>${shop.name}</span><small><b>Grátis</b> · ${shop.time} min</small></span>
+        <span><span>${shop.name}</span><small><b>${region === 'KSA' ? 'Free' : 'Grátis'}</b> · ${shop.time} min</small></span>
         <img src="assets/chevron.svg" alt="">
       </button>
     </article>`;
@@ -32,21 +44,22 @@ function weekendPicks() {
 }
 
 function weekendCart() {
-  const carts = weekendShops.filter(shop => state.carts[shop.route]?.length);
+  const carts = weekendMarkets[region].shops.filter(shop => state.carts[shop.route]?.length);
   if (!carts.length) return '';
   const items = carts.flatMap(shop => state.carts[shop.route]);
   const quantity = items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = items.reduce((sum, item) => sum + item.unit * item.quantity, 0);
   const route = carts.length === 1 ? 'cart' : 'basket';
   return `<button class="checkout" data-page="${route}" data-weekend-cart="${carts[0].route}" aria-label="Cart (${quantity})">
-    <span class="total"><small>R$</small>${money(subtotal, 'BR')}</span>
+    <span class="total"><small>${currency()}</small>${money(subtotal)}</span>
     <span class="quantity"><img src="assets/cart.svg" alt="">${quantity}</span>
   </button>`;
 }
 
 function weekendPage() {
+  const {claims:weekendClaims, filters:weekendFilters, minimum, badge} = weekendMarkets[region];
   const vouchers = [60, 50].map(percent => `<button data-weekend-claim="${percent}" ${weekendClaims.has(percent) ? 'disabled' : ''}>
-    <strong>${percent}% off</strong><small>Min. order R$10</small>
+    <strong>${percent}% off</strong><small>Min. order ${minimum}</small>
     <span>${weekendClaims.has(percent) ? 'Claimed' : 'Claim'}</span>
   </button>`).join('');
   return `<div class="flow-scroll">
@@ -54,7 +67,7 @@ function weekendPage() {
       <div class="status" aria-hidden="true"></div>
       <button data-back aria-label="Back"><img src="assets/home/weekend/back.svg" alt=""></button>
       <h1>Weekend<br>Drops</h1>
-      <span class="weekend-badge"><img src="assets/home/weekend/badge.svg" alt="">Até 60% OFF</span>
+      <span class="weekend-badge"><img src="assets/home/weekend/${region === 'KSA' ? 'ksa-' : ''}badge.svg" alt="">${badge}</span>
       <div class="weekend-vouchers">${vouchers}</div>
     </div>
     <h2>Weekend top picks</h2>
@@ -71,6 +84,7 @@ function weekendPage() {
 pages.weekend = weekendPage;
 
 function filterWeekend(button) {
+  const {shops, filters:weekendFilters} = weekendMarkets[region];
   const key = button.dataset.weekendFilter;
   if (key === 'free' || key === 'offers') {
     weekendFilters[key] = !weekendFilters[key];
@@ -79,7 +93,7 @@ function filterWeekend(button) {
     return;
   }
   const options = key === 'sort' ? ['Recommended', 'Price', 'Delivery time'] :
-    ['All cuisines', ...new Set(weekendShops.map(shop => shop.cuisine))];
+    ['All cuisines', ...new Set(shops.map(shop => shop.cuisine))];
   chooseHomeFilter(button, key, options, weekendFilters, refreshWeekendPicks);
 }
 
@@ -97,8 +111,9 @@ panel.addEventListener('click', event => {
     configureStore(weekendCart);
   }
   if (weekendClaim) {
+    const {claims:weekendClaims, claimKey} = weekendMarkets[region];
     weekendClaims.add(Number(weekendClaim));
-    sessionStorage.setItem('weekend-claims', JSON.stringify([...weekendClaims]));
+    sessionStorage.setItem(claimKey, JSON.stringify([...weekendClaims]));
     button.disabled = true;
     button.querySelector('span').textContent = 'Claimed';
   } else if (weekendFilter) {

@@ -234,11 +234,19 @@ const weekendShops = [
     {name:'Coca Cola', price:500, image:'assets/cola.png'}
   ]
 }));
-sampleShops.push(...brazilShops, ...ksaShops, ...hkShops, ...weekendShops);
+// The KSA campaign uses the same four dishes, with prices stored in thousandths.
+const ksaWeekendShops = weekendShops.map(shop => ({
+  ...shop, market:'KSA',
+  products:shop.products.map(item => ({
+    ...item, price:item.price * 10, old:item.old ? item.old * 10 : 0
+  }))
+}));
+sampleShops.push(...brazilShops, ...ksaShops, ...hkShops, ...weekendShops, ...ksaWeekendShops);
 const searchShops = [...orderableShops, ...sampleShops];
 const marketShops = () => searchShops.filter(shop => !shop.market || shop.market === region);
 for (const shop of sampleShops) {
-  const key = 'sample-' + shop.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const prefix = ksaWeekendShops.includes(shop) ? 'sample-ksa-' : 'sample-';
+  const key = prefix + shop.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   shop.route = key;
   shop.products = shop.products.map((item, index) => ({...item, id:key + '-' + index}));
   shop.ids = shop.products.map(item => item.id);

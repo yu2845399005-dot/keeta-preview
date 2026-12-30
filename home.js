@@ -162,7 +162,7 @@ function homeOfferGroup(flash, offers) {
     ${flash ? '<small>' + subtitle + '</small>' : ''}</h2>`;
   const more = `${action}<img src="assets/chevron.svg" alt="">`;
   return `<section class="${flash ? 'featured-offers' : 'daily-offers'}">
-    ${brazil && flash
+    ${!hk && flash
       ? `<button class="brand-heading weekend-entry" data-page="weekend">${heading}<span>${more}</span></button>`
       : `<div class="brand-heading">${heading}<button data-show-offers aria-label="More ${title}">${more}</button></div>`}
     <div class="rail">${products}</div>
