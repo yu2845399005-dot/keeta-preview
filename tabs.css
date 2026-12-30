@@ -388,6 +388,11 @@
   padding:calc(56 * var(--u)) calc(42 * var(--u)) var(--round);
   background:linear-gradient(transparent,#fff calc(150 * var(--u)));
 }
+.delivery-feed .tracking-info {
+  --tracking-icon-size:calc(60 * var(--u));
+  --tracking-indent:calc(var(--tracking-icon-size) + var(--gutter));
+  padding-inline:var(--round);
+}
 .tracking-info h3 { margin:0 0 var(--gutter); font-size:var(--title); font-weight:600; }
 .assistance-actions { gap:calc(16 * var(--u)); margin-bottom:calc(58 * var(--u)); }
 .assistance-actions button {
@@ -396,7 +401,7 @@
   padding:calc(20 * var(--u)) calc(36 * var(--u));
   white-space:nowrap;
 }
-.tracking-info .tracking-courier, .tracking-info .tracking-merchant, .tracking-info .tracking-address, .tracking-payment {
+.tracking-info .tracking-courier, .tracking-info .tracking-address {
   gap:var(--gutter);
   margin-top:calc(44 * var(--u));
 }
@@ -419,7 +424,16 @@
 }
 .tracking-info .contact-icon img { width:var(--title); height:auto; object-fit:contain; }
 .tracking-info .contact-icon img[src$="track-chat.svg"] { width:calc(72 * var(--u)); max-width:none; }
-.tracking-photos { margin:calc(12 * var(--u)) 0 0 calc(92 * var(--u)); gap:calc(14 * var(--u)); }
+.delivery-feed .tracking-info .contact-icon {
+  display:flex;
+  justify-content:center;
+  width:var(--tracking-icon-size);
+  height:var(--tracking-icon-size);
+}
+.delivery-feed .tracking-photos {
+  margin:calc(22 * var(--u)) 0 0 var(--tracking-indent);
+  gap:calc(16 * var(--u));
+}
 .tracking-photos .photo, .tracking-photos > span:last-child {
   width:calc(80 * var(--u));
   height:calc(80 * var(--u));
@@ -434,7 +448,7 @@
   background:#f5f6fa;
   font-size:var(--small);
 }
-.tracking-photos small { font-size:calc(20 * var(--u)); margin:0; color:inherit; }
+.delivery-feed .tracking-photos small { font-size:calc(20 * var(--u)); margin:0; color:inherit; }
 .tracking-info .tracking-address > img, .tracking-payment > img { width:calc(60 * var(--u)); padding:calc(10 * var(--u)); }
 .tracking-info .tracking-address { align-items:flex-start; }
 .tracking-info .tracking-address button:not(.contact-icon) { text-align:left; font-size:var(--small); color:#666; }
@@ -447,6 +461,34 @@
 .tracking-info .tracking-courier { gap:calc(20 * var(--u)); }
 .tracking-info .tracking-courier > img { background:#f0f1f5; object-fit:contain; }
 .tracking-info .tracking-courier > div { margin-left:calc(12 * var(--u)); }
+.delivery-feed .tracking-info :is(.tracking-courier,.tracking-merchant,.tracking-address,.tracking-payment) {
+  gap:var(--gutter);
+  margin-top:calc(52 * var(--u));
+  line-height:calc(36 * var(--u));
+}
+.delivery-feed .tracking-info .tracking-courier > div { margin-left:0; }
+.delivery-feed .tracking-info .tracking-address > div,
+.delivery-feed .tracking-payment > div { min-width:0; overflow-wrap:anywhere; }
+.delivery-feed .tracking-address p,
+.delivery-feed .tracking-address button:not(.contact-icon),
+.delivery-feed .tracking-payment small,
+.delivery-feed .tracking-courier small {
+  line-height:calc(32 * var(--u));
+}
+.delivery-feed .tracking-address button:not(.contact-icon) {
+  display:flex;
+  align-items:center;
+  gap:calc(6 * var(--u));
+  font-weight:300;
+}
+.delivery-feed .tracking-payment small,
+.delivery-feed .tracking-courier small { margin-top:calc(4 * var(--u)); }
+.delivery-feed .tracking-payment > img {
+  flex:none;
+  align-self:flex-start;
+  height:var(--tracking-icon-size);
+  object-fit:contain;
+}
 .tracking-dialog p { font-size:14px; color:#666; margin:12px 0; overflow-wrap:anywhere; }
 .tracking-dialog h2 { margin-top:12px; }
 .tracking-dialog .tracking-bill { --gutter:12px; --small:12px; --title:18px; margin-bottom:16px; }
