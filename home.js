@@ -166,7 +166,7 @@ function displayRestaurants(scope = searchScope) {
   }
   homeFeed.classList.remove('showing-results');
   $('.search-results').hidden = true;
-  const matchesMenu = Object.keys(catalog).some(id => !coffeeIds.includes(id) && !grillIds.includes(id) && catalog[id][0].toLowerCase().includes(query));
+  const matchesMenu = Object.keys(catalog).some(id => !id.startsWith('sample-') && !coffeeIds.includes(id) && !grillIds.includes(id) && catalog[id][0].toLowerCase().includes(query));
   const filtered = restaurants.filter(shop => {
     if (scope === 'Grocery') return false;
     if (homeFilter.cuisine && homeFilter.cuisine !== shop.cuisine) return false;
@@ -323,7 +323,7 @@ function showSuggestions() {
     label.append(term, subtitle);
     label.parentNode.dataset.scope = scope;
   }
-  const terms = new Set([...suggestedTerms, ...Object.values(catalog).map(item => item[0])]);
+  const terms = new Set([...suggestedTerms, ...searchShops.flatMap(shop => shop.products.map(item => item.name))]);
   const used = new Set([query, ...recentSearches.map(value => value.toLowerCase())]);
   [...terms].filter(value => matches(value) && !used.has(value.toLowerCase())).slice(0, 3)
     .forEach(value => addKeyword(value));
@@ -372,12 +372,16 @@ const searchBrands = [
   ['burger-king', 'Burger King', 36], ['mandi', 'Mandi Street', 37, 18],
   ['brand-11', '', 39], ['pizza-hut-alt', 'Pizza Hut', 40, 19]
 ];
-$('.search-brands').innerHTML = searchBrands.map(([logo, name, minutes, fee]) =>
-  `<button aria-label="${name || 'Restaurant'}" data-brand-search="${name}">
-    <img src="assets/search/${logo}.png" alt="">
-    ${fee ? '$' + fee : '<b>Free</b>'} · ${minutes}min
-  </button>`
-).join('');
+function loadSearchBrands() {
+  const rail = $('.search-brands');
+  if (rail.childElementCount) return;
+  rail.innerHTML = searchBrands.map(([logo, name, minutes, fee]) =>
+    `<button aria-label="${name || 'Restaurant'}" data-brand-search="${name}">
+      <img src="assets/search/${logo}.png" loading="lazy" decoding="async" alt="">
+      ${fee ? '$' + fee : '<b>Free</b>'} · ${minutes}min
+    </button>`
+  ).join('');
+}
 
 function showRecentSearches() {
   recentSection.hidden = !recentSearches.length;
@@ -422,6 +426,7 @@ function openHomeSearch() {
   searchOrigin = homeFeed.scrollTop;
   homeFeed.classList.remove('compact');
   homeFeed.classList.add('discovering');
+  loadSearchBrands();
   homeSearch.placeholder = 'Burger';
   showSuggestions();
   homeFeed.scrollTop = 0;

@@ -33,7 +33,8 @@ const grillIds = Object.keys(grillMenu);
 const merchantNames = {burger:storeName, pizza:pizzaShopName, coffee:coffeeShopName, grill:grillName};
 const merchantRoutes = {burger:'store', pizza:'pizza-store', coffee:'coffee-store', grill:'grill-store'};
 const storeRoutes = Object.values(merchantRoutes);
-const merchantLogo = shop => shop === 'grill' ? 'assets/grill/logo.svg' : shop === 'coffee' ? 'assets/coffee-logo.svg' : shop === 'pizza' ? pizzaArt.logo : 'assets/home/biryani.png.webp';
+const searchMerchants = new Map();
+const merchantLogo = shop => searchMerchants.get(shop)?.logo || (shop === 'grill' ? 'assets/grill/logo.svg' : shop === 'coffee' ? 'assets/coffee-logo.svg' : shop === 'pizza' ? pizzaArt.logo : 'assets/home/biryani.png');
 $('.store-title').textContent = storeName;
 const catalog = {
   ...grillMenu,
@@ -222,7 +223,7 @@ const activeShopName = () => merchantNames[state.cartShop];
 function selectCartShop(shop) {
   if(!shop || state.cartShop===shop)return;
   state.carts[state.cartShop]=state.cart;
-  state.cart=state.carts[shop];
+  state.cart=state.carts[shop] ||= [];
   state.cartShop=shop;
   state.voucher=false;state.upsell='';voucherSuccessVisible=false;
   updateStore();
@@ -314,6 +315,7 @@ if (navigator.getBattery) {
 }
 const modes = () => ['Delivery', 'Pickup'].map(mode => `<button data-mode="${mode}" aria-pressed="${mode === state.mode}">${mode}</button>`).join('');
 function picture(id) {
+  if (catalog[id]?.[3]?.startsWith('assets/')) return `<img class="photo" src="${catalog[id][3]}" alt="">`;
   if(id==='coffeeTea')return '<span class="photo coffee-tea"></span>';
   if(id==='pizzaDeal')return '<img class="photo" src="'+pizzaArt.hero+'" alt="">';
   if(id==='pizzaDouble'||id==='pizzaSingle')return '<img class="photo" src="assets/pizza/'+(id==='pizzaDouble'?'double':'single')+'-menu.webp" alt="">';
@@ -330,6 +332,7 @@ function price(id) {
 }
 const pizzaIds=pizzaNames.map((_,i)=>'pizza'+i);
 function specificationRoute(id) {
+  if (id.startsWith('sample-')) return 'product-detail';
   if (coffeeIds.includes(id)) return 'coffee-spec';
   if (id === 'meal') return 'meal';
   if (id === 'pizzaDeal') return 'pizza-grid';
@@ -395,6 +398,7 @@ const burgerStoreSnapshot = {
   photoBack: $('.store .photos img:first-child').getAttribute('src'),
   photoFront: $('.store .photos img:last-child').getAttribute('src'),
   offers: $('.store .offers').innerHTML,
+  highlights: $('.store .highlights').innerHTML,
   categoryLabels: categories.map(b=>b.textContent),
   catalog: $('#catalog').innerHTML,
   details: details
@@ -497,9 +501,19 @@ function configureStore(shop) {
   if(configuredShop===shop)return;
   configuredShop=shop;
   const isPizza=shop==='pizza', isCoffee=shop==='coffee', store=$('.store');
+  const sample = searchMerchants.get(shop);
+  store.classList.toggle('sample-merchant', Boolean(sample));
   store.classList.toggle('pizza-merchant',isPizza);
   store.classList.toggle('coffee-merchant',isCoffee);
   store.classList.toggle('grill-merchant', shop === 'grill');
+  if (sample) {
+    configureSearchMerchant(sample);
+    return;
+  }
+  if (store.style.getPropertyValue('--sample-cover')) {
+    $('.store .highlights').innerHTML = burgerStoreSnapshot.highlights;
+    store.style.removeProperty('--sample-cover');
+  }
   if(isPizza)store.style.setProperty('--pizza-cover','url("'+pizzaArt.cover+'")');
   else store.style.removeProperty('--pizza-cover');
   $('.store .logo').src=shop==='burger'?burgerStoreSnapshot.logo:merchantLogo(shop);
@@ -807,7 +821,7 @@ function cartPage() {
       <button data-toggle="unavailable" aria-pressed="${state.unavailable}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h13M3 15.5a8 8 0 0 1 16-1.5M2 15.5h13M11 7.5V5.5M9.5 5.5h3M17 17l4 4M21 17l-4 4"/></svg><span>When unavailable</span><small class="availability-value">${state.unavailable?'Replace':'Refund'}</small>${forward}</button>
       <button data-field="note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 5.5 4h11L19 9.5M3 10c0 2.5 3.2 3.5 5 1.5 1.8 2 4.9 1 5-1.5 1 2 4 2.5 5.5.5M5 12v7h7M14 17l5-5 3 3-5 5-4 1z"/></svg><span>Note to restaurant</span>${state.note ? icon('check') : forward}</button>
     </div></div>`}
-    ${empty?'':'<div class="cart-recs-panel"><h2>Anything else?</h2><div class="rail products">'+(isGrill()?grillIds:state.cartShop==='coffee'?coffeeIds:state.cartShop==='pizza'?pizzaIds:['cola','sprite','curly','pie','fries']).map(id=>card(id)).join('')+'</div></div>'}
+    ${empty?'':'<div class="cart-recs-panel"><h2>Anything else?</h2><div class="rail products">'+(searchMerchants.get(state.cartShop)?.ids || (isGrill()?grillIds:state.cartShop==='coffee'?coffeeIds:state.cartShop==='pizza'?pizzaIds:['cola','sprite','curly','pie','fries'])).map(id=>card(id)).join('')+'</div></div>'}
   </div>` + (empty ? '' : bar('Check out','checkout') + `<button class="promo-strip" data-page="extras" data-eligible="${!!saving()}" style="--progress:${storePromotion().progress}%" ${(isGrill()?!!saving():saving()===2000)?'disabled':''}>
     ${offerIcon()}<strong>${cartPromotion()}</strong>
     <span class="add">Add items <img src="assets/up.svg" alt=""></span></button>`);
@@ -818,7 +832,7 @@ function extraFilters() {
 }
 function setupExtras() {
   const filters = extraFilters();
-  const items = (isGrill()?grillIds:state.cartShop==='coffee'?coffeeIds:state.cartShop==='pizza'?['pizzaSingle',...pizzaIds,'pizzaDeal','pizzaDouble']:extraIds).map(id => {
+  const items = (searchMerchants.get(state.cartShop)?.ids || (isGrill()?grillIds:state.cartShop==='coffee'?coffeeIds:state.cartShop==='pizza'?['pizzaSingle',...pizzaIds,'pizzaDeal','pizzaDouble']:extraIds)).map(id => {
     const info = id === 'curry' ? ['Spicy Chili Oil Noodles, San Francisco'] : [];
     return row(id, info);
   });
@@ -1056,7 +1070,8 @@ function searchPage() {
   return heading('Search') + '<input class="search" type="search" autofocus placeholder="Search" aria-label="Search"><div class="flow-scroll results"></div>';
 }
 function search(query = '') {
-  $('.results').innerHTML = Object.keys(catalog).filter(id => isGrill()?grillIds.includes(id):state.cartShop==='coffee'?coffeeIds.includes(id):state.cartShop==='pizza'?id.startsWith('pizza'):!id.startsWith('pizza')&&!coffeeIds.includes(id)&&!grillIds.includes(id)).filter(id => catalog[id][0].toLowerCase().includes(query.trim().toLowerCase())).map(id => row(id)).join('');
+  const ids = searchMerchants.get(state.cartShop)?.ids || Object.keys(catalog).filter(id => !id.startsWith('sample-') && (isGrill()?grillIds.includes(id):state.cartShop==='coffee'?coffeeIds.includes(id):state.cartShop==='pizza'?id.startsWith('pizza'):!id.startsWith('pizza')&&!coffeeIds.includes(id)&&!grillIds.includes(id)));
+  $('.results').innerHTML = ids.filter(id => catalog[id][0].toLowerCase().includes(query.trim().toLowerCase())).map(id => row(id)).join('');
 }
 function categoryPage() {
   return heading('Menu') + '<div class="flow-scroll profile">' + categories.map(b => `<button data-section="${b.dataset.section}">${b.textContent} ${forward}</button>`).join('') + '</div>';
@@ -1170,6 +1185,7 @@ function showPage(route, editingItem = null, direction = 1) {
   if (route === 'tracking' && !state.orders[history.state?.orderIndex]) return showPage('orders');
   updateBrowserChrome(route);
   if (route === 'grill-store') selectCartShop('grill');
+  if (searchMerchants.has(route)) selectCartShop(route);
   if(route==='store'){selectCartShop('burger');configureStore('burger');}
   if(route==='coffee-store'||route==='coffee-spec'){selectCartShop('coffee');configureStore('coffee');}
   if(['pizza-store','pizza-grid','pizza-double','pizza-crust','pizza-single'].includes(route)){
@@ -1196,13 +1212,15 @@ function showPage(route, editingItem = null, direction = 1) {
   }
   if(typeof hidePizza==='function')hidePizza();
   if (route !== 'coffee-spec' && typeof hideCoffee === 'function') hideCoffee();
-  const showStore = [...storeRoutes,'coffee-spec','meal','search','categories','extras'].includes(route) ||
+  if (route !== 'product-detail') document.querySelector('.product-detail[open]')?.close();
+  const showStore = [...storeRoutes,'coffee-spec','meal','product-detail','search','categories','extras'].includes(route) ||
     (['cart','checkout','review'].includes(route) && history.state?.fromStore);
   if(showStore)configureStore(state.cartShop);
   $('.home').hidden = showStore;
   $('.store').hidden = !showStore;
   if (showStore) updateNav();
   if (route === 'meal') return showMeal(editingItem);
+  if (route === 'product-detail') return showProductDetail(history.state?.productId, editingItem);
   if (route === 'coffee-spec') return showCoffee(editingItem, history.state?.coffeeId);
   if (route === 'extras') {
     panel.close();
@@ -1260,10 +1278,11 @@ function openPage(route, replace = false, editingItem = null, productId = editin
   }
   if (route === 'extras' && (!page || tabRoutes.includes(page))) openPage('store');
   if (!tabRoutes.includes(route)) scrollPositions.delete(route);
-  const fromStore = storeRoutes.includes(page) || page === 'coffee-spec' || page === 'extras' || page === 'pizza-grid' || page === 'pizza-double' || page === 'pizza-crust' || page === 'pizza-single' || (panel.open && history.state?.fromStore);
+  const fromStore = storeRoutes.includes(page) || page === 'product-detail' || page === 'coffee-spec' || page === 'extras' || page === 'pizza-grid' || page === 'pizza-double' || page === 'pizza-crust' || page === 'pizza-single' || (panel.open && history.state?.fromStore);
   const entry = {route, fromStore};
   if (route === 'pizza-single') entry.pizzaId = productId;
   if (route === 'coffee-spec') entry.coffeeId = productId;
+  if (route === 'product-detail') entry.productId = productId;
   if (route === 'tracking') entry.orderIndex = productId;
   history[replace ? 'replaceState' : 'pushState'](entry, '', '#' + route);
   showPage(route, editingItem);

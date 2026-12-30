@@ -28,6 +28,7 @@ function applyRegion() {
     extras.querySelectorAll('[data-filter]').forEach((button, i) => { button.textContent = labels[i]; });
   }
   if (meal.open) updateMeal();
+  $('.product-detail[open]')?.refreshPrices();
   refreshPizzaPrices();
   if (coffeeFlow.open) refreshCoffee();
   if (page && pages[page] && page !== 'review') {

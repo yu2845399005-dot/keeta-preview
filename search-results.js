@@ -1,4 +1,4 @@
-// Search previews use the same prices and product artwork as the four orderable stores.
+// The search list and storefronts share the same product details and cart prices.
 const searchResults = $('.search-results');
 const resultList = $('.result-list');
 const resultSort = $('.result-sort');
@@ -28,8 +28,8 @@ const burgerMenu = [
   ['French Fries', 'assets/fries', 900]
 ];
 const shawarmaMenu = [
-  ['Chicken Shawarma', 'assets/home/turkey-card', 1500],
-  ['Beef Kebab', 'kebab', 2100],
+  ['Chicken Shawarma', 'shawarma.webp', 1500],
+  ['Beef Kebab', 'kofta.jpg', 2100],
   ['Chicken Biryani', 'assets/pasta.jpg', 3000],
   ['Butter Paratha', 'assets/grill/paratha.jpg', 1300]
 ];
@@ -55,7 +55,7 @@ const sampleShops = [
   ]],
   ['Walnut Kitchen', 'maraheb', 'Grill', '20-35', 2.4, 4.6, '20% off', shawarmaMenu],
   ['Shake Shack', 'shake-shack', 'Burgers', '20-30', 1.2, 4.8, '15% off', burgerMenu],
-  ['Shawarma House', 'kebab', 'Shawarma', '15-25', 1.8, 4.7, '25% off', shawarmaMenu],
+  ['Shawarma House', 'walke', 'Shawarma', '15-25', 1.8, 4.7, '25% off', shawarmaMenu],
   ['Big Bear Bar', 'burger-king', 'Burgers', '25-40', 3.1, 4.4, '', burgerMenu],
   ['Kebab Corner', 'mandi', 'Grill', '15-30', 1.5, 4.6, '20% off', shawarmaMenu],
   ['Rice Noodles & Co.', 'chinese', 'Chinese', '20-35', 2.1, 4.5, 'buy 1 get 1', [
@@ -91,15 +91,30 @@ const sampleShops = [
     name, price, old, image:resultImage(photo)
   }))
 }));
-const searchShops = [...orderableShops, ...sampleShops];
 const pizzaMenu = sampleShops.find(shop => shop.name === 'Pizza Hut');
-searchShops.push({...pizzaMenu, name:'Papa Johns', logo:'assets/search/papa.png', time:'15-29', offer:'20% off'});
+sampleShops.push({...pizzaMenu, name:'Papa Johns', logo:'assets/search/papa.png', time:'15-29', offer:'20% off'});
+const searchShops = [...orderableShops, ...sampleShops];
+for (const shop of sampleShops) {
+  const key = 'sample-' + shop.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  shop.route = key;
+  shop.products = shop.products.map((item, index) => ({...item, id:key + '-' + index}));
+  shop.ids = shop.products.map(item => item.id);
+  merchantNames[key] = shop.name;
+  merchantRoutes[key] = key;
+  storeRoutes.push(key);
+  searchMerchants.set(key, shop);
+  if (state.carts[key]?.length || state.orders.some(order => order.shop === key)) registerSearchProducts(shop);
+}
+function registerSearchProducts(shop) {
+  if (catalog[shop.ids[0]]) return;
+  for (const item of shop.products) catalog[item.id] = [item.name, item.price, item.old || 0, item.image];
+}
 let matchingShops = [];
 let selectedTab = 'All';
 let selectedSort = 'Recommended';
 
 function resultPhoto(item) {
-  return item.id ? picture(item.id) : '<img class="photo" src="' + item.image + '" alt="">';
+  return item.image ? '<img class="photo" loading="lazy" decoding="async" src="' + item.image + '" alt="">' : picture(item.id);
 }
 
 function resultProduct(item) {
@@ -116,39 +131,25 @@ function resultProduct(item) {
   </button>`;
 }
 
-function previewMenu(shop, item) {
-  const dialog = document.createElement('dialog');
-  dialog.className = 'entry result-menu';
-  const products = item ? [item] : shop.products;
-  dialog.innerHTML = `<form method="dialog">
-    <button aria-label="Close"><img src="assets/search/result-clear.png" alt=""></button>
-    <h2>${shop.name}</h2>
-    ${products.map(product => `<div>${resultPhoto(product)}<span>${product.name}<strong>${kd(product.price)}</strong></span></div>`).join('')}
-  </form>`;
-  dialog.addEventListener('close', () => dialog.remove(), {once:true});
-  document.body.append(dialog);
-  dialog.showModal();
-}
-
 function resultCard(shop) {
   const card = document.createElement('article');
   const fee = !shop.fee ? '<b>Free</b>' : kd(shop.fee * 1000);
   card.innerHTML = `<button class="result-shop">
-    <img src="${shop.logo}" alt="">
+    <img src="${shop.logo}" loading="lazy" decoding="async" alt="">
     <span class="result-info">
       <strong>${shop.name}</strong>
-      <span><img src="assets/home/rating-star.svg" alt="Rating"> <b>${shop.rating}</b> (${shop.reviews}) · ${shop.cuisine}
-        ${shop.top ? ' · <img src="assets/home/top-badge.png" alt=""> <b>TOP</b>' : ''}
+      <span><img src="assets/home/rating-star.svg" alt="Rating"> <b>${shop.rating}</b> (${shop.reviews}) <i></i>${shop.cuisine}
+        ${shop.top ? '<i></i><img src="assets/home/top-badge.png" alt=""> <b>TOP</b>' : ''}
       </span>
-      <span>${fee} · ${shop.time}min${shop.distance ? ' · ' + shop.distance + 'km' : ''}</span>
-      ${shop.offer ? '<em>' + shop.offer + '</em>' : ''}
+      <span>${fee}<i></i>${shop.time}min${shop.distance ? '<i></i>' + shop.distance + 'km' : ''}</span>
+      ${shop.offer ? '<em>' + shop.offer + (shop.top && shop.route.startsWith('sample-') ? ' ' + kd(10000) : '') + '</em>' : ''}
     </span>
   </button>
   <div class="rail result-products">${shop.products.map(resultProduct).join('')}</div>`;
   const openShop = item => {
-    if (!shop.route) return previewMenu(shop, item);
+    if (resultFilters[0].ariaPressed === 'true') state.mode = 'Pickup';
     openPage(shop.route);
-    if (item) add(item.id);
+    if (item) openPage(specificationRoute(item.id) || 'product-detail', false, null, item.id);
   };
   card.querySelector('.result-shop').onclick = () => openShop();
   card.querySelectorAll('.result-product').forEach((button, i) => {
@@ -168,6 +169,10 @@ function renderSearchResults() {
   if (selectedSort === 'Rating') visible.sort((a, b) => b.rating - a.rating);
   if (selectedSort === 'Delivery time') visible.sort((a, b) => parseInt(a.time) - parseInt(b.time));
   resultList.replaceChildren(...visible.map(resultCard));
+  resultList.querySelectorAll('img').forEach(image => {
+    image.loading = 'lazy';
+    image.decoding = 'async';
+  });
   if (!visible.length) resultList.innerHTML = '<p>No results found</p>';
 }
 
