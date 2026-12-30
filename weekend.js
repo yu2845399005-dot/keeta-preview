@@ -31,6 +31,19 @@ function weekendPicks() {
   }).join('');
 }
 
+function weekendCart() {
+  const carts = weekendShops.filter(shop => state.carts[shop.route]?.length);
+  if (!carts.length) return '';
+  const items = carts.flatMap(shop => state.carts[shop.route]);
+  const quantity = items.reduce((sum, item) => sum + item.quantity, 0);
+  const subtotal = items.reduce((sum, item) => sum + item.unit * item.quantity, 0);
+  const route = carts.length === 1 ? 'cart' : 'basket';
+  return `<button class="checkout" data-page="${route}" data-weekend-cart="${carts[0].route}" aria-label="Cart (${quantity})">
+    <span class="total"><small>R$</small>${money(subtotal, 'BR')}</span>
+    <span class="quantity"><img src="assets/cart.svg" alt="">${quantity}</span>
+  </button>`;
+}
+
 function weekendPage() {
   const vouchers = [60, 50].map(percent => `<button data-weekend-claim="${percent}" ${weekendClaims.has(percent) ? 'disabled' : ''}>
     <strong>${percent}% off</strong><small>Min. order R$10</small>
@@ -52,7 +65,7 @@ function weekendPage() {
       <button data-weekend-filter="free" aria-pressed="${weekendFilters.free}">Free delivery</button>
     </div>
     <div class="weekend-grid">${weekendPicks()}</div>
-  </div>`;
+  </div><div class="weekend-cart">${weekendCart()}</div>`;
 }
 
 pages.weekend = weekendPage;
@@ -72,12 +85,17 @@ function filterWeekend(button) {
 
 function refreshWeekendPicks() {
   panel.querySelector('.weekend-grid').innerHTML = weekendPicks();
+  panel.querySelector('.weekend-cart').innerHTML = weekendCart();
 }
 
 panel.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (page !== 'weekend' || !button) return;
-  const {weekendClaim, weekendFilter, weekendAdd, weekendProduct} = button.dataset;
+  const {weekendClaim, weekendFilter, weekendAdd, weekendProduct, weekendCart} = button.dataset;
+  if (weekendCart && button.dataset.page === 'cart') {
+    selectCartShop(weekendCart);
+    configureStore(weekendCart);
+  }
   if (weekendClaim) {
     weekendClaims.add(Number(weekendClaim));
     sessionStorage.setItem('weekend-claims', JSON.stringify([...weekendClaims]));

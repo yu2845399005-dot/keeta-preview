@@ -13,6 +13,13 @@
 .weekend-entry > span img { margin-left:calc(6 * var(--u)); }
 .journey.weekend { padding:0; }
 .weekend .flow-scroll { padding-bottom:calc(var(--round) + var(--bottom)); }
+.weekend:has(.weekend-cart .checkout) .flow-scroll { padding-bottom:calc(154 * var(--u) + var(--bottom)); }
+.weekend-cart .checkout {
+  bottom:calc(var(--small) + var(--bottom));
+  background:var(--keeta-pill);
+  height:calc(106 * var(--u));
+}
+.weekend-cart .quantity { background:var(--keeta-yellow); }
 .weekend-hero {
   height:calc(910 * var(--u) + var(--top));
   position:relative;
