@@ -10,6 +10,22 @@ const storeProducts = {
   pizza: ['pizzaSingle', 'pizza0', 'pizza2', 'pizzaDouble', 'pizzaDeal', 'pizza1'],
   coffee: ['coffeeLatte', 'coffeeTea']
 };
+const productArt = {
+  'assets/home/ksa/pumpkin':'pumpkin-item', 'assets/home/ksa/lotus':'lotus-item',
+  'assets/home/ksa/luqaimat':'luqaimat-item', 'assets/home/br/iced.png':'iced-item',
+  'assets/home/ksa/combo':'combo', 'assets/home/ksa/wrap':'wrap',
+  'assets/home/ksa/penne':'penne', 'assets/home/br/cup':'cup-item',
+  'assets/home/br/breakfast':'breakfast-item', 'assets/home/br/brigadeiro':'brigadeiro-item',
+  'assets/home/br/iced':'iced-item', 'assets/home/br/feijoada':'pizza-meal',
+  'assets/home/br/salad':'bento', 'assets/home/br/coxinha':'cheese-pizza',
+  'assets/home/br/pro':'rice-bowl', 'assets/home/br/pro.png':'rice-bowl',
+  'assets/home/hk/wrap':'hk-wrap', 'assets/home/hk/combo':'hk-combo',
+  'assets/home/hk/penne':'hk-penne', 'assets/home/hk/healthy.png':'healthy',
+  'assets/home/ice-cream':'ice-cream', 'assets/home/healthy':'healthy',
+  'assets/home/heytea':'heytea', 'assets/home/satay':'satay', 'assets/home/ksa/pizza':'pizza-hut',
+  'assets/home/juice-food':'mango-drink', 'pasta':'pasta', 'cheese':'cheese',
+  'bbq':'bbq', 'mushrooms':'mushrooms', 'sweets':'mango-cake', 'chinese':'noodles'
+};
 const orderableShops = Object.entries(storeProducts).map(([key, ids]) => ({
   ...restaurants.find(shop => shop.name === merchantNames[key]),
   logo: resultImage(merchantLogo(key)), route: merchantRoutes[key], pickup: true,
@@ -44,6 +60,7 @@ const groceryMenu = [
   ['Fanta Orange', 'assets/orange', 600], ['Chocolate', 'assets/home/chocolate', 900]
 ];
 function resultImage(name) {
+  if (productArt[name]) return homeArt(productArt[name]);
   if (name.startsWith('data:')) return name;
   const path = name.startsWith('assets/') ? name : 'assets/search/' + name;
   const file = path.includes('.') ? path : path + '.png';
@@ -65,7 +82,7 @@ const sampleShops = [
   ]],
   ['Sweet Corner', 'sweets', 'Sweets', '15-25', 1.1, 4.7, '25% off', sweetsMenu],
   ['Shake & Scoop', 'sweets', 'Desserts', '20-30', 1.7, 4.6, '10% off', [
-    ['Mango Shakes', 'assets/home/juice-card', 1200], ['Shaved ice', 'assets/home/ice-cream', 1000],
+    ['Mango Shakes', 'assets/home/juice-food', 1200], ['Shaved ice', 'assets/home/ice-cream', 1000],
     ['Shakshuka', 'assets/beans.jpg', 1600], ['Chocolate Cake', 'assets/home/chocolate', 1300]
   ]],
   ['Pizza Hut', 'pizza-hut', 'Pizza', '20-35', 2.2, 4.7, '30% off', [
@@ -92,7 +109,7 @@ const sampleShops = [
   ['Maraheb', 'maraheb', 'Grill', '20-35', 2.1, 4.8, '15% off', shawarmaMenu],
   ['Mandi Street', 'mandi', 'Rice', '20-37', 2.4, 4.5, '', shawarmaMenu],
   ['Walnut Market', 'assets/home/healthy', 'Grocery', '10-20', 0.9, 4.7, '', groceryMenu],
-  ['Sham Market', 'assets/home/juice-card', 'Grocery', '15-25', 1.5, 4.5, '10% off', groceryMenu],
+  ['Sham Market', 'assets/home/juice-food', 'Grocery', '15-25', 1.5, 4.5, '10% off', groceryMenu],
   ['Fresh Basket', 'chinese', 'Grocery', '20-35', 2.6, 4.4, '', [
     ['Rice Noodles', 'rice-noodles.jpg', 1100], ['Mango Cake', 'sweets', 900], ...groceryMenu
   ]]
@@ -128,7 +145,8 @@ const ksaShops = [
     ['Pro', 'assets/home/br/pro.png', 23400, 52000]
   ]]
 ].map(([name, logo, cuisine, menu]) => ({
-  name, cuisine, time:'15-30', logo:resultImage('assets/home/ksa/' + logo),
+  name, cuisine, time:'15-30', logo: ['pumpkin','lotus'].includes(logo)
+    ? homeArt(logo + '-logo') : resultImage('assets/home/ksa/' + logo),
   market:'KSA', rating:4.7, reviews:'500+', pickup:true, fee:0, offer:'',
   products:menu.map(([name, image, price, old]) => ({
     name, price, old, photo:image.split('/').pop().split('.')[0],
@@ -165,14 +183,15 @@ const brazilShops = [
   name, cuisine, time, logo:resultImage(logo.startsWith('assets/') ? logo : 'assets/home/br/' + logo),
   market:'BR', rating:4.8, reviews:'500+', pickup:true, fee:0, offer:'',
   products:menu.map(([name, photo, price, old]) => ({
-    name, price, old, photo, image:resultImage(photo.includes('/') || photo.includes('.') ? photo : 'assets/home/br/' + photo)
+    name, price, old, photo, image:resultImage(productArt[photo] || photo.includes('/') || photo.includes('.')
+      ? photo : 'assets/home/br/' + photo)
   }))
 }));
 const feedDetails = [
-  {photo:'home/br/shan.png', top:true, distance:1.9, reviews:'1000+', offer:'20% off R$80'},
-  {photo:'home/br/hardees.png', rank:'#9 Steak', distance:1.9, reviews:'1000+'},
-  {photo:'home/br/joe.png', rating:4.5, distance:3.6, offer:'15% off R$60', selection:'25% off select'},
-  {photo:'home/br/turkey.png', rating:4.2, distance:5.6, fee:3, rank:'#10 Steak', reviews:'1000+'}
+  {photo:'home/hd/feed-shan.webp', top:true, distance:1.9, reviews:'1000+', offer:'20% off R$80'},
+  {photo:'home/hd/feed-hardees.webp', rank:'#9 Steak', distance:1.9, reviews:'1000+'},
+  {photo:'home/hd/feed-joe.webp', rating:4.5, distance:3.6, offer:'15% off R$60', selection:'25% off select'},
+  {photo:'home/hd/feed-turkey.webp', rating:4.2, distance:5.6, fee:3, rank:'#10 Steak', reviews:'1000+'}
 ];
 const brazilFeed = brazilShops.slice(-feedDetails.length);
 brazilFeed.forEach((shop, index) => Object.assign(shop, feedDetails[index]));
@@ -205,7 +224,7 @@ const hkShops = [
     ['Rice Noodles', 'assets/search/rice-noodles.jpg', 1500], ['Chilli Noodles', 'assets/search/chilli-noodles.jpg', 1900]
   ], {photo:'search/rice-noodles.jpg', time:'25', reviews:'1000+orders', distance:1.9, offer:'20% off $80', michelin:true}],
   ['Family Kitchen', 'diner-logo', 'Meals', shawarmaMenu,
-    {photo:'pasta.jpg', time:'10', reviews:'500+orders', distance:1.9, isNew:true}],
+    {photo:'home/hd/hk-diner.webp', time:'10', reviews:'500+orders', distance:1.9, isNew:true}],
   ['Spicy Hot Pot（Mong Kok Branch）', 'hotpot-logo', 'Chinese', [
     ['Spicy Hot Pot', 'hotpot', 5800], ['Chilli Noodles', 'assets/search/chilli-noodles.jpg', 1900]
   ], {photo:'home/hk/hotpot.png', time:'30', reviews:'1000+orders', rating:4.5, distance:3.6, offer:'15% off $60', selection:'25% off select', michelin:true}],

@@ -1,6 +1,20 @@
 const homeFeed = $('.home-feed');
 const restaurantList = $('.restaurant-list');
 const homeSearch = $('.home-search input');
+const homeArt = name => 'assets/home/hd/' + name + '.webp';
+const categoryArt = {
+  pizza:'pizza', japanese:'japanese', snacks:'snacks', chinese:'chinese',
+  brazilian:'brazilian', sweets:'sweets', coffee:'coffee', 'ice-cream':'ice-cream',
+  healthy:'healthy', steak:'steak', cake:'cake', coupons:'coupons', slices:'slices',
+  burgers:'burgers', dessert:'cake', burger:'snacks', vouchers:'vouchers'
+};
+function categoryImage(image) {
+  if (image.includes('.')) return previewAsset('assets/' + image);
+  if (image === 'japanese' && region === 'BR') return homeArt('ramen');
+  if (image === 'brazilian' && region === 'BR') return homeArt('feijoada');
+  if (categoryArt[image]) return homeArt(categoryArt[image]);
+  return previewAsset('assets/home/' + (region === 'HK' ? 'hk/' : '') + image + '.png');
+}
 const brazilCategories = [
   ['Coupons','coupons'], ['Pizza','slices'], ['Japanese','japanese'], ['Burgers','burgers'],
   ['Chinese','chinese'], ['Brazilian','brazilian'], ['Dessert','dessert'], ['Coffee','coffee'],
@@ -74,7 +88,7 @@ homeFeed.addEventListener('scroll', () => {
 }, {passive: true});
 const categoryRail = $('.category-pages');
 categoryRail.innerHTML = categoryPages.map(items => `<div class="category-grid">${items.map(([name, image]) =>
-  `<button data-category="${name}"><span><img src="${previewAsset(`assets/${image.includes('.') ? image : 'home/' + image + '.png'}`)}" alt=""></span>${name}</button>`
+  `<button data-category="${name}"><span><img src="${categoryImage(image)}" alt=""></span>${name}</button>`
 ).join('')}</div>`).join('');
 categoryRail.addEventListener('scroll', () => {
   const range = categoryRail.scrollWidth - categoryRail.clientWidth;
@@ -121,7 +135,9 @@ function renderBrands(expanded = false) {
   brandButton.firstChild.textContent = expanded ? 'View Less' : 'View More';
   const entries = cards.map(([name, image, time, route]) => ({
     name, time, route:route || searchShops.find(shop => shop.name === name).route,
-    logo:image === 'pizza' ? pizzaArt.logo : previewAsset(`assets/home/${image}.png`)
+    logo: ['mcdonald','heytea','satay','ksa/pizza','hk/mcdonald','hk/heytea','hk/satay'].includes(image)
+      ? homeArt(image === 'ksa/pizza' ? 'pizza-hut' : image.split('/').pop())
+      : 'assets/home/' + image + '.png'
   }));
   if (expanded) {
     entries.push(...orderableShops.filter(shop => !entries.some(entry => entry.route === shop.route)));
@@ -140,7 +156,7 @@ function homeOfferGroup(flash, offers) {
   const hk = region === 'HK';
   const title = hk ? 'Gathering' : brazil ? (flash ? 'Flash friday' : 'Daily offers') : (flash ? 'Gathering offers' : 'Offers for you');
   const subtitle = brazil ? 'Starting from 4 pm' : 'Up to 50% off';
-  const icon = brazil ? 'br/flash' : 'ksa/badge';
+  const icon = brazil ? 'assets/home/br/flash.png' : homeArt('badge');
   const action = hk ? 'up to 40% off' : brazil ? (flash ? 'From <b>R$10</b>' : 'up to 60% off') : (flash ? '' : 'View More');
   const price = value => region === 'KSA' ? money(value).replace(/0$/, '') : money(value);
   const products = offers.map(([photo, percent, minutes, deliveryFee]) => {
@@ -149,7 +165,7 @@ function homeOfferGroup(flash, offers) {
     const fee = deliveryFee || '<b>' + (flash && brazil ? 'Grátis' : 'Free') + '</b>';
     return `<button data-shop="${shop.route}" data-item="${item.id}">
       <span class="br-offer-art">
-        <img loading="lazy" src="${item.image}" alt="">
+        <img loading="lazy" src="${flash ? homeArt(photo) : item.image}" alt="">
         ${flash || region !== 'KSA' || photo === 'pro' ? `<em>${percent}% ${flash && brazil ? 'OFF' : 'off'}</em>` : ''}
         ${flash || region === 'KSA' ? '' : `<img class="br-offer-logo" src="${shop.logo}" alt="">`}
       </span>
@@ -158,7 +174,7 @@ function homeOfferGroup(flash, offers) {
       <span class="br-offer-time">${fee} · ${minutes} min</span>
     </button>`;
   }).join('');
-  const heading = `<h2>${flash ? '<img src="assets/home/' + icon + '.png" alt="">' : ''}${title}
+  const heading = `<h2>${flash ? '<img src="' + icon + '" alt="">' : ''}${title}
     ${flash ? '<small>' + subtitle + '</small>' : ''}</h2>`;
   const more = `${action}<img src="assets/chevron.svg" alt="">`;
   return `<section class="${flash ? 'featured-offers' : 'daily-offers'}">
@@ -227,7 +243,7 @@ function renderHomeOffers() {
     ['shops','Novas lojas selecionadas','sample-hardee-s-sefarat'],
     ['experience','Best Experience','sample-new-shan-e-lahore-restaurant']
   ].map(([art, label, route]) => `<button data-page="${route}">
-    <img src="assets/home/br/${art}.png" alt="${label}"></button>`).join('');
+    <img src="${homeArt('br-' + art)}" alt="${label}"></button>`).join('');
   offers.innerHTML = homeOfferGroup(true, [
     ['cup',45,28], ['breakfast',40,25], ['brigadeiro',30,36], ['iced',30,33]
   ]) + homeOfferGroup(false, [
@@ -321,8 +337,7 @@ function refreshHomeRegion() {
   categoryRail.querySelectorAll('.category-grid:first-child button').forEach((button, i) => {
     const [name, image] = (hk ? hkCategories : brazil ? brazilCategories : homeCategories)[i];
     button.lastChild.textContent = button.dataset.category = name;
-    const path = 'assets/home/' + (hk ? 'hk/' : brazil ? 'br/' : '') + image + '.png';
-    button.querySelector('img').src = typeof previewAsset === 'function' ? previewAsset(path) : path;
+    button.querySelector('img').src = categoryImage(image);
   });
   bannerRail.scrollLeft = categoryRail.scrollLeft = 0;
   if (!homeFeed.classList.contains('discovering')) homeFeed.scrollTop = 0;

@@ -4,6 +4,7 @@ function configureSearchMerchant(shop) {
   const store = $('.store');
   const [first, second] = shop.products;
   store.style.setProperty('--sample-cover', 'url("' + first.image + '")');
+  store.style.removeProperty('--sample-cover-size');
   $('.store .logo').src = shop.logo;
   $('.store .identity h1').firstChild.textContent = shop.name + ' ';
   $('.store-title').textContent = shop.name;
@@ -11,7 +12,15 @@ function configureSearchMerchant(shop) {
   const fee = shop.market === 'HK' ? '$' + shop.fee : kd(shop.fee * 1000);
   $('.store .identity p:last-child').textContent = shop.fee ? fee + ' delivery' : 'Free delivery';
   $('.store .photos img:first-child').src = second.image;
-  $('.store .photos img:last-child').src = first.image;
+  const cover = $('.store .photos img:last-child');
+  const fitCover = () => {
+    if (cover.naturalWidth && cover.naturalWidth < 480 && !first.image.endsWith('.svg')) {
+      store.style.setProperty('--sample-cover-size', 'min(100%, ' + cover.naturalWidth + 'px) auto');
+    }
+  };
+  cover.src = first.image;
+  if (cover.complete) fitCover();
+  else cover.addEventListener('load', fitCover, {once:true});
   $('.store .offers').innerHTML = shop.offer ? '<div><img src="assets/offer.svg" alt=""><strong>' + shop.offer + '</strong></div>' : '';
   $('.store .highlights > div:first-child').innerHTML = '<img src="assets/star.svg" alt="">' + shop.rating + ' <span>(' + shop.reviews + ')</span>';
   $('.store .highlights > div:nth-child(2)').hidden = !shop.top;
@@ -145,6 +154,17 @@ function showProductDetail(id, editing) {
     dialog.remove();
   }, {once:true});
   const scroller = dialog.querySelector('.meal-scroll');
+  const photo = dialog.querySelector('.meal-hero img');
+  if (photo && !photo.src.endsWith('.svg')) {
+    const fitPhoto = () => {
+      if (photo.naturalWidth && photo.naturalWidth < 480) {
+        photo.style.maxWidth = photo.naturalWidth + 'px';
+        photo.classList.add('compact-photo');
+      }
+    };
+    if (photo.complete) fitPhoto();
+    else photo.addEventListener('load', fitPhoto, {once:true});
+  }
   const nav = dialog.querySelector('.meal-nav');
   scroller.addEventListener('scroll', () => fadeNavigation(nav, scroller.scrollTop), {passive:true});
   document.body.append(dialog);

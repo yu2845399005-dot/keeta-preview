@@ -376,7 +376,8 @@ html .home-feed.discovering { background:white; }
 .result-price.discounted s { flex:1; min-width:0; font-size:calc(17 * var(--u)); letter-spacing:-.04em; }
 .result-list article { content-visibility:auto; contain-intrinsic-size:auto calc(528 * var(--u)); }
 .store.sample-merchant .hero::after {
-  background:linear-gradient(#0006, transparent 40%, #211b15ad), var(--sample-cover) center / cover;
+  background:linear-gradient(#0006, transparent 40%, #211b15ad),
+    var(--sample-cover) center / var(--sample-cover-size, cover) no-repeat;
 }
 .store.sample-merchant .hero::before {
   background:linear-gradient(transparent, #211b15 85%), var(--sample-cover) center / cover;
@@ -409,6 +410,14 @@ html .home-feed.discovering { background:white; }
 }
 .product-detail .meal-hero { background:#f6f6f6; height:calc(580 * var(--u) + var(--top)); }
 .product-detail .meal-hero .photo { height:100%; border-radius:0; object-fit:cover; }
+.product-detail .meal-hero .compact-photo {
+  margin-inline:auto;
+  object-fit:contain;
+}
+.product-detail:has(.compact-photo) .meal-hero { background:white; }
+.product-detail:has(.compact-photo) .meal-nav .status { color:black; mix-blend-mode:normal; }
+.product-detail:has(.compact-photo) .meal-nav .status img,
+.product-detail:has(.compact-photo) .meal-nav .battery { filter:none; }
 .product-detail .meal-nav .status { color:white; mix-blend-mode:difference; }
 .product-detail .meal-nav .status img, .product-detail .meal-nav .battery { filter:invert(1); }
 .product-detail .intro { padding:var(--round) var(--gutter); }
@@ -817,7 +826,7 @@ html .home-feed.discovering { background:white; }
 .br-offer-time { color:#666; }
 .featured-offers .br-offer-art { height:calc(272 * var(--u)); background:#503c2a; }
 .featured-offers .br-offer-art img { height:70%; object-position:top; }
-.featured-offers .br-offer-art img[src$="iced.png"] { height:65%; }
+.featured-offers .br-offer-art img[src$="iced.webp"] { height:65%; }
 .featured-offers .br-offer-art::after {
   content:"";
   position:absolute;
