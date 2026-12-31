@@ -56,37 +56,8 @@
   opacity:1;
 }
 .double-note-count { display:block; text-align:right; color:#888; font-size:calc(20 * var(--u)); margin-top:calc(8 * var(--u)); }
-.pizza-crust { --round:calc(40 * var(--u)); --small:calc(24 * var(--u)); --title:calc(32 * var(--u)); display:flex; flex-direction:column; background:#f0f1f5; transform:translateY(100%); overflow:hidden; }
-.pizza-crust:not([open]) { display:none; }
-.pizza-crust.visible { transform:none; }
-.crust-status { color:#fff; height:calc(113 * var(--u) + var(--top)); flex:none; padding-top:var(--top); }
-.crust-status .status { color:white; }
-.crust-status .status img { filter:invert(1); }
-.crust-status .battery { filter:invert(1); }
-.crust-header { display:flex; align-items:center; gap:calc(24 * var(--u)); background:white; border-radius:var(--round) var(--round) 0 0; padding:calc(24 * var(--u)) var(--gutter); min-height:calc(100 * var(--u)); flex:none; }
-.crust-header button { display:grid; place-items:center; width:calc(48 * var(--u)); height:calc(48 * var(--u)); flex:none; }
-.crust-header button img { width:calc(34 * var(--u)); height:calc(34 * var(--u)); }
-.crust-group h3 { display:flex; align-items:center; justify-content:space-between; font-size:calc(32 * var(--u)); line-height:1.3; font-weight:600; margin:0; }
-.crust-group h3 span { color:#fff; background:#000; border-radius:99px; font-size:calc(24 * var(--u)); font-weight:400; padding:0 calc(16 * var(--u)); transition:background .2s; }
-.crust-group.ready h3 span { background:#00a175; }
-.crust-group p { color:#666; font-size:calc(24 * var(--u)); font-weight:300; margin:calc(4 * var(--u)) 0 calc(24 * var(--u)); }
-.crust-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:calc(16 * var(--u)); }
-.crust-tile[aria-checked=true] { border-color:#000; background:#fff; box-shadow:inset 0 0 0 calc(1 * var(--u)) #000; }
-.crust-tile small { color:#666; font-size:calc(21 * var(--u)); font-weight:300; white-space:nowrap; }
-.crust-actions { position:absolute; bottom:0; left:0; right:0; background:#fff; padding:calc(20 * var(--u)) var(--gutter) calc(42 * var(--u) + var(--bottom)); }
-.crust-actions button { width:100%; height:calc(96 * var(--u)); background:var(--keeta-yellow); border-radius:99px; font-size:calc(28 * var(--u)); font-weight:600; transition:transform .18s,background .18s; }
-.crust-actions button:active { transform:scale(.985); }
-.crust-actions::after { content:""; position:absolute; left:50%; bottom:calc(16 * var(--u)); transform:translateX(-50%); width:calc(268 * var(--u)); height:calc(10 * var(--u)); border-radius:99px; background:var(--market-icon); }
-@media (hover:none) and (pointer:coarse),(display-mode:standalone) {
- .crust-status { height:0; padding:0; }
- .crust-actions { padding-bottom:calc(18 * var(--u) + var(--bottom)); }
- .crust-actions::after { display:none; }
-}
-@media (prefers-reduced-motion:reduce){.pizza-crust,.double-drink-counter,.pizza-radio,.crust-tile,.double-side-check{transition:none;}}
-
 /* Single outline for option cards; full-width second-level sheet with compact type. */
 .double-nav-title { position:absolute; left:calc(120 * var(--u)); right:var(--gutter); top:calc(100 * var(--u) + var(--top)); height:calc(64 * var(--u)); display:flex; align-items:center; color:#000; font-size:calc(28 * var(--u)); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:var(--nav-opacity,0); }
-.crust-header strong { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 @media (hover:none) and (pointer:coarse),(display-mode:standalone) { .double-nav-title { top:calc(12 * var(--u) + var(--top)); } }
 
 /* Specification grid: one choice uses a radio; groups allowing 2 or more use a quantity control.
@@ -181,8 +152,8 @@
 .pizza-flow .meal-price s { color:#0008; }
 
 .pizza-flow .pizza-choice-group h3 span { font-size:calc(24 * var(--u)); line-height:calc(44 * var(--u)); }
-.pizza-flow .pizza-choice-group:not(.ready):not([data-single-toppings]) h3 span,.crust-group:not(.ready) h3 span { background:#222; }
-.pizza-flow .pizza-choice-group > p,.pizza-flow .pizza-choice-group .required-heading > p,.crust-group p { margin:calc(4 * var(--u)) 0 calc(16 * var(--u)); }
+.pizza-flow .pizza-choice-group:not(.ready):not([data-single-toppings]) h3 span { background:#222; }
+.pizza-flow .pizza-choice-group > p,.pizza-flow .pizza-choice-group .required-heading > p { margin:calc(4 * var(--u)) 0 calc(16 * var(--u)); }
 .pizza-flow .pizza-choice-group h3 + .pizza-options { margin-top:calc(16 * var(--u)); }
 .pizza-single .single-size { min-height:calc(326 * var(--u)); }
 .single-size-art { flex:1; display:grid; place-items:center; min-height:calc(218 * var(--u)); }
@@ -202,10 +173,12 @@
 .pizza-single .single-counter { border:0; }
 .pizza-single .single-counter[data-open=false] button:last-child { background:center/contain no-repeat url("assets/pizza/plus.svg"); }
 .pizza-single .single-counter[data-open=false] img { opacity:0; }
-.pizza-flow .pizza-radio,.pizza-crust .pizza-radio {
+.pizza-flow .pizza-radio {
   position:absolute;
   top:calc(16 * var(--u));
   right:calc(16 * var(--u));
+}
+.pizza-flow .pizza-radio,.pizza-crust .pizza-radio {
   width:calc(32 * var(--u));
   height:calc(32 * var(--u));
   border:0;
@@ -270,43 +243,132 @@
 }
 .double-side-card .inline-counter button:last-child:disabled { opacity:.3; cursor:default; }
 
-/* A separate sheet keeps the chosen pizza and its scroll position underneath. */
-.pizza-crust { background:transparent; }
-.pizza-crust.visible::backdrop { background:rgb(0 0 0 / 60%); }
-.pizza-flow:has(+ .pizza-crust.visible) .meal-nav .status { visibility:hidden; }
-.crust-header { min-height:calc(92 * var(--u)); border-radius:calc(52 * var(--u)) calc(52 * var(--u)) 0 0; gap:calc(24 * var(--u)); padding-left:calc(26 * var(--u)); }
-.crust-header button img { opacity:1; width:calc(36 * var(--u)); height:calc(36 * var(--u)); }
-.crust-header strong { font-size:calc(32 * var(--u)); line-height:calc(48 * var(--u)); font-weight:600; max-width:calc(519 * var(--u)); }
-.crust-scroll { flex:1; min-height:0; overflow:auto; background:#f5f6fa; padding:calc(24 * var(--u)) 0 calc(184 * var(--u) + var(--bottom)); }
-.crust-group { background:white; border-radius:var(--round); padding:calc(32 * var(--u)) var(--gutter); }
-.crust-group h3 { font-size:calc(32 * var(--u)); line-height:calc(48 * var(--u)); }
-.crust-group h3 span { font-size:calc(24 * var(--u)); line-height:calc(44 * var(--u)); }
-.crust-options { gap:calc(24 * var(--u)) calc(16 * var(--u)); margin-inline:calc(-10 * var(--u)); }
-.crust-tile {
-  position:relative;
+/* MasterGo 309:81399 — second-level crust selection for pizza deals. */
+.pizza-crust {
+  --status-height:calc(113 * var(--u) + var(--top));
+  --action-inset:calc(68 * var(--u) + var(--bottom));
+  font-family:"Noto Sans", system-ui, sans-serif;
   display:flex;
   flex-direction:column;
-  justify-content:flex-start;
-  text-align:left;
-  min-width:0;
-  min-height:calc(158 * var(--u));
-  padding:calc(66 * var(--u)) calc(16 * var(--u)) calc(16 * var(--u));
-  border:calc(1.5 * var(--u)) solid #d2d2d2;
-  border-radius:calc(32 * var(--u));
-  font-size:calc(28 * var(--u));
-  font-weight:300;
-  line-height:calc(38 * var(--u));
-  transition:border-color .2s,box-shadow .2s;
+  background:transparent;
+  isolation:isolate;
 }
-.crust-tile:nth-child(n+4) { min-height:calc(200 * var(--u)); }
-.crust-tile small { margin-top:auto; font-size:calc(24 * var(--u)); color:#999; }
-.crust-actions { background:linear-gradient(transparent,#fff 45%); padding-top:calc(24 * var(--u)); padding-bottom:calc(68 * var(--u) + var(--bottom)); }
-.crust-actions button { font-size:calc(32 * var(--u)); font-weight:600; }
+.pizza-crust .region-switch.in-status-bar:not(.dragging) {
+  --size:calc(64 * var(--u));
+  top:calc(var(--status-height) + 14 * var(--u));
+  left:auto;
+  right:var(--gutter);
+}
+.pizza-crust .region-switch.in-status-bar:not(.dragging) .region-options {
+  top:calc(100% + 8px);
+  right:0;
+  transform:none;
+}
+.pizza-crust:not([open]) { display:none; }
+.pizza-crust.visible::backdrop { background:rgb(0 0 0 / 60%); }
+.pizza-flow:has(+ .pizza-crust.visible) .meal-nav .status { visibility:hidden; }
+/* Leave a narrow, rounded glimpse of the underlying pizza sheet. */
+.pizza-crust::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:calc(var(--status-height) - 23 * var(--u)) 4.5% 0;
+  border-radius:calc(29 * var(--u)) calc(29 * var(--u)) 0 0;
+  box-shadow:0 0 0 100vmax black;
+  pointer-events:none;
+}
+.crust-status { height:var(--status-height); flex:none; padding-top:var(--top); }
+.crust-status .status { color:white; }
+.crust-status .status img,.crust-status .battery { filter:invert(1); }
+.crust-header {
+  display:flex;
+  flex:none;
+  align-items:center;
+  gap:calc(29 * var(--u));
+  padding:calc(14 * var(--u)) var(--gutter) calc(14 * var(--u)) calc(12 * var(--u));
+  background:white;
+  border-radius:calc(48 * var(--u)) calc(48 * var(--u)) 0 0;
+}
+.crust-header button { display:grid; place-items:center; flex:none; width:calc(64 * var(--u)); height:calc(64 * var(--u)); }
+.crust-header button img { width:calc(36 * var(--u)); height:calc(36 * var(--u)); }
+.crust-header strong,.crust-group h3,.crust-actions button {
+  font-size:calc(32 * var(--u));
+  line-height:calc(48 * var(--u));
+  font-weight:700;
+}
+.crust-header strong { max-width:calc(519 * var(--u)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.crust-scroll {
+  flex:1;
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:none;
+  background:#f5f6fa;
+  padding:calc(24 * var(--u)) 0 calc(140 * var(--u) + var(--action-inset));
+  scroll-padding-bottom:calc(116 * var(--u) + var(--action-inset));
+}
+.crust-group { background:white; border-radius:var(--curve); padding-top:var(--gutter); overflow:hidden; }
+.crust-group h3 { display:flex; align-items:center; justify-content:space-between; margin:0 var(--gutter); }
+.crust-group h3 span {
+  padding:calc(6 * var(--u)) calc(12 * var(--u));
+  border-radius:99px;
+  color:white;
+  background:#222;
+  font-size:calc(24 * var(--u));
+  font-weight:600;
+  line-height:calc(32 * var(--u));
+  transition:background .2s;
+}
+.crust-group.ready h3 span { background:#00a175; }
+.crust-group p {
+  margin:calc(4 * var(--u)) var(--gutter) calc(16 * var(--u));
+  color:#555;
+  font-size:calc(24 * var(--u));
+  font-weight:500;
+  line-height:calc(32 * var(--u));
+}
+.crust-options { display:grid; gap:calc(24 * var(--u)); }
+.crust-row {
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:calc(8 * var(--u));
+  min-width:0;
+  padding:calc(36 * var(--u)) var(--gutter);
+  font-size:calc(28 * var(--u));
+  line-height:calc(38 * var(--u));
+  text-align:start;
+}
+.crust-row::after {
+  content:"";
+  position:absolute;
+  inset:auto 0 0 var(--gutter);
+  height:calc(1 * var(--u));
+  background:#f0f1f5;
+}
+.crust-row:active { background:#f5f6fa; }
+.crust-row:focus-visible { outline-offset:-2px; }
+.crust-row .crust-name { flex:1; margin-right:calc(16 * var(--u)); overflow-wrap:anywhere; }
+.crust-row small { color:#999; font:inherit; white-space:nowrap; }
+.crust-row .pizza-radio { position:relative; flex:none; }
+.crust-actions {
+  position:absolute;
+  inset:auto 0 0;
+  padding:calc(20 * var(--u)) var(--gutter) var(--action-inset);
+  background:linear-gradient(transparent,white);
+  backdrop-filter:blur(calc(10 * var(--u)));
+  -webkit-backdrop-filter:blur(calc(10 * var(--u)));
+}
+.crust-actions button { width:100%; height:calc(96 * var(--u)); background:var(--keeta-yellow); border-radius:99px; transition:transform .18s; }
+.crust-actions button:active { transform:scale(.985); }
+.crust-actions::after { content:""; position:absolute; left:50%; bottom:calc(16 * var(--u)); transform:translateX(-50%); width:calc(268 * var(--u)); height:calc(10 * var(--u)); border-radius:99px; background:black; }
+@media (hover:none) and (pointer:coarse),(display-mode:standalone),(orientation:landscape) and (max-height:540px) {
+  .pizza-crust { --status-height:calc(24 * var(--u) + var(--top)); --action-inset:calc(18 * var(--u) + var(--bottom)); }
+  .crust-actions::after { display:none; }
+}
 @media (hover:none) and (pointer:coarse),(display-mode:standalone) {
-  .crust-status { height:calc(24 * var(--u) + var(--top)); background:transparent; }
-  .crust-actions { padding-bottom:calc(18 * var(--u) + var(--bottom)); }
   .pizza-flow .meal-scroll { padding-bottom:calc(148 * var(--u) + var(--bottom)); }
 }
 @media (prefers-reduced-motion:reduce) {
-  .pizza-radio::after,.pizza-crust,.pizza-flow,.crust-tile,.pizza-flow :is(.single-hero,.double-hero,.store-deal-hero) .meal-image { transition:none; }
+  .pizza-radio::after,.pizza-crust,.pizza-flow,.double-drink-counter,.pizza-radio,.double-side-check,.pizza-flow :is(.single-hero,.double-hero,.store-deal-hero) .meal-image { transition:none; }
 }

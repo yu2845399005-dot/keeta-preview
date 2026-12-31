@@ -174,7 +174,27 @@ function showDoubleCrust(){
  if(!doublePending){openPage(dealRoute(),true);return;}
  clearTimeout(doubleCrustClose);
  const name=flavorNames()[doublePending.pizza];
- doubleCrustFlow.innerHTML='<div class="crust-status"><div class="status"></div></div><header class="crust-header"><button data-crust-close aria-label="Close crust selection"><img src="assets/pizza/close.svg" alt=""></button><strong>'+name+'</strong></header><div class="crust-scroll"><section class="crust-group"><h3>Crust<span>Required</span></h3><p>Select 1</p><div class="crust-options" role="radiogroup" aria-label="Crust">'+doubleCrusts.map((label,i)=>'<button class="crust-tile" data-crust-index="'+i+'" role="radio" aria-checked="false"><span class="pizza-radio"></span><span>'+label+'</span>'+(currentPrices().crust[i]?'<small>+'+kd(currentPrices().crust[i])+'</small>':'')+'</button>').join('')+'</div></section></div><footer class="crust-actions"><button data-crust-save>Save</button></footer>';
+ const prices=currentPrices().crust;
+ const rows=doubleCrusts.map((label,i)=>`
+   <button class="crust-row" data-crust-index="${i}" role="radio" aria-checked="false">
+     <span class="crust-name">${label}</span>
+     ${prices[i]?'<small>+'+kd(prices[i])+'</small>':''}
+     <span class="pizza-radio" aria-hidden="true"></span>
+   </button>`).join('');
+ doubleCrustFlow.innerHTML=`
+   <div class="crust-status"><div class="status"></div></div>
+   <header class="crust-header">
+     <button data-crust-close aria-label="Close crust selection"><img src="assets/pizza/close.svg" alt=""></button>
+     <strong>${escapeText(name)}</strong>
+   </header>
+   <div class="crust-scroll">
+     <section class="crust-group">
+       <h3>Crust<span>Required</span></h3>
+       <p aria-live="polite">Select 1</p>
+       <div class="crust-options" role="radiogroup" aria-required="true" aria-label="Crust">${rows}</div>
+     </section>
+   </div>
+   <footer class="crust-actions"><button data-crust-save>Save</button></footer>`;
  updateDoubleCrust();setupStatus();
  if(!doubleCrustFlow.open){doubleCrustFlow.showModal();doubleCrustFlow.getBoundingClientRect();}
  doubleCrustFlow.classList.add('visible');
