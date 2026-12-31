@@ -724,7 +724,7 @@ function translateNode(node) {
     if (parent?.matches('.promo-copy strong') && source.trim() === 'Save') value = localized(source, '即慳', 'Economize', '即省');
     if (parent?.matches('.promo-copy strong') && source.trim() === 'Buy coupon to save') value = localized(source, '購買優惠券套裝即慳', 'Compre o pacote e economize', '购买券包即省');
     if (parent?.matches('.promo-copy strong em, .saving strong em, .promo-strip strong em') && language === 'pt-BR' && source.startsWith('R$ ')) value = source.replace('R$ ', 'R$ ');
-    if (parent?.matches('.group > p, .crust-group > p') && source.trim() === 'Done') value = localized(source, '已完成', 'Escolha concluída');
+    if (parent?.matches('.group > p, .required-heading > p, .crust-group > p') && source.trim() === 'Done') value = localized(source, '已完成', 'Escolha concluída');
     if (parent?.matches('.store .offers strong') && language === 'pt-BR') {
       const offer = source.trim().match(/^(\d+)% off (.+)\+$/);
       if (offer) value = offer[1] + '% OFF a partir de ' + offer[2];

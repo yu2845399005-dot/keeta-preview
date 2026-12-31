@@ -114,13 +114,13 @@
    text-only quantity cards for Toppings; same bottom stepper as other spec pages. */
 .meal.pizza-flow .close-meal { box-shadow:none; outline:calc(1 * var(--u)) solid #e6e6e6; outline-offset:calc(-1 * var(--u)); }
 .pizza-single .single-intro h2 { font-size:calc(36 * var(--u)); line-height:calc(44 * var(--u)); font-weight:600; margin:0 0 calc(10 * var(--u)); }
-.pizza-single .single-group { margin-top:calc(24 * var(--u)); padding:calc(32 * var(--u)) var(--gutter); scroll-margin-top:calc(12 * var(--u)); }
+.pizza-single .single-group { margin-top:calc(24 * var(--u)); padding:calc(32 * var(--u)) var(--gutter); }
 .pizza-single .single-group h3 { font-size:calc(32 * var(--u)); line-height:calc(44 * var(--u)); font-weight:600; gap:calc(10 * var(--u)); }
 .pizza-single .single-group h3 span { font-size:calc(22 * var(--u)); line-height:calc(40 * var(--u)); padding-inline:calc(14 * var(--u)); flex:none; }
 .pizza-single .single-group.ready h3 span { background:#00a175; }
 .pizza-single [data-single-toppings] h3 { font-size:calc(28 * var(--u)); }
 .pizza-single [data-single-toppings] h3 span { background:#f0f1f5; color:#666; }
-.pizza-single .single-group > p { margin:calc(4 * var(--u)) 0 calc(20 * var(--u)); color:#666; font-size:calc(24 * var(--u)); font-weight:300; }
+.pizza-single .single-group > p, .pizza-single .required-heading > p { margin:calc(4 * var(--u)) 0 calc(20 * var(--u)); color:#666; font-size:calc(24 * var(--u)); font-weight:300; }
 .pizza-single .pizza-options { gap:calc(18 * var(--u)); }
 .pizza-single .single-option { position:relative; min-width:0; display:flex; flex-direction:column; justify-content:flex-end; text-align:left; overflow:hidden; background:#fff; border:calc(1 * var(--u)) solid #e6e6e6; border-radius:calc(32 * var(--u)); transition:border-color .2s,box-shadow .2s; }
 .pizza-single .single-option[aria-checked=true],.pizza-single .single-option:has([data-open=true]) { border-color:#111; }
@@ -182,7 +182,7 @@
 
 .pizza-flow .pizza-choice-group h3 span { font-size:calc(24 * var(--u)); line-height:calc(44 * var(--u)); }
 .pizza-flow .pizza-choice-group:not(.ready):not([data-single-toppings]) h3 span,.crust-group:not(.ready) h3 span { background:#222; }
-.pizza-flow .pizza-choice-group > p,.crust-group p { margin:calc(4 * var(--u)) 0 calc(16 * var(--u)); }
+.pizza-flow .pizza-choice-group > p,.pizza-flow .pizza-choice-group .required-heading > p,.crust-group p { margin:calc(4 * var(--u)) 0 calc(16 * var(--u)); }
 .pizza-flow .pizza-choice-group h3 + .pizza-options { margin-top:calc(16 * var(--u)); }
 .pizza-single .single-size { min-height:calc(326 * var(--u)); }
 .single-size-art { flex:1; display:grid; place-items:center; min-height:calc(218 * var(--u)); }
@@ -223,7 +223,6 @@
   transition:opacity .15s,transform .18s;
 }
 [aria-checked=true] .pizza-radio::after { opacity:1; transform:none; }
-.pizza-double .double-group { scroll-margin-top:calc(8 * var(--u)); }
 .pizza-double .double-pizza-tile .pizza-tile-name,.pizza-double .double-count-card .pizza-tile-name {
   padding:calc(16 * var(--u));
   line-height:calc(33 * var(--u));

@@ -42,7 +42,7 @@ function showCoffee(editing, id) {
       <div class="meal-hero coffee-hero">${picture(id)}</div>
       <section class="coffee-intro"><h2>${name}</h2><span>50% off</span><p>${coffeeDescriptions[id]}</p></section>
       <section class="group coffee-options">
-        <h3>Size<span>Required</span></h3><p>Select 1</p>
+        <div class="required-heading"><h3>Size<span>Required</span></h3><p>Select 1</p></div>
         <div class="pizza-options" role="radiogroup" aria-label="Size">
           ${cupSizes.map((size, i) => `<button role="radio" data-cup-size="${i}" aria-checked="false">
             <img src="assets/coffee-${size.toLowerCase()}.png" alt=""><span class="pizza-radio"></span>
@@ -100,7 +100,7 @@ coffeeFlow.addEventListener('click', event => {
   else if ('coffeeNext' in data) {
     const {id, size, note, quantity, editing} = coffeeChoice;
     if (size === -1) {
-      coffeeFlow.querySelector('.coffee-options').scrollIntoView({behavior:reducedMotion.matches ? 'instant' : 'smooth',block:'start'});
+      jumpToRequiredGroup(coffeeFlow.querySelector('.coffee-options'));
       return;
     }
     addProduct({id, quantity, unit:coffeeUnit(id, size),

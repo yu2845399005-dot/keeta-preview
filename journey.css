@@ -16,12 +16,12 @@
   position: absolute;
   z-index: 4;
   inset: 0 0 auto;
-  height: calc(176 * var(--u) + var(--top));
   padding-top: var(--top);
   pointer-events: none;
   background-color: rgb(255 255 255 / var(--nav-opacity, 0));
 }
 .store-nav { height: var(--nav); }
+.meal-nav { height: var(--meal-nav-height); }
 .store-nav .actions {
   margin-top: 0;
   height: calc(88 * var(--u));
@@ -767,7 +767,6 @@ html .journey.search:has(input:focus) {
 .notice.show { opacity: 1; }
 @media (orientation: landscape) and (max-height: 540px) {
   .store { --nav: calc(88 * var(--u) + var(--top)); }
-  .meal-nav { height: calc(96 * var(--u) + var(--top)); }
   .store-nav .status, .journey .status, .meal .status { display: none; }
   .store .hero { padding-top: calc(76 * var(--u) + var(--top)); }
   .journey.extras { height: 90dvh; }
@@ -777,8 +776,7 @@ html .journey.search:has(input:focus) {
 }
 @media (display-mode: standalone) {
   .store { --nav: calc(88 * var(--u) + var(--top)); }
-  .meal-nav { height: calc(88 * var(--u) + var(--top)); }
-  .meal-scroll { scroll-padding-top: calc(88 * var(--u) + var(--top)); }
+  .meal { --meal-nav-height: calc(88 * var(--u) + var(--top)); }
   .store .hero { padding-top: calc(76 * var(--u) + var(--top)); }
   .journey .status, .meal::before { display: none; }
 }
@@ -864,14 +862,14 @@ html[data-input-mode="pointer"] button:focus-visible { outline: none; }
   html .bottom-tabs::after, html .meal-bar::after, html .saving::after,
   html .checkout-page .promo-strip::after, html .review.journey .confirm::after { display: none !important; }
   .store { --nav: calc(88 * var(--u) + var(--top)); }
-  html .store-nav, html .meal-nav { height: calc(88 * var(--u) + var(--top)); }
+  html .meal { --meal-nav-height: calc(88 * var(--u) + var(--top)); }
   .store .hero { padding-top: calc(76 * var(--u) + var(--top)); }
   html .home-feed { background: linear-gradient(var(--market-header) 0 calc(294 * var(--u) + var(--top)), white 0); }
   html .home-body { padding-bottom: calc(154 * var(--u) + var(--bottom)); }
   html .home .tab-panel .flow-scroll { padding-bottom: calc(154 * var(--u) + var(--bottom)); }
   html .home .bottom-tabs { bottom: calc(var(--bottom) + 12 * var(--u)); height: calc(130 * var(--u)); }
   html .meal .close-meal { top: calc(12 * var(--u) + var(--top)); }
-  html .meal-scroll { padding-bottom: calc(156 * var(--u) + var(--bottom)); scroll-padding-bottom: calc(156 * var(--u) + var(--bottom)); scroll-padding-top: calc(88 * var(--u) + var(--top)); }
+  html .meal-scroll { padding-bottom: calc(156 * var(--u) + var(--bottom)); scroll-padding-bottom: calc(156 * var(--u) + var(--bottom)); }
   html .meal-bar { padding-bottom: calc(18 * var(--u) + var(--bottom)); }
   html .meal-image { height: auto; object-fit: contain; }
   html .store .saving { padding-top: calc(22 * var(--u)); padding-bottom: calc(22 * var(--u) + var(--bottom)); }

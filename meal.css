@@ -29,6 +29,7 @@ button {
   --top: env(safe-area-inset-top);
   --bottom: env(safe-area-inset-bottom);
   --curve: calc(40 * var(--u));
+  --meal-nav-height: calc(176 * var(--u) + var(--top));
   --duration: 320ms;
   width: min(100%, 480px);
   height: 100vh;
@@ -53,12 +54,29 @@ button {
 .meal.visible::backdrop { background: rgb(0 0 0 / 24%); }
 .meal-scroll {
   height: 100%;
+  isolation: isolate;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
   padding-bottom: calc(198 * var(--u) + var(--bottom));
-  scroll-padding-top: calc(176 * var(--u) + var(--top));
+  scroll-padding-top: var(--meal-nav-height);
   scroll-padding-bottom: calc(198 * var(--u) + var(--bottom));
+}
+.meal-scroll::after {
+  content: "";
+  display: block;
+  height: max(0px, calc(100% - var(--meal-nav-height) - var(--required-tail, 100%)));
+}
+.required-heading {
+  display: flow-root;
+  margin-top: calc(-1 * var(--gutter));
+  padding-top: var(--gutter);
+}
+.required-target:not(.ready) > .required-heading {
+  position: sticky;
+  top: var(--meal-nav-height);
+  z-index: 3;
+  background: white;
 }
 .meal-hero {
   position: relative;
@@ -161,7 +179,7 @@ button {
   font-size: calc(24 * var(--u));
   font-weight: 400;
 }
-.group > p {
+.group > p, .required-heading > p {
   margin: calc(4 * var(--u)) 0 calc(8 * var(--u));
   font-size: calc(24 * var(--u));
   color: #666;
@@ -263,7 +281,7 @@ button {
 }
 @media (orientation: landscape) and (max-height: 540px) {
   .close-meal { top: calc(24 * var(--u) + var(--top)); }
-  .meal-scroll { scroll-padding-top: calc(96 * var(--u)); }
+  .meal { --meal-nav-height: calc(96 * var(--u) + var(--top)); }
 }
 @media (display-mode: standalone) {
   .meal-bar::after, .meal .status { display: none; }

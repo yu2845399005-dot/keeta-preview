@@ -59,8 +59,10 @@ meal.querySelector('.choices').innerHTML = groups.map(({title, items}, index) =>
   `).join('');
   return `
     <section class="group" role="group" aria-labelledby="heading-${index}">
-      <h3 id="heading-${index}">${title}<span>Required</span></h3>
-      <p>Select 1</p>
+      <div class="required-heading">
+        <h3 id="heading-${index}">${title}<span>Required</span></h3>
+        <p>Select 1</p>
+      </div>
       ${choices}
     </section>`;
 }).join('');
@@ -154,6 +156,8 @@ function showMeal(item = null) {
   editing = item;
   fillMeal(item);
   if (!meal.open) {
+    scroll.style.removeProperty('--required-tail');
+    scroll.querySelector('.required-target')?.classList.remove('required-target');
     meal.showModal();
     scroll.scrollTop = 0;
     fadeNavigation(mealNav, 0);
@@ -180,6 +184,24 @@ meal.addEventListener('cancel', event => {
   closePage();
 });
 
+// Keep the scroll local to the product dialog, even when a field has focus.
+function jumpToRequiredGroup(group) {
+  const scroller = group.closest('.meal-scroll');
+  const nav = scroller.closest('.meal').querySelector('.meal-nav');
+  scroller.querySelector('.required-target')?.classList.remove('required-target');
+  group.classList.add('required-target');
+  group.querySelector('input, button:not(:disabled)')?.focus({preventScroll: true});
+
+  // Short menus (e.g. cup sizes) need extra scroll range below the last option.
+  const start = group.getBoundingClientRect().top;
+  const remaining = scroller.lastElementChild.getBoundingClientRect().bottom - start;
+  scroller.style.setProperty('--required-tail', remaining + 'px');
+  scroller.scrollTo({
+    top: scroller.scrollTop + start - nav.getBoundingClientRect().bottom,
+    behavior: reduceMotion.matches ? 'instant' : 'smooth'
+  });
+}
+
 next.addEventListener('click', () => {
   const missing = sections.find(section => !section.querySelector(':checked'));
   if (!missing) {
@@ -187,6 +209,5 @@ next.addEventListener('click', () => {
     closePage();
     return;
   }
-  missing.querySelector('input').focus({preventScroll: true});
-  missing.scrollIntoView({behavior: reduceMotion.matches ? 'instant' : 'smooth'});
+  jumpToRequiredGroup(missing);
 });
