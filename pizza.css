@@ -41,11 +41,11 @@
   font:300 16px/1.4 "Readex Pro",sans-serif; color:#555;
   min-height:calc(4.2em + 48 * var(--u));
 }
-.pizza-flow .double-request textarea:not(:lang(zh-HK)) {
+.pizza-flow .double-request textarea:not(:lang(zh)) {
   min-height:calc(5.6em + 48 * var(--u));
 }
 @media (max-width:374px) {
-  .pizza-flow .double-request textarea:not(:lang(zh-HK)) {
+  .pizza-flow .double-request textarea:not(:lang(zh)) {
     min-height:calc(7em + 48 * var(--u));
   }
 }

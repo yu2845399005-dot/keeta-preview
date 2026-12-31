@@ -1650,12 +1650,15 @@ dialog .region-switch { position:absolute; --region-edge:8px; }
 .region-switch[data-side="left"] .region-options { left:calc(100% + 8px); right:auto; }
 .region-group {
   display:grid;
-  grid-template-columns:repeat(3, minmax(0, 1fr));
+  grid-template-columns:repeat(2, minmax(0, 1fr));
   gap:4px;
   width:min(258px, calc(100vw - 94px));
 }
 .region-group:has([data-region-choice]) {
   grid-template-columns:repeat(4, minmax(0, 1fr));
+}
+html:lang(zh) .region-group:has([data-region-choice]) {
+  grid-template-columns:1.6fr repeat(3, 1fr);
 }
 .region-group > span {
   grid-column:1 / -1;
@@ -1706,8 +1709,10 @@ dialog .region-switch { position:absolute; --region-edge:8px; }
 }
 :is(.saving, .promo-strip)[data-delivery="true"] strong em { color: #00a175; }
 
-:lang(zh-HK) body, :lang(zh-HK) button, :lang(zh-HK) textarea, :lang(zh-HK) input {
-  font-family:"Readex Pro", "PingFang HK", "Microsoft JhengHei", sans-serif;
+html:lang(zh-CN) { --chinese-font: "PingFang SC", "Microsoft YaHei"; }
+html:lang(zh-HK) { --chinese-font: "PingFang HK", "Microsoft JhengHei"; }
+html:lang(zh) :is(body, button, textarea, input) {
+  font-family:"Readex Pro", var(--chinese-font), sans-serif;
 }
 html:not(:lang(en)) .checkout-page .flow-title > strong { font-size:calc(34 * var(--u)); }
 html:not(:lang(en)) .checkout-page .options button { font-size:calc(22 * var(--u)); }
